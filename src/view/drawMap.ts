@@ -12,12 +12,14 @@ const PREDICT_SECONDS = 3600;
 const PREDICT_INTERVAL = 10;
 const TICK_SECONDS = 600;
 const FAR = 400;
+const CONTACT_COLOR = { unknown: PALETTE.radar, depot: PALETTE.ink, vessel: PALETTE.danger };
 
 export interface MapView {
   ctx: CanvasRenderingContext2D;
   width: number;
   height: number;
   camera: Camera;
+  showBearings: boolean;
 }
 
 export function drawMap(view: MapView, world: World, wake: readonly Point[]): void {
@@ -27,6 +29,7 @@ export function drawMap(view: MapView, world: World, wake: readonly Point[]): vo
   drawWake(view, vessel, wake);
   if (vessel.orderedSpeed > 0) drawCourse(view, vessel);
   else drawIdleCourse(view, vessel);
+  if (view.showBearings) drawBearings(view, world);
   drawContacts(view, world);
   drawVessel(view, vessel);
   drawScale(view);
@@ -142,7 +145,30 @@ function drawRadarRings({ ctx, camera }: MapView, vessel: Vessel): void {
   ctx.setLineDash([]);
 }
 
-/** En kontakt er en åpen ring til skipet har vært der og sett at det er et depot. */
+/** Linja er like lang som hørevidden: radaren må ha vært et sted langs den. */
+function drawBearings({ ctx, camera }: MapView, world: World): void {
+  ctx.strokeStyle = ctx.fillStyle = PALETTE.bearing;
+  world.bearings.forEach((bearing, i) => {
+    const newest = i === world.bearings.length - 1;
+    const age = (world.time - bearing.time) / CONFIG.listening.keepSeconds;
+    const from = camera.toScreen(bearing.origin);
+    const to = camera.toScreen(
+      pointAlong(bearing.origin, bearing.course, CONFIG.radar.exposureRange),
+    );
+    ctx.globalAlpha = 0.85 - 0.6 * age;
+    ctx.lineWidth = newest ? 2.5 : 1.5;
+    ctx.beginPath();
+    ctx.moveTo(from.x, from.y);
+    ctx.lineTo(to.x, to.y);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(from.x, from.y, 3, 0, Math.PI * 2);
+    ctx.fill();
+  });
+  ctx.globalAlpha = 1;
+}
+
+/** En kontakt er en åpen ring til skipet er nær nok til å se om det er et depot eller et skip. */
 function drawContacts({ ctx, camera }: MapView, world: World): void {
   ctx.font = `700 13px ${FONT}`;
   ctx.textAlign = 'left';
@@ -150,11 +176,16 @@ function drawContacts({ ctx, camera }: MapView, world: World): void {
   ctx.lineJoin = 'round';
   for (const contact of contacts(world)) {
     const p = camera.toScreen(contact.position);
-    ctx.fillStyle = ctx.strokeStyle = contact.discovered ? PALETTE.ink : PALETTE.radar;
+    ctx.fillStyle = ctx.strokeStyle = CONTACT_COLOR[contact.kind];
     ctx.lineWidth = 3;
     ctx.beginPath();
-    if (contact.discovered) {
+    if (contact.kind === 'depot') {
       ctx.rect(p.x - 8, p.y - 8, 16, 16);
+      ctx.fill();
+    } else if (contact.kind === 'vessel') {
+      ctx.moveTo(p.x, p.y - 11);
+      ctx.lineTo(p.x + 10, p.y + 7);
+      ctx.lineTo(p.x - 10, p.y + 7);
       ctx.fill();
     } else {
       ctx.arc(p.x, p.y, 8, 0, Math.PI * 2);

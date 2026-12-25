@@ -15,3 +15,10 @@ export function random(source: RandomSource): number {
 export function randomBetween(source: RandomSource, min: number, max: number): number {
   return min + random(source) * (max - min);
 }
+
+/** Normalfordelt med snitt 0 og standardavvik 1. */
+export function randomNormal(source: RandomSource): number {
+  const u = 1 - random(source);
+  const v = random(source);
+  return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+}

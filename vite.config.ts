@@ -12,7 +12,7 @@ export default defineConfig({
         id: './',
         name: 'Opsass',
         short_name: 'Opsass',
-        description: 'Styr et luftskip og finn skjulte depoter med radar.',
+        description: 'Styr et luftskip, finn skjulte depoter og unngå å bli hørt.',
         lang: 'nb',
         display: 'standalone',
         orientation: 'portrait',

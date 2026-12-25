@@ -1,3 +1,4 @@
+import { CONFIG } from '../sim/config';
 import type { Contact } from '../sim/world';
 
 export function formatCourse(degrees: number): string {
@@ -18,6 +19,12 @@ export function formatMiles(miles: number): string {
   return `${miles.toFixed(1).replace('.', ',')} nm`;
 }
 
-export function contactName({ number, discovered }: Pick<Contact, 'number' | 'discovered'>): string {
-  return discovered ? `Depot ${number}` : `K${number}`;
+/** Hvor gammelt noe er. Det som er ferskere enn én radarrunde, regnes som nå. */
+export function formatAge(seconds: number): string {
+  const round = 360 / CONFIG.radar.degreesPerSecond;
+  return seconds <= round ? 'nå' : `${Math.round(seconds / 60)} min siden`;
+}
+
+export function contactName({ number, kind }: Pick<Contact, 'number' | 'kind'>): string {
+  return { unknown: `K${number}`, depot: `Depot ${number}`, vessel: `Skip ${number}` }[kind];
 }

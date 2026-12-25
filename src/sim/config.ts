@@ -36,4 +36,37 @@ export const CONFIG = {
     /** En runde tar to minutter, fire sekunder på klokka ved 1×. */
     degreesPerSecond: 3,
   },
+
+  listening: {
+    /** Standardavvik og største feil i en peiling. */
+    errorSd: 3,
+    errorMax: 7,
+    /** Så lenge mellom hver linje som blir stående. Den nyeste oppdateres hele tiden. */
+    logSeconds: 600,
+    keepSeconds: 5400,
+    /** Etter så lang stillhet regnes neste signal som nytt. */
+    silenceSeconds: 1200,
+  },
+
+  /** Det fremmede skipet. Det svinger som spilleren, men har en svakere radar. */
+  stranger: {
+    patrolSpeed: 9,
+    /** Lavere enn full fart for spilleren, så det går an å stikke av. */
+    huntSpeed: 14,
+    /** Så langt fra et depot kan patruljepunktene ligge. */
+    patrolRadius: 10,
+    /** Starter så langt bak depotet som ligger lengst unna spilleren. */
+    startBeyond: 8,
+    /** Kortere enn spillerens radar, som derfor er det som oftest avslører spilleren. */
+    radarRange: 5,
+    radarOnSeconds: 1200,
+    radarOffSeconds: 600,
+    /** En peiling gir ikke avstand, så det flyr så langt før det gir opp. */
+    chaseBearing: 10,
+    /** Etter så lenge uten nye spor går det tilbake til patruljen. */
+    memorySeconds: 1200,
+    /** Skipene ser hverandre på denne avstanden uten radar. */
+    sightRange: 3,
+    catchRange: 0.7,
+  },
 } as const;

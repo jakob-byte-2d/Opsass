@@ -9,7 +9,7 @@ Mobilspill om å navigere og kjempe med luftskip. Les `DESIGN.md` før du endrer
 - Oppdater `DESIGN.md` i samme endring når et designvalg tas. Hold det Jakob har bestemt adskilt fra forslag.
 - Spillet foregår i luften og skal ha kamp. Det har ingen byer.
 - Fanene bygges én om gangen, i den rekkefølgen Jakob ber om.
-- Navn og verden er ikke valgt. Bruk nøytrale navn i koden: `vessel`, `depot`, `contact`, `signal`.
+- Navn og verden er ikke valgt. Bruk nøytrale navn i koden: `vessel`, `stranger`, `depot`, `contact`, `bearing`.
 - Bruk egne navn, egen grafikk og egen verden. Funksjonene kan ligne på HighFleet, men ikke hent navn, tekst eller grafikk derfra.
 
 ## Kommandoer
@@ -35,6 +35,6 @@ Mobilspill om å navigere og kjempe med luftskip. Les `DESIGN.md` før du endrer
 - Skill mellom det spilleren har bestemt (`orderedCourse`, `orderedSpeed`) og det skipet gjør (`heading`, `speed`).
 - Kurs er grader med klokka fra nord, fart er knop, og avstand er nautiske mil.
 - Kursstripa beregnes med de samme reglene som flytter skipet (`predictTrack`), så den aldri viser noe annet enn det som skjer.
-- Visningen henter det spilleren vet fra `contacts()`. Den skal aldri vise noe om depoter som ikke er oppdaget.
+- Visningen henter det spilleren vet fra `contacts()`. Den skal aldri vise noe fra `depots` eller `stranger` som spilleren ikke har oppdaget.
 - Tall som styrer balansen, hører hjemme i `src/sim/config.ts`. Kjør testene etter endringer der, og oppdater tallene i `DESIGN.md`.
 - Prøv endringer i en stående mobilskjerm. Knapper skal være minst 44 px høye.

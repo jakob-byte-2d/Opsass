@@ -27,15 +27,24 @@ Kartet, tiden og statusen øverst er alltid synlige. Fanen bytter bare ut panele
 | Fane | Hva den gjør | Status |
 | --- | --- | --- |
 | Styring | Kurs og fart | Bygget |
-| Radar | Ser langt, men avslører hvor skipet er mens den er på | Bygget, men ingen kan høre den ennå |
-| Lytting | Fanger opp andres radar og gir retning, ikke avstand | Planlagt |
+| Radar | Ser langt, men avslører hvor skipet er mens den er på | Bygget |
+| Lytting | Fanger opp andres radar og gir retning, ikke avstand | Bygget |
 | Radio | Søk på frekvenser etter meldinger som gir spor til depoter | Planlagt |
 | Infrarødt | Passivt søk på kort hold, som ikke avslører skipet | Planlagt |
 | Missiler | Kamp på avstand | Planlagt |
 
-## Nå: styring og radar
+## Nå: styring, radar og lytting
 
-Ett luftskip på et åpent, tomt kart med tre skjulte depoter. Spilleren velger kurs og fart, leter med radaren og flyr bort til kontaktene. Når alle tre er funnet, kan spilleren starte på et nytt kart. Det er ikke mulig å tape ennå.
+Ett luftskip på et åpent, tomt kart med tre skjulte depoter og ett fremmed skip. Spilleren velger kurs og fart, leter med radaren og flyr bort til kontaktene. Kartet er vunnet når alle tre depotene er funnet, og tapt hvis det fremmede skipet tar igjen spilleren.
+
+### Det fremmede skipet
+
+- Det patruljerer rundt depotene, med radaren på i 20 minutter og av i 10.
+- Når radaren er på, kan spilleren høre den på 24 nm og få en retning.
+- Hører det spillerens radar, flyr det mot lyden. Det får bare en retning, slik spilleren også gjør.
+- Ser det spilleren, på 5 nm med radar eller 3 nm uten, flyr det rett mot spilleren.
+- Under jakt er radaren alltid på, så spilleren kan høre at det kommer.
+- Det flyr 14 knop under jakt, og spilleren kan fly fra det i full fart. Uten nye spor i 20 minutter gir det opp.
 
 ### Forslag som er bygget inn
 
@@ -59,6 +68,12 @@ Dette er valgt av Claude for å få steget spillbart. Alt kan endres.
 | Lista gir retning og avstand, men setter ikke kursen | Spilleren styrer selv |
 | En prikket ring viser hvor langt unna radaren kan høres | Gjør risikoen synlig før den får følger |
 | En lampe i fanen lyser når radaren er på | Den skal ikke bli glemt når en annen fane vises |
+| Lyttingen er alltid på | Den avslører ikke skipet, så det er ikke noe å velge bort |
+| Den nyeste peilelinja oppdateres, og én linje blir stående hvert tiende minutt | Spilleren ser hvordan retningen endrer seg, uten at kartet fylles |
+| Spillet regner ikke ut hvor linjene krysser | Senderen flytter seg, og å tolke linjene er en del av spillet |
+| Det fremmede skipet vises der det sist ble sett | Spilleren må slå på radaren igjen for å vite mer, og det har en pris |
+| Å bli tatt igjen avslutter kartet | En enkel følge til kampen er på plass |
+| 4× går ned til 1× når et fremmed skip kommer på synsavstand | Da må spilleren rekke å velge |
 
 ### Tallene
 
@@ -69,26 +84,38 @@ Tallene ligger i `src/sim/config.ts`.
 - Ved 1× går det 30 sekunder i spillet per sekund på klokka, og ved 4× går det to minutter.
 - Radaren ser 12 nm og kan høres på 24 nm. En runde tar to minutter i spillet.
 - Hvert depot ligger 14 til 20 nm fra det forrige, og alle ligger utenfor radaren fra start.
-- Skipet ser hva en kontakt er på 1 nm.
+- Skipet ser et depot på 1 nm og et annet skip på 3 nm.
+- Peilefeilen har et standardavvik på 3° og er aldri over 7°.
+
+### Det vi vet om balansen
+
+En automatisk spiller som fløy rett mot depotene uten å bry seg om det fremmede skipet, ble tatt så ofte på 100 kart:
+
+| Egen radar | Tatt |
+| --- | --- |
+| Alltid av | 42 % |
+| På i 5 av 30 minutter | 62 % |
+| Alltid på | 75 % |
+
+En som slo av radaren og snudde når det fremmede skipet kom nærmere enn 8 nm, ble aldri tatt. Med radaren på i 5 av 30 minutter fant den alle depotene på alle kartene. Radaren har altså en pris, og den som følger med, kommer unna. Den automatiske spilleren visste hvor depotene lå, så tallene er best til å sammenligne valg.
 
 ## Lagt til side
 
-Første utgave hadde også drivstoff og peilelinjer. Koden ligger i commit `d84c3b4` i PR 1. Peilelinjene kommer tilbake med fanen Lytting.
+Første utgave hadde også drivstoff og peilelinjer. Koden ligger i commit `d84c3b4` i PR 1. Peilelinjene er tilbake i ny form i fanen Lytting.
 
 Det vi lærte: å krysse peilinger vant 94 % av 200 kart, mens å bare følge siste signal vant 92 %. Krysspeiling må lønne seg mer hvis den skal være kjernen i spillet.
 
 ## Utseende
 
-Kart i hvitt med mørk petroleumsfarge rundt. Gult viser det som er valgt, og magenta er kursen, både på kartet og i panelene. Radaren har mørk oker på kartet og gult i radarbildet. Skriften er B612, som er laget for instrumentpaneler.
+Kart i hvitt med mørk petroleumsfarge rundt. Gult viser det som er valgt, og magenta er kursen, både på kartet og i panelene. Radaren har mørk oker på kartet og gult i radarbildet. Peilelinjer er fiolette, og fremmede skip er røde trekanter. Skriften er B612, som er laget for instrumentpaneler.
 
 ## Åpne spørsmål
 
 - Hvor fort skal et luftskip gå? 20 knop er arvet fra steget da det var et skip på sjøen.
-- Hvem kan høre radaren, og hva gjør de da?
 - Hva får spilleren på et depot?
 - Hvor tregt skal skipet svare på ny kurs og fart?
 - Skal skipet kunne gå bakover?
 
 ## Ikke bygget ennå
 
-Kamp, fiender, lagring, lyd, flere skip, vær og terreng er ikke med. Lukkes appen, starter skipet på nytt.
+Kamp, lagring, lyd, flere skip, vær og terreng er ikke med. Lukkes appen, starter skipet på nytt.

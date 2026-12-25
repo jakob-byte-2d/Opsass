@@ -1,13 +1,29 @@
 import { CONFIG } from '../sim/config';
 import { bearingTo, distance } from '../sim/geometry';
-import { contacts, type World, type WorldEvent } from '../sim/world';
+import { allDepotsFound, contacts, type World, type WorldEvent } from '../sim/world';
 import { fitCanvas } from './canvas';
 import { Compass } from './compass';
-import { drawScope } from './drawScope';
-import { contactName, formatClock, formatCourse, formatKnots, formatMiles } from './format';
+import { drawListeningScope, drawRadarScope } from './drawScope';
+import {
+  contactName,
+  formatAge,
+  formatClock,
+  formatCourse,
+  formatKnots,
+  formatMiles,
+} from './format';
 import { Tabs } from './tabs';
 
 const NOTICE_MS = 5000;
+/** Så mange peilinger får plass i lista. */
+const LISTED_BEARINGS = 3;
+/** Lampa lyser til to radarrunder er gått uten signal. */
+const SIGNAL_FRESH = (2 * 360) / CONFIG.radar.degreesPerSecond;
+
+export interface ViewState {
+  timeScale: number;
+  showBearings: boolean;
+}
 
 function byId<T extends HTMLElement>(id: string): T {
   const element = document.getElementById(id);
@@ -21,6 +37,7 @@ export interface HudActions {
   onSpeed: (knots: number) => void;
   onTimeScale: (scale: number) => void;
   onRadar: () => void;
+  onToggleBearings: () => void;
   onRestart: () => void;
   /** Et panel er byttet, og må tegnes. */
   onTab: () => void;
@@ -40,6 +57,12 @@ export class Hud {
   private readonly contactList = byId('contacts');
   private readonly scope = byId<HTMLCanvasElement>('scope');
   private readonly scopeCtx = this.scope.getContext('2d')!;
+  private readonly listeningLamp = byId('listening-lamp');
+  private readonly listeningStatus = byId('listening-status');
+  private readonly bearingsToggle = byId('bearings-toggle');
+  private readonly bearingList = byId('bearings');
+  private readonly listeningScope = byId<HTMLCanvasElement>('listening-scope');
+  private readonly listeningCtx = this.listeningScope.getContext('2d')!;
   private noticeTimer = 0;
   private readonly compass: Compass;
   private readonly speedButtons: HTMLButtonElement[];
@@ -48,6 +71,7 @@ export class Hud {
   constructor(actions: HudActions) {
     new Tabs(byId('tabs'), actions.onTab);
     this.radarToggle.addEventListener('click', actions.onRadar);
+    this.bearingsToggle.addEventListener('click', actions.onToggleBearings);
     this.restart.addEventListener('click', actions.onRestart);
     this.compass = new Compass(byId('compass'), actions.onCourse);
     for (const button of document.querySelectorAll<HTMLButtonElement>('[data-nudge]')) {
@@ -68,7 +92,7 @@ export class Hud {
     }
   }
 
-  update(world: World, timeScale: number): void {
+  update(world: World, { timeScale, showBearings }: ViewState): void {
     const { vessel } = world;
     this.heading.textContent = formatCourse(vessel.heading);
     this.speed.textContent = formatKnots(vessel.speed);
@@ -76,8 +100,9 @@ export class Hud {
     this.ordered.textContent = formatCourse(vessel.orderedCourse);
     this.compass.update(vessel.orderedCourse, vessel.heading);
     this.hint.hidden = vessel.orderedSpeed > 0 || vessel.speed > 0 || !this.notice.hidden;
-    this.restart.hidden = !world.depots.every((d) => d.discovered);
+    this.restart.hidden = !world.caughtBy && !allDepotsFound(world);
     this.updateRadar(world);
+    this.updateListening(world, showBearings);
     for (const button of this.speedButtons) {
       press(button, Number(button.dataset.knots) === vessel.orderedSpeed);
     }
@@ -95,27 +120,48 @@ export class Hud {
     press(this.radarToggle, on);
     const { range, exposureRange } = CONFIG.radar;
     this.radarStatus.textContent = on
-      ? `Ser ${range} nm. Kan høres på ${exposureRange} nm.`
+      ? `Ser ${range} nm, høres på ${exposureRange} nm.`
       : 'Radaren er av.';
     const from = world.vessel.position;
     const rows = contacts(world).map((contact) => {
-      const item = document.createElement('li');
-      const name = document.createElement('b');
-      name.textContent = contactName(contact);
       const course = formatCourse(bearingTo(from, contact.position));
       const miles = formatMiles(distance(from, contact.position));
-      item.append(name, `${course}, ${miles}`);
-      return item;
+      const age = world.time - contact.lastSeen;
+      const isOld = contact.kind !== 'depot' && formatAge(age) !== 'nå';
+      return row(contactName(contact), `${course}, ${miles}`, isOld ? formatAge(age) : '');
     });
     this.contactList.replaceChildren(...rows);
     fitCanvas(this.scope, this.scopeCtx);
-    drawScope(this.scopeCtx, this.scope.clientWidth, world);
+    drawRadarScope(this.scopeCtx, this.scope.clientWidth, world);
   }
 
-  announce(event: WorldEvent): void {
-    this.notice.textContent = describe(event);
+  private updateListening(world: World, showBearings: boolean): void {
+    const { bearings } = world;
+    const last = bearings.at(-1);
+    const hearing = last !== undefined && world.time - last.time <= SIGNAL_FRESH;
+    this.listeningLamp.hidden = !hearing;
+    if (this.listeningScope.clientWidth === 0) return;
+    this.listeningStatus.textContent = hearing
+      ? 'Hører en fremmed radar. Avstanden er ukjent.'
+      : 'Lytter. Ingen radar å høre nå.';
+    this.bearingsToggle.textContent = showBearings ? 'Skjul linjer' : 'Vis linjer';
+    press(this.bearingsToggle, showBearings);
+    this.bearingList.replaceChildren(
+      ...bearings
+        .slice(-LISTED_BEARINGS)
+        .reverse()
+        .map((b) => row(formatCourse(b.course), formatAge(world.time - b.time))),
+    );
+    fitCanvas(this.listeningScope, this.listeningCtx);
+    drawListeningScope(this.listeningCtx, this.listeningScope.clientWidth, world);
+  }
+
+  announce(event: WorldEvent, world: World): void {
+    this.notice.textContent = describe(event, world);
     this.notice.hidden = false;
     clearTimeout(this.noticeTimer);
+    // Når spillet er over, blir forklaringen stående.
+    if (event.type === 'caught') return;
     this.noticeTimer = window.setTimeout(() => this.clearNotice(), NOTICE_MS);
   }
 
@@ -124,10 +170,31 @@ export class Hud {
   }
 }
 
-function describe(event: WorldEvent): string {
-  if (event.type === 'contact') return `Ny kontakt på radaren: K${event.number}`;
-  if (event.remaining === 0) return 'Alle depotene er funnet.';
-  return `Depot ${event.number} er funnet. ${event.remaining} igjen.`;
+function describe(event: WorldEvent, world: World): string {
+  switch (event.type) {
+    case 'contact':
+      return `Ny kontakt på radaren: K${event.number}`;
+    case 'signal':
+      return `Fremmed radar i retning ${formatCourse(event.course)}`;
+    case 'sighted':
+      return `Skip ${event.number} er et fremmed skip. Kom deg unna.`;
+    case 'discovered':
+      return event.remaining === 0
+        ? 'Alle depotene er funnet.'
+        : `Depot ${event.number} er funnet. ${event.remaining} igjen.`;
+    case 'caught':
+      return world.caughtBy === 'heard'
+        ? 'Et fremmed skip tok deg igjen. Det hørte radaren din.'
+        : 'Et fremmed skip tok deg igjen. Det fikk øye på deg.';
+  }
+}
+
+function row(title: string, ...details: string[]): HTMLElement {
+  const item = document.createElement('li');
+  const name = document.createElement('b');
+  name.textContent = title;
+  item.append(name, details.filter(Boolean).join(', '));
+  return item;
 }
 
 function press(button: HTMLElement, pressed: boolean): void {

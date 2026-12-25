@@ -1,15 +1,31 @@
 import { CONFIG } from './config';
-import { bearingTo, distance, normalizeCourse, pointAlong, turnBetween, type Point } from './geometry';
-import { randomBetween, type RandomSource } from './random';
-import { advanceSecond, createVessel, type Vessel } from './vessel';
+import {
+  bearingTo,
+  distance,
+  normalizeCourse,
+  pointAlong,
+  turnBetween,
+  type Point,
+} from './geometry';
+import { random, randomBetween, randomNormal, type RandomSource } from './random';
+import { advanceSecond, createVessel, orderCourse, orderSpeed, type Vessel } from './vessel';
+
+/** Det spilleren vet om noe på kartet. */
+export interface Track {
+  /** Nummeret spilleren kjenner det under. Null til det er oppdaget. */
+  number: number | null;
+  /** Om skipet har vært nær nok til å se hva det er. */
+  identified: boolean;
+  /** Når radaren sist fikk ekko. */
+  lastEcho: number | null;
+  /** Når og hvor det sist ble sett, med radar eller øyne. */
+  lastSeen: number;
+  position: Point;
+}
 
 export interface Depot {
   position: Point;
-  /** Nummeret spilleren kjenner det under. Null til radaren eller øyet har fanget det opp. */
-  number: number | null;
-  discovered: boolean;
-  /** Når radaren sist fikk ekko. */
-  lastEcho: number | null;
+  track: Track;
 }
 
 export interface Radar {
@@ -18,37 +34,82 @@ export interface Radar {
   beam: number;
 }
 
+/** Sporet som fikk det fremmede skipet til å jakte. */
+export type Clue = 'heard' | 'seen';
+
+export interface Stranger {
+  vessel: Vessel;
+  radar: Radar;
+  target: Point;
+  /** Når radaren slås av eller på neste gang under patrulje. */
+  radarSwitch: number;
+  /** Null under patrulje. */
+  hunt: { clue: Clue; time: number; startedBy: Clue } | null;
+  track: Track;
+}
+
+/** Retningen til en fremmed radar, målt der skipet var da. */
+export interface Bearing {
+  origin: Point;
+  course: number;
+  time: number;
+}
+
 /** Bare data, så hele spillet kan lagres som JSON. */
 export interface World {
   seed: number;
+  rngState: number;
   /** Sekunder siden start. */
   time: number;
   vessel: Vessel;
   radar: Radar;
   depots: Depot[];
+  stranger: Stranger;
+  /** Eldste først. Den siste oppdateres hver gang radaren høres. */
+  bearings: Bearing[];
+  /** Satt når det fremmede skipet har tatt igjen spilleren, og spillet er over. */
+  caughtBy: Clue | null;
 }
 
-/** Det spilleren vet om noe på kartet. Visningen skal bruke dette, aldri `depots`. */
+/** Visningen skal bruke dette, aldri `depots` eller `stranger`. */
 export interface Contact {
   number: number;
+  kind: 'unknown' | 'depot' | 'vessel';
   position: Point;
-  discovered: boolean;
   lastEcho: number | null;
+  lastSeen: number;
 }
 
 export type WorldEvent =
   | { type: 'contact'; number: number }
-  | { type: 'discovered'; number: number; remaining: number };
+  | { type: 'discovered'; number: number; remaining: number }
+  | { type: 'sighted'; number: number }
+  | { type: 'signal'; course: number }
+  | { type: 'caught' };
 
 export function createWorld(seed: number): World {
+  const source = { rngState: seed | 0 };
   const vessel = createVessel();
-  const depots = placeDepots({ rngState: seed | 0 }, vessel.position).map((position) => ({
+  const depots = placeDepots(source, vessel.position).map((position) => ({
     position,
-    number: null,
-    discovered: false,
-    lastEcho: null,
+    track: unknownTrack(position),
   }));
-  return { seed, time: 0, vessel, radar: { on: false, beam: 0 }, depots };
+  const stranger = createStranger(source, vessel.position, depots);
+  return {
+    seed,
+    rngState: source.rngState,
+    time: 0,
+    vessel,
+    radar: { on: false, beam: 0 },
+    depots,
+    stranger,
+    bearings: [],
+    caughtBy: null,
+  };
+}
+
+function unknownTrack(position: Point): Track {
+  return { number: null, identified: false, lastEcho: null, lastSeen: 0, position };
 }
 
 /** Hvert depot ligger så nær det forrige at en kort tur er nok til å få det på radaren. */
@@ -70,56 +131,208 @@ function placeDepots(source: RandomSource, start: Point): Point[] {
   return chain.slice(1);
 }
 
+/** Det fremmede skipet begynner bak det fjerneste depotet, sett fra spilleren. */
+function createStranger(source: RandomSource, start: Point, depots: Depot[]): Stranger {
+  const farthest = depots
+    .map((d) => d.position)
+    .reduce((a, b) => (distance(start, b) > distance(start, a) ? b : a));
+  const position = pointAlong(farthest, bearingTo(start, farthest), CONFIG.stranger.startBeyond);
+  const target = patrolPoint(source, depots);
+  const heading = bearingTo(position, target);
+  const speed = CONFIG.stranger.patrolSpeed;
+  return {
+    vessel: {
+      ...createVessel(),
+      position,
+      heading,
+      orderedCourse: heading,
+      speed,
+      orderedSpeed: speed,
+    },
+    radar: { on: true, beam: 0 },
+    target,
+    radarSwitch: CONFIG.stranger.radarOnSeconds,
+    hunt: null,
+    track: unknownTrack(position),
+  };
+}
+
+function patrolPoint(source: RandomSource, depots: Depot[]): Point {
+  const depot = depots[Math.floor(random(source) * depots.length)];
+  const course = randomBetween(source, 0, 360);
+  return pointAlong(depot.position, course, randomBetween(source, 0, CONFIG.stranger.patrolRadius));
+}
+
 export function setRadar(world: World, on: boolean): void {
   world.radar.on = on;
 }
 
 export function contacts(world: World): Contact[] {
-  return world.depots
-    .flatMap(({ number, position, discovered, lastEcho }) =>
-      number === null ? [] : [{ number, position, discovered, lastEcho }],
-    )
-    .sort((a, b) => a.number - b.number);
+  const found = (track: Track, kind: Contact['kind']): Contact[] =>
+    track.number === null
+      ? []
+      : [
+          {
+            number: track.number,
+            kind: track.identified ? kind : 'unknown',
+            position: track.position,
+            lastEcho: track.lastEcho,
+            lastSeen: track.lastSeen,
+          },
+        ];
+  return [
+    ...world.depots.flatMap((d) => found(d.track, 'depot')),
+    ...found(world.stranger.track, 'vessel'),
+  ].sort((a, b) => a.number - b.number);
+}
+
+export function allDepotsFound(world: World): boolean {
+  return world.depots.every((d) => d.track.identified);
 }
 
 /** Flytter spillet ett sekund fram. Endrer `world` og returnerer det som skjedde. */
 export function advanceWorld(world: World): WorldEvent[] {
   const events: WorldEvent[] = [];
+  if (world.caughtBy) return events;
   world.time += 1;
   advanceSecond(world.vessel);
-  if (world.radar.on) sweep(world, events);
+  advanceStranger(world);
+  sweepOwnRadar(world, events);
+  sweepStrangerRadar(world, events);
   lookOut(world, events);
+  world.bearings = world.bearings.filter(
+    (b) => world.time - b.time <= CONFIG.listening.keepSeconds,
+  );
   return events;
 }
 
-function sweep(world: World, events: WorldEvent[]): void {
-  const { radar, vessel } = world;
-  const { range, degreesPerSecond } = CONFIG.radar;
-  for (const depot of world.depots) {
-    const ahead = turnBetween(radar.beam, bearingTo(vessel.position, depot.position));
-    const swept = ahead >= 0 && ahead < degreesPerSecond;
-    if (!swept || distance(vessel.position, depot.position) > range) continue;
-    depot.lastEcho = world.time;
-    if (depot.number === null) {
-      depot.number = nextNumber(world);
-      events.push({ type: 'contact', number: depot.number });
-    }
+function advanceStranger(world: World): void {
+  const { stranger } = world;
+  const { vessel, radar } = stranger;
+  const config = CONFIG.stranger;
+
+  const arrived = distance(vessel.position, stranger.target) < 0.5;
+  if (stranger.hunt && (arrived || world.time - stranger.hunt.time > config.memorySeconds)) {
+    stranger.hunt = null;
+    stranger.target = patrolPoint(world, world.depots);
+    stranger.radarSwitch = world.time + config.radarOnSeconds;
+  } else if (arrived) {
+    stranger.target = patrolPoint(world, world.depots);
   }
-  radar.beam = normalizeCourse(radar.beam + degreesPerSecond);
+
+  if (stranger.hunt) {
+    // Under jakt er radaren alltid på, så spilleren kan høre at det kommer.
+    radar.on = true;
+  } else if (world.time >= stranger.radarSwitch) {
+    radar.on = !radar.on;
+    stranger.radarSwitch =
+      world.time + (radar.on ? config.radarOnSeconds : config.radarOffSeconds);
+  }
+
+  orderCourse(vessel, bearingTo(vessel.position, stranger.target));
+  orderSpeed(vessel, stranger.hunt ? config.huntSpeed : config.patrolSpeed);
+  advanceSecond(vessel);
+}
+
+/** Dreier strålen ett steg og sier om den passerte `target`. */
+function beamPasses(radar: Radar, from: Point, target: Point): boolean {
+  const ahead = turnBetween(radar.beam, bearingTo(from, target));
+  return ahead >= 0 && ahead < CONFIG.radar.degreesPerSecond;
+}
+
+function turnBeam(radar: Radar): void {
+  radar.beam = normalizeCourse(radar.beam + CONFIG.radar.degreesPerSecond);
+}
+
+function sweepOwnRadar(world: World, events: WorldEvent[]): void {
+  const { radar, stranger } = world;
+  if (!radar.on) return;
+  const here = world.vessel.position;
+  const echoes = [
+    ...world.depots.map((d) => ({ track: d.track, position: d.position })),
+    { track: stranger.track, position: stranger.vessel.position },
+  ];
+  for (const { track, position } of echoes) {
+    if (!beamPasses(radar, here, position)) continue;
+    if (distance(here, position) > CONFIG.radar.range) continue;
+    track.lastEcho = world.time;
+    if (see(world, track, position)) events.push({ type: 'contact', number: track.number! });
+  }
+  const there = stranger.vessel.position;
+  if (beamPasses(radar, here, there) && distance(here, there) <= CONFIG.radar.exposureRange) {
+    const course = measureBearing(world, there, here);
+    hunt(world, 'heard', pointAlong(there, course, CONFIG.stranger.chaseBearing));
+  }
+  turnBeam(radar);
+}
+
+function sweepStrangerRadar(world: World, events: WorldEvent[]): void {
+  const { stranger, bearings } = world;
+  if (!stranger.radar.on) return;
+  const here = world.vessel.position;
+  const there = stranger.vessel.position;
+  const miles = distance(here, there);
+  if (beamPasses(stranger.radar, there, here) && miles <= CONFIG.radar.exposureRange) {
+    const { logSeconds, silenceSeconds } = CONFIG.listening;
+    const bearing = { origin: here, course: measureBearing(world, here, there), time: world.time };
+    const [previous, last] = [bearings.at(-2), bearings.at(-1)];
+    if (!last || world.time - last.time > silenceSeconds) {
+      events.push({ type: 'signal', course: bearing.course });
+    }
+    if (previous && last && last.time - previous.time < logSeconds) bearings.pop();
+    bearings.push(bearing);
+    if (miles <= CONFIG.stranger.radarRange) hunt(world, 'seen', here);
+  }
+  turnBeam(stranger.radar);
+}
+
+function measureBearing(world: World, from: Point, to: Point): number {
+  const { errorSd, errorMax } = CONFIG.listening;
+  const error = Math.max(-errorMax, Math.min(errorMax, randomNormal(world) * errorSd));
+  return normalizeCourse(bearingTo(from, to) + error);
+}
+
+function hunt(world: World, clue: Clue, target: Point): void {
+  const { stranger } = world;
+  // Å se spilleren er et bedre spor enn å høre det, så et ferskt syn går foran.
+  const fresh = stranger.hunt?.clue === 'seen' && world.time - stranger.hunt.time < 240;
+  if (clue === 'heard' && fresh) return;
+  stranger.hunt = { clue, time: world.time, startedBy: stranger.hunt?.startedBy ?? clue };
+  stranger.target = target;
 }
 
 function lookOut(world: World, events: WorldEvent[]): void {
-  for (const depot of world.depots) {
-    if (depot.discovered) continue;
-    if (distance(world.vessel.position, depot.position) > CONFIG.depots.sightRange) continue;
-    depot.discovered = true;
-    depot.number ??= nextNumber(world);
-    const remaining = world.depots.filter((d) => !d.discovered).length;
-    events.push({ type: 'discovered', number: depot.number, remaining });
+  const here = world.vessel.position;
+  for (const { position, track } of world.depots) {
+    if (track.identified || distance(here, position) > CONFIG.depots.sightRange) continue;
+    see(world, track, position);
+    track.identified = true;
+    const remaining = world.depots.filter((d) => !d.track.identified).length;
+    events.push({ type: 'discovered', number: track.number!, remaining });
+  }
+
+  const { stranger } = world;
+  const there = stranger.vessel.position;
+  const miles = distance(here, there);
+  if (miles > CONFIG.stranger.sightRange) return;
+  see(world, stranger.track, there);
+  if (!stranger.track.identified) {
+    stranger.track.identified = true;
+    events.push({ type: 'sighted', number: stranger.track.number! });
+  }
+  hunt(world, 'seen', here);
+  // Har spilleren alt funnet alle depotene, er kartet vunnet.
+  if (miles <= CONFIG.stranger.catchRange && !allDepotsFound(world)) {
+    world.caughtBy = stranger.hunt!.startedBy;
+    events.push({ type: 'caught' });
   }
 }
 
-/** Kontakter får nummer i den rekkefølgen spilleren møter dem. */
-function nextNumber(world: World): number {
-  return world.depots.filter((d) => d.number !== null).length + 1;
+/** Oppdaterer det spilleren vet, og sier om dette er første gang. Numre deles ut i rekkefølge. */
+function see(world: World, track: Track, position: Point): boolean {
+  track.position = position;
+  track.lastSeen = world.time;
+  if (track.number !== null) return false;
+  track.number = contacts(world).length + 1;
+  return true;
 }

@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#0b3a44" />
-    <meta name="description" content="Styr et luftskip og finn skjulte depoter med radar." />
+    <meta name="description" content="Styr et luftskip, finn skjulte depoter og unngå å bli hørt." />
     <link rel="icon" href="./icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="./icon-192.png" />
     <title>Opsass</title>
@@ -30,6 +30,9 @@
           <button role="tab" id="tab-helm" aria-controls="panel-helm">Styring</button>
           <button role="tab" id="tab-radar" aria-controls="panel-radar">
             Radar<i id="radar-lamp" class="lamp" hidden></i>
+          </button>
+          <button role="tab" id="tab-listening" aria-controls="panel-listening">
+            Lytting<i id="listening-lamp" class="lamp" hidden></i>
           </button>
         </div>
         <div class="deck">
@@ -58,6 +61,16 @@
             </div>
             <div class="action">
               <button id="radar-toggle"></button>
+            </div>
+          </div>
+          <div id="panel-listening" class="panel" role="tabpanel" aria-labelledby="tab-listening" hidden>
+            <canvas id="listening-scope" class="scope" role="img" aria-label="Retning til radarsignaler"></canvas>
+            <div class="readout">
+              <p id="listening-status"></p>
+              <ul id="bearings" aria-label="Siste peilinger"></ul>
+            </div>
+            <div class="action">
+              <button id="bearings-toggle"></button>
             </div>
           </div>
           <div class="time" role="group" aria-label="Tidshastighet">

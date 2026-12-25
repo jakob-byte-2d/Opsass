@@ -6,20 +6,15 @@ import { PALETTE } from './palette';
 const RINGS = 3;
 /** Halen bak strålen, i grader. */
 const TAIL = 50;
+/** Eldre peilinger er tatt et annet sted, og vises bare på kartet. */
+const LISTENING_MEMORY = 1800;
 const O = { x: 0, y: 0 };
 
 /** Radarbildet: skipet i midten og nord opp, som på kartet. Ekko blekner til neste runde. */
-export function drawScope(ctx: CanvasRenderingContext2D, size: number, world: World): void {
+export function drawRadarScope(ctx: CanvasRenderingContext2D, size: number, world: World): void {
   const { range, degreesPerSecond } = CONFIG.radar;
   const { radar, vessel } = world;
-  const radius = size / 2 - 2;
-  ctx.save();
-  ctx.clearRect(0, 0, size, size);
-  ctx.translate(size / 2, size / 2);
-
-  circle(ctx, radius);
-  ctx.fillStyle = PALETTE.scope;
-  ctx.fill();
+  const radius = beginScope(ctx, size);
   ctx.strokeStyle = PALETTE.scopeLine;
   ctx.lineWidth = 1;
   for (let i = 1; i <= RINGS; i++) {
@@ -47,13 +42,7 @@ export function drawScope(ctx: CanvasRenderingContext2D, size: number, world: Wo
     ctx.globalAlpha = 1;
   }
 
-  ctx.strokeStyle = PALETTE.courseOnDark;
-  ctx.lineWidth = 2;
-  const tip = pointAlong(O, vessel.heading, radius);
-  ctx.beginPath();
-  ctx.moveTo(0, 0);
-  ctx.lineTo(tip.x, tip.y);
-  ctx.stroke();
+  drawHeading(ctx, radius, vessel.heading);
 
   const round = 360 / degreesPerSecond;
   for (const contact of contacts(world)) {
@@ -69,6 +58,58 @@ export function drawScope(ctx: CanvasRenderingContext2D, size: number, world: Wo
     ctx.fill();
   }
   ctx.restore();
+}
+
+/** Lyttebildet viser bare retning. Det har ingen ringer, for avstanden er ukjent. */
+export function drawListeningScope(
+  ctx: CanvasRenderingContext2D,
+  size: number,
+  world: World,
+): void {
+  const radius = beginScope(ctx, size);
+  ctx.strokeStyle = PALETTE.scopeText;
+  for (let degrees = 0; degrees < 360; degrees += 10) {
+    const major = degrees % 30 === 0;
+    ctx.lineWidth = major ? 2 : 1;
+    ray(ctx, degrees, radius - (major ? 10 : 6), radius - 2);
+  }
+  drawHeading(ctx, radius, world.vessel.heading);
+
+  ctx.strokeStyle = PALETTE.bearingOnDark;
+  world.bearings.forEach((bearing, i) => {
+    const age = (world.time - bearing.time) / LISTENING_MEMORY;
+    if (age >= 1) return;
+    ctx.globalAlpha = 1 - age * 0.8;
+    ctx.lineWidth = i === world.bearings.length - 1 ? 5 : 2;
+    ray(ctx, bearing.course, 14, radius - 14);
+  });
+  ctx.restore();
+}
+
+/** Klargjør en rund skive med origo i midten. Kalleren avslutter med `ctx.restore()`. */
+function beginScope(ctx: CanvasRenderingContext2D, size: number): number {
+  const radius = size / 2 - 2;
+  ctx.save();
+  ctx.clearRect(0, 0, size, size);
+  ctx.translate(size / 2, size / 2);
+  circle(ctx, radius);
+  ctx.fillStyle = PALETTE.scope;
+  ctx.fill();
+  return radius;
+}
+
+function drawHeading(ctx: CanvasRenderingContext2D, radius: number, heading: number): void {
+  ctx.strokeStyle = PALETTE.courseOnDark;
+  ctx.lineWidth = 2;
+  ray(ctx, heading, 0, radius);
+}
+
+function ray(ctx: CanvasRenderingContext2D, course: number, from: number, to: number): void {
+  const [a, b] = [pointAlong(O, course, from), pointAlong(O, course, to)];
+  ctx.beginPath();
+  ctx.moveTo(a.x, a.y);
+  ctx.lineTo(b.x, b.y);
+  ctx.stroke();
 }
 
 function circle(ctx: CanvasRenderingContext2D, radius: number): void {

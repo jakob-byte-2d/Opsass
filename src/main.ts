@@ -26,6 +26,7 @@ const camera = new Camera();
 let world = createWorld(seedFromUrl() ?? randomSeed());
 let wake: Point[] = [];
 let timeScale = 1;
+let showBearings = true;
 let pending = 0;
 let dirty = true;
 
@@ -65,16 +66,23 @@ const hud = new Hud({
     setRadar(world, !world.radar.on);
     if (world.radar.on && camera.following) camera.fit(CONFIG.radar.range);
   }),
+  onToggleBearings: redraws(() => (showBearings = !showBearings)),
   onRestart: redraws(restart),
   onTab: () => (dirty = true),
 });
 
 function advance(seconds: number): void {
+  if (world.caughtBy) return;
   pending += seconds * TIME_FACTOR * timeScale;
   while (pending >= 1) {
     pending -= 1;
     dirty = true;
-    for (const event of advanceWorld(world)) hud.announce(event);
+    for (const event of advanceWorld(world)) {
+      hud.announce(event, world);
+      // Et skip på synsavstand krever raske valg, så hurtigspolingen stopper.
+      if (event.type === 'sighted') timeScale = Math.min(timeScale, 1);
+    }
+    if (world.caughtBy) timeScale = 0;
     if (world.time % WAKE_INTERVAL === 0 && world.vessel.speed > 0) {
       wake.push(world.vessel.position);
       if (wake.length > WAKE_POINTS) wake.shift();
@@ -86,8 +94,8 @@ function render(): void {
   if (camera.following) camera.center = world.vessel.position;
   follow.hidden = camera.following;
   const { clientWidth: width, clientHeight: height } = canvas;
-  drawMap({ ctx, width, height, camera }, world, wake);
-  hud.update(world, timeScale);
+  drawMap({ ctx, width, height, camera, showBearings }, world, wake);
+  hud.update(world, { timeScale, showBearings });
   dirty = false;
 }
 
