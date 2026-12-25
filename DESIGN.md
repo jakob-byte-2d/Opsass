@@ -9,71 +9,61 @@ Et mobilspill om å navigere med skip, og senere kanskje en flåte. Systemene er
 ## Bestemt av Jakob
 
 - Spillet handler bare om navigering. Det har ingen kampdel.
-- Det finnes ingen byer. Kartet starter tomt, og spilleren finner depoter og lignende ved å fange opp signaler underveis.
+- Først utvikles bare selve navigeringen: retning og hastighet.
+- Spilleren velger kurs slik man gjør på et skip, ikke ved å peke ut et mål på kartet.
+- Kursen vises som en stripe på kartet.
+- Det finnes ingen byer. Kartet starter tomt, og spilleren skal etter hvert finne depoter og lignende ved å fange opp signaler underveis.
 - Temaet er ikke valgt. Koden bruker derfor nøytrale navn som `vessel`, `depot`, `signal` og `bearing`.
 - Mobil kommer først, med stående format og touch.
 - Spillet lages i TypeScript og Vite, som PWA.
 - Simuleringen holdes adskilt fra grafikken og testes.
 - Vi bygger i små, spillbare steg og ikke utover milepælen.
 
-## Milepæl 1
+## Nå: kurs og fart
 
-Ett skip, tre skjulte depoter, drivstoff og peilelinjer. Ingen fiender.
-
-### Slik spilles det
-
-1. Skipet starter sør på et tomt kart med full tank.
-2. Depotene sender av og til. Er skipet innen hørevidde, får spilleren en peilelinje fra der skipet er.
-3. Spilleren seiler på skrå av linjene, får nye peilinger og ser hvor linjer med samme bokstav krysser hverandre.
-4. Når skipet kommer nær nok, blir depotet synlig, og tanken fylles.
-5. Spillet er vunnet når alle tre er funnet, og tapt når tanken er tom.
+Ett skip på et åpent, tomt sjøkart. Spilleren gir skipet en kurs og en fart, og skipet bruker tid på å følge ordren. Det er ikke mulig å vinne eller tape ennå.
 
 ### Forslag som er bygget inn
 
-Dette er valgt av Claude for å få milepælen spillbar. Alt kan endres.
+Dette er valgt av Claude for å få steget spillbart. Alt kan endres.
 
 | Valg | Hvorfor |
 | --- | --- |
-| Spillet tegner linjene, men regner aldri ut krysset | Å tolke linjene er selve spillet |
-| Hver peiling har en tilfeldig feil | Én linje er ikke nok, og feilen i km blir mindre når skipet er nærmere |
-| Linja er like lang som hørevidden | Senderen må ligge et sted langs den |
-| Å ligge stille koster litt drivstoff | Å vente på flere signaler er et valg, ikke gratis |
-| Et funnet depot slutter å sende | Kartet blir ryddigere |
-| Et funnet depot fyller tanken hver gang | Det gir en trygg base å vende tilbake til |
-| Skipet har én fart | Holder drivstoffvalget enkelt i første steg |
-| Tiden går av seg selv, med pause, 1× og 4× | Spilleren kan tenke i ro og hoppe over ventetid. Kurs kan settes under pause |
-| Peilelinjer kan skjules per signal | Holder kartet lesbart på liten skjerm |
+| Kursen velges ved å dra i et kompass, med −1 og +1 for finjustering | Raskt med tommelen, men likevel nøyaktig |
+| Farten har fire trinn: stopp, sakte (6), halv (13) og full (20 knop) | Ligner en maskintelegraf og er lett å treffe |
+| Skipet svinger og endrer fart gradvis | Det skal kjennes som et skip, og spilleren må tenke litt fram |
+| Uten fart svinger ikke skipet | Roret virker bare når skipet beveger seg |
+| Stripa viser den faktiske veien, også svingen | Spilleren ser hvor skipet kommer til å gå |
+| Stripa har et merke for hvert tiende minutt | Avstanden mellom merkene viser farten |
+| Stripa er stiplet når farten er satt til stopp | Kursen er valgt, men skipet skal ingen steder |
+| En tynn, prikket linje bak skipet viser hvor det har vært | Gjør svinger og kursvalg synlige |
+| Avstand er i nautiske mil og fart i knop | Slik det er på sjøen |
+| Kartet har ingen kant og følger skipet | Det er ikke noe å støte på ennå |
 
 ### Tallene
 
-Alle tall som styrer balansen, ligger i `src/sim/config.ts`. De viktigste nå:
+Tallene for skipet ligger i `src/sim/config.ts`.
 
-- Kartet er 600 × 800 km, og skipet går 30 km/t.
-- Full tank rekker omtrent 390 km.
-- Signaler høres på 320 km, med 3 til drøyt 5 timer mellom hver sending fra samme depot.
-- Peilefeilen har et standardavvik på 4° og er aldri over 9°.
-- Et depot oppdages på 15 km.
-- Depotene legges som en kjede. Hvert av dem ligger 170 til 260 km fra det forrige, så det finnes alltid en vei gjennom kartet.
+- Fra stopp til full fart tar det omtrent tre minutter i spillet.
+- Ved full fart svinger skipet opptil 42° i minuttet. Svinghastigheten synker med farten, så svingen blir omtrent like vid uansett fart.
+- Ved 1× går det 30 sekunder i spillet per sekund på klokka, og ved 4× går det to minutter.
 
-### Det vi vet om balansen
+## Lagt til side
 
-Testene lar to automatiske navigatører spille. De ser bare det spilleren ser. Da tallene ble satt, ga 200 kart dette:
+Første utgave av milepæl 1 hadde tre skjulte depoter, drivstoff og peilelinjer. De er tatt ut mens vi utvikler styringen. Koden ligger i commit `d84c3b4` i PR 1. Den må tilpasses kurs og fart når den hentes fram.
 
-- Å krysse peilinger og seile til krysset vant 94 %.
-- Å bare følge siste signal vant 92 %.
-
-Krysspeiling er altså nesten ikke bedre enn å følge siste linje. Det er greit for et første steg, men hvis krysspeiling skal være kjernen i spillet, må den lønne seg mer.
+Det vi lærte: å krysse peilinger vant 94 % av 200 kart, mens å bare følge siste signal vant 92 %. Krysspeiling må lønne seg mer hvis den skal være kjernen i spillet.
 
 ## Utseende
 
-Sjøkart i hvitt med mørk petroleumsfarge rundt, gult på det som kan trykkes, og én sterk farge per signal. Hvert signal har også en bokstav, så fargen aldri er eneste kjennetegn. Skriften er B612, som er laget for instrumentpaneler.
+Sjøkart i hvitt med mørk petroleumsfarge rundt. Gult viser det som er valgt, og magenta er kursen, både på kartet og i kompasset. Skriften er B612, som er laget for instrumentpaneler.
 
 ## Åpne spørsmål
 
 - Hvilket tema skal spillet ha?
-- Hvordan skal krysspeiling lønne seg mer? Mulige grep er sjeldnere signaler, mindre tank eller depoter som slutter å sende.
-- Skal et depot ha begrenset lager?
+- Hvor tregt skal skipet svare på ny kurs og fart?
+- Skal skipet kunne gå bakover?
 
 ## Ikke bygget ennå
 
-Lagring av et påbegynt spill, lyd, flere skip, ulik fart, vær og terreng er ikke med. Lukkes appen, starter et nytt kart.
+Lagring, lyd, flere skip, vær, strøm og terreng er ikke med. Lukkes appen, starter skipet på nytt.

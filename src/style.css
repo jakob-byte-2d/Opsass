@@ -5,7 +5,7 @@
   --text: #f1f7f4;
   --muted: #a9c8c9;
   --accent: #ffd23e;
-  --warning: #ff9c84;
+  --course: #ff7ab8;
   color-scheme: dark;
   font-family: 'B612', system-ui, sans-serif;
   -webkit-text-size-adjust: 100%;
@@ -39,11 +39,14 @@ button {
   -webkit-tap-highlight-color: transparent;
 }
 
-button:disabled {
-  opacity: 0.5;
+button[aria-pressed='true'] {
+  background: var(--accent);
+  color: var(--deeper);
+  font-weight: 700;
 }
 
-button:focus-visible {
+button:focus-visible,
+.compass:focus-visible {
   outline: 3px solid var(--accent);
   outline-offset: 2px;
 }
@@ -58,51 +61,11 @@ button:focus-visible {
 }
 
 .status {
-  display: flex;
-  align-items: end;
-  gap: 20px;
-  padding: calc(10px + env(safe-area-inset-top)) 14px 10px;
-}
-
-.fuel {
-  flex: 1;
-}
-
-.fuel-text {
-  white-space: nowrap;
-  display: flex;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
   gap: 8px;
-  margin-bottom: 6px;
-  font-size: 14px;
-}
-
-.fuel-text output,
-.status dd {
-  font-family: 'B612 Mono', ui-monospace, monospace;
-}
-
-.gauge {
-  height: 12px;
-  overflow: hidden;
-  border-radius: 3px;
-  background: var(--deeper);
-}
-
-.gauge i {
-  display: block;
-  height: 100%;
-  background: var(--accent);
-}
-
-.gauge.low i {
-  background: var(--warning);
-}
-
-.status dl {
-  display: flex;
-  gap: 16px;
   margin: 0;
+  padding: calc(8px + env(safe-area-inset-top)) 14px 8px;
 }
 
 .status dt {
@@ -111,9 +74,10 @@ button:focus-visible {
 }
 
 .status dd {
-  min-width: 3ch;
+  min-width: 4ch;
   margin: 0;
-  font-size: 17px;
+  font-variant-numeric: tabular-nums;
+  font-size: 20px;
 }
 
 .map {
@@ -129,28 +93,21 @@ button:focus-visible {
   touch-action: none;
 }
 
-.notice {
+.hint {
   position: absolute;
   top: 10px;
-  left: 50%;
-  width: max-content;
-  max-width: calc(100% - 28px);
-  margin: 0;
+  left: 14px;
+  right: 14px;
+  width: fit-content;
+  margin: 0 auto;
   padding: 8px 14px;
   border-radius: 6px;
   background: var(--deep);
   font-size: 14px;
-  opacity: 0;
   pointer-events: none;
-  transform: translateX(-50%);
-  transition: opacity 0.2s;
 }
 
-.notice.visible {
-  opacity: 1;
-}
-
-.recenter {
+.follow {
   position: absolute;
   right: 10px;
   bottom: 10px;
@@ -159,137 +116,130 @@ button:focus-visible {
 
 .controls {
   display: grid;
-  gap: 8px;
-  padding: 10px 14px calc(12px + env(safe-area-inset-bottom));
+  gap: 10px;
+  padding: 12px 14px calc(12px + env(safe-area-inset-bottom));
 }
 
-.signals {
+.helm {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-  min-height: 44px;
-  align-items: center;
-  color: var(--muted);
-  font-size: 14px;
-  white-space: nowrap;
+  grid-template-columns: 188px minmax(0, 1fr);
+  gap: 14px;
 }
 
-.signals button {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 0 7px;
-  background: none;
-  box-shadow: inset 0 0 0 1px var(--raised);
-  color: var(--muted);
-  font-size: 13px;
-}
-
-.signals button[aria-pressed='true'] {
-  background: var(--raised);
-  color: var(--text);
-}
-
-.signals button:disabled {
-  opacity: 1;
-}
-
-.signals b {
-  flex: none;
-  width: 22px;
-  border: 1px solid var(--text);
+.compass {
+  height: 188px;
   border-radius: 50%;
-  background: var(--signal);
-  color: #fff;
-  font: 700 12px/20px 'B612 Mono', ui-monospace, monospace;
-  text-align: center;
+  cursor: grab;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
 }
 
-.signals button[aria-pressed='false']:not(:disabled) b {
-  background: none;
+.compass svg {
+  display: block;
+  width: 100%;
 }
 
-/* To linjer er satt av, så kartet ikke hopper når teksten skifter lengde. */
-.course {
-  display: flex;
-  align-items: center;
-  height: 2.8em;
-  margin: 0;
-  font-size: 14px;
-  line-height: 1.4;
+.compass .face {
+  fill: var(--deeper);
 }
 
-.course.warning {
-  color: var(--warning);
+.compass .tick {
+  stroke: var(--muted);
+  stroke-width: 1.5;
 }
 
-.buttons {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
+.compass .major {
+  stroke: var(--text);
+  stroke-width: 2.5;
+}
+
+.compass text {
+  fill: var(--text);
+  font-size: 17px;
+  dominant-baseline: central;
+  text-anchor: middle;
+}
+
+.compass .hull {
+  fill: var(--muted);
+}
+
+.compass .pointer path {
+  stroke: var(--course);
+  stroke-width: 5;
+}
+
+.compass .pointer circle {
+  fill: var(--course);
+  stroke: var(--deeper);
+  stroke-width: 3;
 }
 
 .speeds {
-  display: flex;
+  display: grid;
   gap: 4px;
 }
 
 .speeds button {
-  min-width: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 0 10px;
+  white-space: nowrap;
 }
 
-.speeds button[aria-pressed='true'] {
-  background: var(--accent);
-  color: var(--deeper);
-  font-weight: 700;
+.speeds span {
+  font-size: 13px;
 }
 
-.speeds svg {
+.row,
+.nudge,
+.time {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.row {
+  justify-content: space-between;
+}
+
+.nudge button,
+.time button {
+  min-width: 44px;
+  padding: 0;
+}
+
+.nudge output {
+  width: 52px;
+  color: var(--course);
+  font-size: 17px;
+  text-align: center;
+}
+
+.time svg {
   display: block;
   width: 16px;
   margin: 0 auto;
   fill: currentColor;
 }
 
-#panel {
-  width: min(400px, calc(100% - 32px));
-  max-height: calc(100dvh - 32px);
-  padding: 24px;
-  border: 0;
-  border-radius: 10px;
-  background: var(--deep);
-  color: var(--text);
-}
+@media (max-width: 359px), (max-height: 600px) {
+  .helm {
+    grid-template-columns: 176px minmax(0, 1fr);
+    gap: 8px;
+  }
 
-#panel::backdrop {
-  background: rgb(6 42 50 / 0.6);
-}
+  .compass {
+    height: 176px;
+  }
 
-#panel h1 {
-  margin: 0 0 14px;
-  font-size: 26px;
-  line-height: 1.15;
-  text-wrap: balance;
-}
+  .speeds {
+    gap: 0;
+  }
 
-#panel p {
-  margin: 0 0 12px;
-  font-size: 16px;
-  line-height: 1.5;
-}
-
-#panel button {
-  width: 100%;
-  min-height: 52px;
-  margin-top: 8px;
-  background: var(--accent);
-  color: var(--deeper);
-  font-size: 17px;
-  font-weight: 700;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .notice {
-    transition: none;
+  .speeds span {
+    display: none;
   }
 }

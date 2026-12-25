@@ -1,103 +1,68 @@
 import '@fontsource/b612/latin-400.css';
 import '@fontsource/b612/latin-700.css';
-import '@fontsource/b612-mono/latin-400.css';
-import '@fontsource/b612-mono/latin-700.css';
 import './style.css';
-import { advanceMinute, setDestination, stop } from './sim/advance';
-import { createGame } from './sim/createGame';
-import type { GameState } from './sim/state';
+import type { Point } from './sim/geometry';
+import { advanceSecond, createVessel, orderCourse, orderSpeed } from './sim/vessel';
 import { Camera } from './view/camera';
 import { drawMap } from './view/drawMap';
-import { formatDuration } from './view/format';
 import { Hud } from './view/hud';
-import { attachInput } from './view/input';
+import { attachMapInput } from './view/input';
 
-/** Spillminutter per sekund ved 1×. */
-const MINUTES_PER_SECOND = 10;
+/** Sekunder i spillet per sekund på klokka ved 1×. */
+const TIME_FACTOR = 30;
 /** Lengste tidshopp per bilde, så spillet ikke raser av gårde etter en pause. */
 const MAX_FRAME_SECONDS = 0.1;
-const PULSE_SECONDS = 1.2;
+const WAKE_INTERVAL = 10;
+const WAKE_POINTS = 2000;
 
 const canvas = document.querySelector<HTMLCanvasElement>('#map')!;
 const ctx = canvas.getContext('2d')!;
-const recenter = document.querySelector<HTMLButtonElement>('#recenter')!;
+const follow = document.querySelector<HTMLButtonElement>('#follow')!;
 const camera = new Camera();
-const hiddenSignals = new Set<string>();
+const vessel = createVessel();
+const wake: Point[] = [];
 
-let state: GameState = createGame(chooseSeed());
-let speed = 0;
-let pendingMinutes = 0;
-let pulse = 0;
+let elapsed = 0;
+let timeScale = 1;
+let pending = 0;
 let dirty = true;
 
-/** `?seed=123` gir samme kart hver gang, til feilsøking. */
-function chooseSeed(): number {
-  const fromUrl = new URLSearchParams(location.search).get('seed');
-  const seed = fromUrl === null ? NaN : Number(fromUrl);
-  return Number.isInteger(seed) ? seed : Math.floor(Math.random() * 2 ** 31);
+/** Pakker inn en handling slik at skjermen tegnes på nytt etterpå. */
+function redraws<T extends unknown[]>(action: (...args: T) => void): (...args: T) => void {
+  return (...args) => {
+    action(...args);
+    dirty = true;
+  };
 }
 
 const hud = new Hud({
-  onStop: () => {
-    stop(state);
-    dirty = true;
-  },
-  onSpeed: setSpeed,
-  onToggleSignal: (label) => {
-    if (!hiddenSignals.delete(label)) hiddenSignals.add(label);
-    dirty = true;
-  },
+  onCourse: redraws((degrees) => orderCourse(vessel, degrees)),
+  onNudge: redraws((degrees) => orderCourse(vessel, vessel.orderedCourse + degrees)),
+  onSpeed: redraws((knots) => orderSpeed(vessel, knots)),
+  onTimeScale: redraws((scale) => (timeScale = scale)),
 });
 
-function setSpeed(next: number): void {
-  speed = next;
-  dirty = true;
-}
-
-function newGame(): void {
-  state = createGame(Math.floor(Math.random() * 2 ** 31));
-  hiddenSignals.clear();
-  camera.reset();
-  updateRecenter();
-  hud.hideNotice();
-  pendingMinutes = 0;
-  pulse = 0;
-  setSpeed(1);
-}
-
-function showEnd(): void {
-  setSpeed(0);
-  const found = state.depots.filter((d) => d.discovered).length;
-  const time = formatDuration(state.time);
-  hud.showPanel(
-    state.status === 'won'
-      ? {
-          title: 'Alle depotene er funnet',
-          paragraphs: [`Du brukte ${time} og ${state.bearings.length} peilinger.`],
-          action: 'Spill på nytt kart',
-          onAction: newGame,
-        }
-      : {
-          title: 'Tanken er tom',
-          paragraphs: [`Skipet driver etter ${time}. Du fant ${found} av ${state.depots.length} depoter.`],
-          action: 'Prøv et nytt kart',
-          onAction: newGame,
-        },
-  );
-}
-
 function advance(seconds: number): void {
-  if (speed === 0) return;
-  pendingMinutes += seconds * MINUTES_PER_SECOND * speed;
-  while (pendingMinutes >= 1 && state.status === 'underway') {
-    pendingMinutes -= 1;
+  pending += seconds * TIME_FACTOR * timeScale;
+  while (pending >= 1) {
+    pending -= 1;
+    elapsed += 1;
     dirty = true;
-    for (const event of advanceMinute(state)) {
-      hud.announce(event);
-      if (event.type === 'bearing') pulse = 1;
+    advanceSecond(vessel);
+    if (elapsed % WAKE_INTERVAL === 0 && vessel.speed > 0) {
+      wake.push(vessel.position);
+      if (wake.length > WAKE_POINTS) wake.shift();
     }
   }
-  if (state.status !== 'underway') showEnd();
+}
+
+function render(): void {
+  if (camera.following) camera.center = vessel.position;
+  follow.hidden = camera.following;
+  const { clientWidth: width, clientHeight: height } = canvas;
+  drawMap({ ctx, width, height, camera }, vessel, wake);
+  hud.update(vessel, elapsed, timeScale);
+  dirty = false;
 }
 
 function resize(): void {
@@ -111,58 +76,22 @@ function resize(): void {
   render();
 }
 
-function render(): void {
-  const { clientWidth: width, clientHeight: height } = canvas;
-  drawMap({ ctx, width, height, camera, hiddenSignals, pulse }, state);
-  hud.update(state, speed, hiddenSignals);
-  dirty = false;
-}
-
-function updateRecenter(): void {
-  recenter.hidden = !camera.isZoomed;
-  dirty = true;
-}
-
 let last = performance.now();
 function frame(now: number): void {
-  const seconds = Math.min(MAX_FRAME_SECONDS, (now - last) / 1000);
+  advance(Math.min(MAX_FRAME_SECONDS, Math.max(0, now - last) / 1000));
   last = now;
-  advance(seconds);
-  if (pulse > 0) {
-    pulse = Math.max(0, pulse - seconds / PULSE_SECONDS);
-    dirty = true;
-  }
   if (dirty) render();
   requestAnimationFrame(frame);
 }
 
-attachInput(
-  canvas,
-  camera,
-  (screen) => {
-    setDestination(state, camera.toWorld(screen));
-    dirty = true;
-  },
-  updateRecenter,
-);
-recenter.addEventListener('click', () => {
-  camera.reset();
-  updateRecenter();
-});
+attachMapInput(canvas, camera, () => (dirty = true));
+follow.addEventListener('click', redraws(() => (camera.following = true)));
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) setSpeed(0);
+  if (document.hidden) {
+    timeScale = 0;
+    dirty = true;
+  }
 });
 new ResizeObserver(resize).observe(canvas);
 void document.fonts.ready.then(() => (dirty = true));
-
-hud.showPanel({
-  title: 'Finn tre skjulte depoter',
-  paragraphs: [
-    'Kartet er tomt. Depotene sender av og til et signal, og hvert signal gir en peilelinje fra der skipet er.',
-    'Linjene er litt unøyaktige. Flytt skipet og se hvor linjer med samme bokstav krysser hverandre.',
-    'Trykk på kartet for å sette kurs. Et depot fyller tanken når du finner det.',
-  ],
-  action: 'Start',
-  onAction: () => setSpeed(1),
-});
 requestAnimationFrame(frame);

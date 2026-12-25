@@ -1,16 +1,13 @@
-export function formatCourse(radians: number): string {
-  const degrees = Math.round((radians * 180) / Math.PI) % 360;
-  return `${String(degrees).padStart(3, '0')}°`;
+export function formatCourse(degrees: number): string {
+  return `${String(Math.round(degrees) % 360).padStart(3, '0')}°`;
 }
 
-export function formatDuration(minutes: number): string {
-  const rounded = Math.round(minutes);
-  const h = Math.floor(rounded / 60);
-  const m = rounded % 60;
-  return h === 0 ? `${m} min` : `${h} t ${m} min`;
+export function formatKnots(knots: number): string {
+  return `${knots.toFixed(1).replace('.', ',')} kn`;
 }
 
 /** Tid siden start som timer:minutter. */
-export function formatClock(minutes: number): string {
+export function formatClock(seconds: number): string {
+  const minutes = Math.floor(seconds / 60);
   return `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, '0')}`;
 }

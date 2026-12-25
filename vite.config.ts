@@ -12,7 +12,7 @@ export default defineConfig({
         id: './',
         name: 'Opsass',
         short_name: 'Opsass',
-        description: 'Naviger etter signaler og finn tre skjulte depoter før tanken er tom.',
+        description: 'Styr et skip med kurs og fart på et åpent sjøkart.',
         lang: 'nb',
         display: 'standalone',
         orientation: 'portrait',

@@ -1,19 +1,21 @@
 import type { Point } from '../sim/geometry';
 import type { Camera } from './camera';
 
-/** Bevegelse under dette regnes som et trykk, ikke et drag. */
-const TAP_SLOP = 10;
+/** Bevegelse under dette flytter ikke kartet, så et uvørent trykk ikke slipper skipet. */
+const DRAG_SLOP = 10;
 
-/** Trykk setter kurs, ett-finger-drag flytter kartet, to fingre zoomer. */
-export function attachInput(
+/** Én finger flytter kartet, to fingre zoomer. */
+export function attachMapInput(
   canvas: HTMLCanvasElement,
   camera: Camera,
-  onTap: (screen: Point) => void,
-  onCameraChange: () => void,
+  onChange: () => void,
 ): void {
   const pointers = new Map<number, Point>();
   let start: Point = { x: 0, y: 0 };
-  let isTap = false;
+  let dragging = false;
+
+  // Uten dette tolker nettleseren draget som et sveip og svelger neste trykk på en knapp.
+  canvas.addEventListener('touchstart', (e) => e.preventDefault(), { passive: false });
 
   const local = (e: PointerEvent | WheelEvent): Point => {
     const box = canvas.getBoundingClientRect();
@@ -32,42 +34,46 @@ export function attachInput(
     if (e.button !== 0) return;
     canvas.setPointerCapture(e.pointerId);
     pointers.set(e.pointerId, local(e));
-    isTap = pointers.size === 1;
     start = local(e);
+    dragging = false;
   });
 
   canvas.addEventListener('pointermove', (e) => {
     if (!pointers.has(e.pointerId)) return;
     const point = local(e);
-    if (isTap && Math.hypot(point.x - start.x, point.y - start.y) < TAP_SLOP) return;
-    isTap = false;
+    if (pointers.size === 1 && !dragging) {
+      if (Math.hypot(point.x - start.x, point.y - start.y) < DRAG_SLOP) return;
+      dragging = true;
+    }
     const before = grip();
     pointers.set(e.pointerId, point);
     const after = grip();
     if (before.spread > 0 && after.spread > 0) {
-      camera.zoomAt(before.center, after.spread / before.spread);
+      camera.zoomAt(after.center, after.spread / before.spread);
     }
-    camera.pan(after.center.x - before.center.x, after.center.y - before.center.y);
-    onCameraChange();
+    // Zoom med to fingre skal ikke slippe skipet når kameraet følger det.
+    if (pointers.size === 1 || !camera.following) {
+      camera.pan(after.center.x - before.center.x, after.center.y - before.center.y);
+    }
+    onChange();
   });
 
-  canvas.addEventListener('pointerup', (e) => {
-    if (!pointers.delete(e.pointerId)) return;
-    if (isTap) onTap(start);
-    isTap = false;
-  });
-
-  canvas.addEventListener('pointercancel', (e) => {
+  const release = (e: PointerEvent) => {
     pointers.delete(e.pointerId);
-    isTap = false;
-  });
+    // Fingeren som blir igjen etter zoom, må flyttes litt før den drar kartet.
+    dragging = false;
+    const [rest] = pointers.values();
+    if (rest) start = rest;
+  };
+  canvas.addEventListener('pointerup', release);
+  canvas.addEventListener('pointercancel', release);
 
   canvas.addEventListener(
     'wheel',
     (e) => {
       e.preventDefault();
       camera.zoomAt(local(e), Math.exp(-e.deltaY * 0.0015));
-      onCameraChange();
+      onChange();
     },
     { passive: false },
   );

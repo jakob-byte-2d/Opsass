@@ -1,6 +1,6 @@
 # Opsass
 
-Mobilspill om navigering. Kartet starter tomt, og du finner skjulte depoter ved å fange opp signaler og krysse peilelinjer før tanken er tom.
+Mobilspill om navigering. Foreløpig styrer du ett skip med kurs og fart på et åpent sjøkart.
 
 ```sh
 npm install

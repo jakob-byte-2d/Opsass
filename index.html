@@ -4,51 +4,54 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#0b3a44" />
-    <meta name="description" content="Naviger etter signaler og finn tre skjulte depoter før tanken er tom." />
+    <meta name="description" content="Styr et skip med kurs og fart på et åpent sjøkart." />
     <link rel="icon" href="./icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="./icon-192.png" />
     <title>Opsass</title>
   </head>
   <body>
     <main id="app">
-      <header class="status">
-        <div class="fuel">
-          <div class="fuel-text"><span>Drivstoff rekker</span><output id="range"></output></div>
-          <div class="gauge" id="gauge" role="meter" aria-label="Drivstoff" aria-valuemin="0" aria-valuemax="100"><i id="fuel-fill"></i></div>
-        </div>
-        <dl>
-          <div><dt>Funnet</dt><dd id="found"></dd></div>
-          <div><dt>Tid</dt><dd id="clock"></dd></div>
-        </dl>
-      </header>
+      <dl class="status">
+        <div><dt>Kurs nå</dt><dd id="heading"></dd></div>
+        <div><dt>Fart nå</dt><dd id="speed"></dd></div>
+        <div><dt>Tid</dt><dd id="clock"></dd></div>
+      </dl>
 
       <section class="map" aria-label="Kart">
         <canvas id="map"></canvas>
-        <p id="notice" class="notice" role="status"></p>
-        <button id="recenter" class="recenter" hidden>Vis hele kartet</button>
+        <p id="hint" class="hint">Dra i kompasset for å velge kurs, og velg en fart.</p>
+        <button id="follow" class="follow" hidden>Følg skipet</button>
       </section>
 
       <footer class="controls">
-        <div id="signals" class="signals" role="group" aria-label="Vis eller skjul peilelinjer"></div>
-        <p id="course" class="course"></p>
-        <div class="buttons">
-          <button id="stop">Stopp</button>
-          <div class="speeds" role="group" aria-label="Tidshastighet">
-            <button data-speed="0" aria-label="Pause">
+        <div class="helm">
+          <div
+            id="compass"
+            class="compass"
+            role="slider"
+            tabindex="0"
+            aria-label="Valgt kurs"
+            aria-valuemin="0"
+            aria-valuemax="359"
+          ></div>
+          <div id="speeds" class="speeds" role="group" aria-label="Valgt fart"></div>
+        </div>
+        <div class="row">
+          <div class="nudge" role="group" aria-label="Juster kursen">
+            <button data-nudge="-1" aria-label="1 grad mot babord">−1</button>
+            <output id="ordered"></output>
+            <button data-nudge="1" aria-label="1 grad mot styrbord">+1</button>
+          </div>
+          <div class="time" role="group" aria-label="Tidshastighet">
+            <button data-time="0" aria-label="Pause">
               <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2h4v12H3zM9 2h4v12H9z" /></svg>
             </button>
-            <button data-speed="1">1×</button>
-            <button data-speed="4">4×</button>
+            <button data-time="1">1×</button>
+            <button data-time="4">4×</button>
           </div>
         </div>
       </footer>
     </main>
-
-    <dialog id="panel">
-      <h1 id="panel-title"></h1>
-      <div id="panel-body"></div>
-      <button id="panel-action" autofocus></button>
-    </dialog>
 
     <script type="module" src="/src/main.ts"></script>
   </body>
