@@ -15,6 +15,7 @@ export const PALETTE = {
   heat: '#d9480f',
   heatOnDark: '#ff8a4c',
   danger: '#c62f1d',
+  dangerOnDark: '#ff7a66',
   scope: '#062a32',
   scopeLine: '#2b626d',
   text: '#f1f7f4',

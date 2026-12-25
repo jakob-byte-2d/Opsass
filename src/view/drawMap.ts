@@ -15,7 +15,7 @@ const PREDICT_SECONDS = 3600;
 const PREDICT_INTERVAL = 10;
 const TICK_SECONDS = 600;
 const FAR = 400;
-const CONTACT_COLOR = { unknown: PALETTE.radar, depot: PALETTE.ink, vessel: PALETTE.danger };
+const CONTACT_COLOR = { unknown: PALETTE.radar, depot: PALETTE.ink, vessel: PALETTE.danger, wreck: PALETTE.mutedInk };
 
 export interface MapView {
   ctx: CanvasRenderingContext2D;
@@ -25,6 +25,8 @@ export interface MapView {
   showBearings: boolean;
   /** Synsfeltet til infrarødt tegnes bare mens spilleren bruker det. */
   showInfrared: boolean;
+  /** Siktet tegnes mens spilleren har Missiler oppe. */
+  showAim: boolean;
 }
 
 export function drawMap(view: MapView, world: World, wake: readonly Point[]): void {
@@ -39,7 +41,9 @@ export function drawMap(view: MapView, world: World, wake: readonly Point[]): vo
   else drawIdleCourse(view, vessel);
   if (view.showBearings) drawBearings(view, world);
   drawHeat(view, world);
+  if (view.showAim) drawAim(view, world);
   drawContacts(view, world);
+  drawMissiles(view, world);
   drawVessel(view, vessel);
   drawScale(view);
 }
@@ -122,6 +126,70 @@ function drawInfraredField({ ctx, camera }: MapView, world: World): void {
     ctx.fill();
   }
   ctx.globalAlpha = 1;
+}
+
+/** Stiplet der missilet bare flyr, og et felt der det kan finne et mål. */
+function drawAim({ ctx, camera }: MapView, world: World): void {
+  const { course, seekFrom } = world.launcher;
+  const { seekLength, seekerRange, seekerField } = CONFIG.missiles;
+  const ship = world.vessel.position;
+  const from = camera.toScreen(ship);
+  const start = camera.toScreen(pointAlong(ship, course, seekFrom));
+  ctx.strokeStyle = ctx.fillStyle = PALETTE.danger;
+  ctx.lineWidth = 2;
+  ctx.setLineDash([4, 5]);
+  ctx.beginPath();
+  ctx.moveTo(from.x, from.y);
+  ctx.lineTo(start.x, start.y);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Feltet er kjeglen til søkeren, dratt fra der søket begynner til der det slutter.
+  const radius = seekerRange * camera.scale;
+  const angle = ((course - 90) * Math.PI) / 180;
+  const half = (seekerField * Math.PI) / 360;
+  const end = camera.toScreen(pointAlong(ship, course, seekFrom + seekLength));
+  ctx.beginPath();
+  ctx.moveTo(start.x, start.y);
+  ctx.lineTo(start.x + Math.cos(angle - half) * radius, start.y + Math.sin(angle - half) * radius);
+  ctx.arc(end.x, end.y, radius, angle - half, angle + half);
+  ctx.lineTo(start.x + Math.cos(angle + half) * radius, start.y + Math.sin(angle + half) * radius);
+  ctx.closePath();
+  ctx.globalAlpha = 0.16;
+  ctx.fill();
+  ctx.globalAlpha = 1;
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+}
+
+function drawMissiles({ ctx, camera }: MapView, world: World): void {
+  const { seekerRange, seekerField } = CONFIG.missiles;
+  for (const missile of world.missiles) {
+    const p = camera.toScreen(missile.position);
+    ctx.save();
+    ctx.translate(p.x, p.y);
+    ctx.rotate((missile.course * Math.PI) / 180);
+    ctx.fillStyle = PALETTE.danger;
+    if (missile.phase !== 'cruising') {
+      const half = (seekerField * Math.PI) / 360;
+      ctx.globalAlpha = 0.25;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.arc(0, 0, seekerRange * camera.scale, -Math.PI / 2 - half, -Math.PI / 2 + half);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+    ctx.strokeStyle = PALETTE.chart;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(0, -11);
+    ctx.lineTo(4, 7);
+    ctx.lineTo(-4, 7);
+    ctx.closePath();
+    ctx.stroke();
+    ctx.fill();
+    ctx.restore();
+  }
 }
 
 /** Bare retningen er kjent, så strekene rekker til yttergrensen for det sensoren ser. */
@@ -269,6 +337,12 @@ function drawContacts({ ctx, camera }: MapView, world: World): void {
       ctx.lineTo(p.x + 10, p.y + 7);
       ctx.lineTo(p.x - 10, p.y + 7);
       ctx.fill();
+    } else if (contact.kind === 'wreck') {
+      ctx.moveTo(p.x - 7, p.y - 7);
+      ctx.lineTo(p.x + 7, p.y + 7);
+      ctx.moveTo(p.x + 7, p.y - 7);
+      ctx.lineTo(p.x - 7, p.y + 7);
+      ctx.stroke();
     } else {
       ctx.arc(p.x, p.y, 8, 0, Math.PI * 2);
       ctx.stroke();

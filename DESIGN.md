@@ -9,9 +9,9 @@ Et mobilspill om å navigere og kjempe med luftskip, og senere kanskje en flåte
 ## Bestemt av Jakob
 
 - Spillet foregår i luften.
-- Spillet skal ha kamp. Dette erstatter det første valget om et spill uten kampdel. Kampen er ikke bygget ennå.
+- Spillet skal ha kamp. Dette erstatter det første valget om et spill uten kampdel.
 - Systemene ligger i faner mellom kartet og panelet under, og får samme funksjoner som i HighFleet. Infrarødt brukes, ikke sonar.
-- Spilleren velger kurs slik man gjør på et skip, ikke ved å peke ut et mål på kartet.
+- Spilleren velger kurs slik man gjør på et skip. Retning kan også velges ved å trykke på kartet.
 - Kursen vises som en stripe på kartet.
 - Det finnes ingen byer. Kartet starter tomt, og spilleren skal etter hvert finne depoter og lignende ved å fange opp signaler underveis.
 - Navn, grafikk og verden er våre egne, og navnene er ikke valgt ennå. Koden bruker derfor nøytrale navn som `vessel`, `depot`, `signal` og `bearing`.
@@ -22,7 +22,7 @@ Et mobilspill om å navigere og kjempe med luftskip, og senere kanskje en flåte
 
 ## Fanene
 
-Kartet, tiden og statusen øverst er alltid synlige. Fanen bytter bare ut panelet under kartet. Vi bygger én fane om gangen.
+Kartet, tiden og statusen øverst er alltid synlige. Fanen bytter bare ut panelet under kartet. Alle seks er bygget.
 
 | Fane | Hva den gjør | Status |
 | --- | --- | --- |
@@ -31,9 +31,9 @@ Kartet, tiden og statusen øverst er alltid synlige. Fanen bytter bare ut panele
 | Lytting | Fanger opp andres radar og gir retning, ikke avstand | Bygget |
 | Radio | Søk på frekvenser etter meldinger som gir spor til depoter | Bygget |
 | Infrarødt | Passivt søk på kort hold, som ikke avslører skipet | Bygget |
-| Missiler | Kamp på avstand | Planlagt. Jakob ville ha Radio og Infrarødt først |
+| Missiler | Kamp på avstand | Bygget |
 
-## Nå: fem faner og et fremmed skip
+## Nå: seks faner og et fremmed skip
 
 Ett luftskip på et åpent, tomt kart med tre skjulte depoter og ett fremmed skip. Spilleren kan finne depotene stille, med radio og så infrarødt, eller raskt med radar, som kan høres. Kartet er vunnet når alle tre depotene er funnet, og tapt hvis det fremmede skipet tar igjen spilleren.
 
@@ -50,6 +50,19 @@ Ett luftskip på et åpent, tomt kart med tre skjulte depoter og ett fremmed ski
 - Den viser retning og hvor sterk varmen er, men ikke avstand eller hva kilden er.
 - Et depot synes på 4 nm og et skip på 8 nm. Fra midten av en rute rekker det til hele ruta.
 - Den er alltid på og avslører ikke skipet.
+
+### Missiler
+
+- Skipet har to missiler fra start og får ett til for hvert depot det finner.
+- Spilleren velger retning og hvor langt missilet flyr før det begynner å søke, fra 2 til 20 nm.
+- Etter det ser det 3 nm fram i en kjegle på 90°, og søker over en strekning på 3 nm. Finner det et skip, låser det på og treffer.
+- Radar gir både retning og avstand, mens en peilelinje bare gir retning. Da må spilleren gjette avstanden eller krysse linjer.
+- Når søkeren slås på, kan den høres på 24 nm. Et bomskudd kan derfor lokke skipet mot spilleren.
+- Et ødelagt skip blir stående som et vrak på kartet. Det kommer ikke noe nytt.
+
+### Trykk på kartet
+
+Et trykk velger retning for det som er oppe. I Missiler setter det både retning og avstand, i Infrarødt dreier det sensoren, og i de andre fanene setter det kursen. Skipet holder kursen videre og stopper ikke ved punktet.
 
 ### Det fremmede skipet
 
@@ -90,6 +103,7 @@ Dette er valgt av Claude for å få steget spillbart. Alt kan endres.
 | Rutene er 5 nm store, med kolonne A til X og rad 1 til 24 | Radioen trenger noe å vise til, og ruta er liten nok til å søke gjennom |
 | Navnene på rutene står langs kanten av skjermen | De synes uansett hvor kartet er flyttet |
 | Et funnet depot slutter å sende og vises ikke i infrarødt | Bare det som er uløst, tar plass |
+| Siktet vises på kartet når Missiler er oppe | Spilleren ser hvor missilet kan finne et mål |
 | 4× går ned til 1× når et fremmed skip kommer på synsavstand | Da må spilleren rekke å velge |
 
 ### Tallene
@@ -118,6 +132,17 @@ En som slo av radaren og snudde når det fremmede skipet kom nærmere enn 8 nm, 
 
 En annen automatisk spiller brukte aldri radar. Den fant frekvensene, fløy til rutene og fulgte varmen det siste stykket. Når den vek unna varmekilder på vei til ruta, vant den 92 % av 100 kart og ble tatt på 6 %. Uten å vike ble den tatt på 50 %. Kartet kan altså vinnes stille, men ikke uten å følge med.
 
+Missilene er målt på 150 kart, med to missiler og ett til per depot, og ett skudd om gangen:
+
+| Spilleren skyter etter | Treff per skudd | Ødela skipet |
+| --- | --- | --- |
+| Radarkontakt | 91 % | 100 % |
+| Peiling, søk fra 18 nm | 68 % | 88 % |
+| Peiling, søk fra 12 nm | 30 % | 77 % |
+| Peiling, søk fra 5 nm | 0 % | 0 % |
+
+Avstanden betyr altså mye. Å skyte etter radar er for lett, fordi det fremmede skipet ikke skyter tilbake ennå. Den automatiske spilleren visste også hvilken kontakt som var skipet, og det gjør ikke en vanlig spiller.
+
 Den første spilleren visste hvor depotene lå, så tallene er best til å sammenligne valg.
 
 ## Lagt til side
@@ -128,15 +153,15 @@ Det vi lærte: å krysse peilinger vant 94 % av 200 kart, mens å bare følge si
 
 ## Utseende
 
-Kart i hvitt med mørk petroleumsfarge rundt. Gult viser det som er valgt, og magenta er kursen, både på kartet og i panelene. Radaren har mørk oker på kartet og gult i radarbildet. Peilelinjer er fiolette, spor fra radioen er grønne, varme er oransje, og fremmede skip er røde trekanter. Skriften er B612, som er laget for instrumentpaneler.
+Kart i hvitt med mørk petroleumsfarge rundt. Gult viser det som er valgt, og magenta er kursen, både på kartet og i panelene. Radaren har mørk oker på kartet og gult i radarbildet. Peilelinjer er fiolette, spor fra radioen er grønne, varme er oransje, og fremmede skip og missiler er røde. Skriften er B612, som er laget for instrumentpaneler.
 
 ## Åpne spørsmål
 
 - Hvor fort skal et luftskip gå? 20 knop er arvet fra steget da det var et skip på sjøen.
-- Hva får spilleren på et depot?
+- Skal det fremmede skipet skyte tilbake, og hvordan kan spilleren i så fall forsvare seg?
 - Hvor tregt skal skipet svare på ny kurs og fart?
 - Skal skipet kunne gå bakover?
 
 ## Ikke bygget ennå
 
-Kamp, lagring, lyd, flere skip, vær og terreng er ikke med. Lukkes appen, starter skipet på nytt.
+Motstandere som skyter, lagring, lyd, flere skip, vær og terreng er ikke med. Lukkes appen, starter skipet på nytt.

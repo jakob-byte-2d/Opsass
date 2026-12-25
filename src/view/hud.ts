@@ -1,14 +1,16 @@
 import { CONFIG } from '../sim/config';
 import { bearingTo, distance } from '../sim/geometry';
 import { heatSources } from '../sim/infrared';
+import { canLaunch } from '../sim/missiles';
 import { radioClues, radioStrength } from '../sim/radio';
-import { allDepotsFound, contacts, type World, type WorldEvent } from '../sim/world';
+import { allDepotsFound, contacts, type Clue, type World, type WorldEvent } from '../sim/world';
 import { fitCanvas } from './canvas';
 import { Compass } from './compass';
 import { attachDial } from './dial';
 import {
   angleToFrequency,
   drawInfraredScope,
+  drawLauncherScope,
   drawListeningScope,
   drawRadarScope,
   drawRadioDial,
@@ -56,6 +58,10 @@ export interface HudActions {
   onAim: (degrees: number) => void;
   /** Dreier infrarødt fra der det peker nå. */
   onAimBy: (degrees: number) => void;
+  onMissileCourse: (degrees: number) => void;
+  onMissileCourseBy: (degrees: number) => void;
+  onSeekBy: (miles: number) => void;
+  onLaunch: () => void;
   onRestart: () => void;
   /** Et panel er byttet, og må tegnes. */
   onTab: () => void;
@@ -91,6 +97,12 @@ export class Hud {
   private readonly infraredScope = byId<HTMLCanvasElement>('infrared-scope');
   private readonly infraredCtx = this.infraredScope.getContext('2d')!;
   private readonly heatList = byId('heat');
+  private readonly missilesLamp = byId('missiles-lamp');
+  private readonly launcherStatus = byId('launcher-status');
+  private readonly launcherAim = byId('launcher-aim');
+  private readonly launcherScope = byId<HTMLCanvasElement>('launcher-scope');
+  private readonly launcherCtx = this.launcherScope.getContext('2d')!;
+  private readonly launchButton = byId<HTMLButtonElement>('launch');
   private readonly tabs: Tabs;
   private noticeTimer = 0;
   private readonly compass: Compass;
@@ -104,6 +116,11 @@ export class Hud {
       (angle) => actions.onTune(angleToFrequency(angle)),
       actions.onTuneSteps,
     );
+    attachDial(this.launcherScope, actions.onMissileCourse, actions.onMissileCourseBy);
+    this.launchButton.addEventListener('click', actions.onLaunch);
+    for (const button of document.querySelectorAll<HTMLButtonElement>('[data-seek]')) {
+      button.addEventListener('click', () => actions.onSeekBy(Number(button.dataset.seek)));
+    }
     attachDial(this.infraredScope, actions.onAim, actions.onAimBy);
     for (const button of document.querySelectorAll<HTMLButtonElement>('[data-tune]')) {
       button.addEventListener('click', () => actions.onTuneSteps(Number(button.dataset.tune)));
@@ -133,8 +150,9 @@ export class Hud {
     }
   }
 
-  get infraredOpen(): boolean {
-    return this.tabs.active === 'panel-infrared';
+  /** Id-en til panelet som er oppe. */
+  get openPanel(): string {
+    return this.tabs.active;
   }
 
   update(world: World, { timeScale, showBearings }: ViewState): void {
@@ -150,6 +168,7 @@ export class Hud {
     this.updateListening(world, showBearings);
     this.updateRadio(world);
     this.updateInfrared(world);
+    this.updateLauncher(world);
     for (const button of this.speedButtons) {
       press(button, Number(button.dataset.knots) === vessel.orderedSpeed);
     }
@@ -174,7 +193,8 @@ export class Hud {
       const course = formatCourse(bearingTo(from, contact.position));
       const miles = formatMiles(distance(from, contact.position));
       const age = world.time - contact.lastSeen;
-      const isOld = contact.kind !== 'depot' && formatAge(age) !== 'nå';
+      const moves = contact.kind === 'unknown' || contact.kind === 'vessel';
+      const isOld = moves && formatAge(age) !== 'nå';
       return row(contactName(contact), `${course}, ${miles}`, isOld ? formatAge(age) : '');
     });
     this.contactList.replaceChildren(...rows);
@@ -238,6 +258,21 @@ export class Hud {
     drawInfraredScope(this.infraredCtx, this.infraredScope.clientWidth, world);
   }
 
+  private updateLauncher(world: World): void {
+    const { stock, course, seekFrom } = world.launcher;
+    const flying = world.missiles.length;
+    this.missilesLamp.hidden = flying === 0;
+    if (this.launcherScope.clientWidth === 0) return;
+    this.launcherScope.setAttribute('aria-valuenow', String(course));
+    this.launcherScope.setAttribute('aria-valuetext', formatCourse(course));
+    this.launcherStatus.textContent =
+      `${stock} ${stock === 1 ? 'missil' : 'missiler'} igjen` + (flying > 0 ? `, ${flying} i luften` : '');
+    this.launcherAim.textContent = `Retning ${formatCourse(course)}\nSøker fra ${seekFrom} nm`;
+    this.launchButton.disabled = !canLaunch(world);
+    fitCanvas(this.launcherScope, this.launcherCtx);
+    drawLauncherScope(this.launcherCtx, this.launcherScope.clientWidth, world);
+  }
+
   announce(event: WorldEvent, world: World): void {
     this.notice.textContent = describe(event, world);
     this.notice.hidden = false;
@@ -252,6 +287,12 @@ export class Hud {
   }
 }
 
+const CAUGHT_BY: Record<Clue, string> = {
+  heard: 'Det hørte radaren din.',
+  seen: 'Det fikk øye på deg.',
+  missile: 'Det fulgte missilet tilbake til deg.',
+};
+
 function describe(event: WorldEvent, world: World): string {
   switch (event.type) {
     case 'contact':
@@ -259,19 +300,23 @@ function describe(event: WorldEvent, world: World): string {
     case 'signal':
       return `Fremmed radar i retning ${formatCourse(event.course)}`;
     case 'sighted':
-      return `Skip ${event.number} er et fremmed skip. Kom deg unna.`;
+      return `Skip ${event.number} er et fremmed skip. Kom deg unna eller skyt.`;
     case 'discovered':
       return event.remaining === 0
         ? 'Alle depotene er funnet.'
-        : `Depot ${event.number} er funnet. ${event.remaining} igjen.`;
+        : `Depot ${event.number} er funnet og ga deg et missil. ${event.remaining} igjen.`;
     case 'message':
       return `Melding på ${formatFrequency(event.frequency)} MHz: depot i ${formatCell(event.column, event.row)}`;
     case 'heat':
       return `Varmekilde i retning ${formatCourse(event.course)}`;
     case 'caught':
-      return world.caughtBy === 'heard'
-        ? 'Et fremmed skip tok deg igjen. Det hørte radaren din.'
-        : 'Et fremmed skip tok deg igjen. Det fikk øye på deg.';
+      return `Et fremmed skip tok deg igjen. ${CAUGHT_BY[world.caughtBy ?? 'seen']}`;
+    case 'locked':
+      return 'Missilet har låst på et mål.';
+    case 'hit':
+      return 'Treff. Det fremmede skipet er ødelagt.';
+    case 'missed':
+      return 'Missilet fant ikke noe mål.';
   }
 }
 

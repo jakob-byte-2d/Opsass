@@ -1,18 +1,21 @@
 import type { Point } from '../sim/geometry';
 import type { Camera } from './camera';
 
-/** Bevegelse under dette flytter ikke kartet, så et uvørent trykk ikke slipper skipet. */
+/** Bevegelse under dette er et trykk. Mer enn det drar i kartet. */
 const DRAG_SLOP = 10;
 
-/** Én finger flytter kartet, to fingre zoomer. */
+/** Et trykk velger et punkt, én finger flytter kartet, og to fingre zoomer. */
 export function attachMapInput(
   canvas: HTMLCanvasElement,
   camera: Camera,
   onChange: () => void,
+  onTap: (screen: Point) => void,
 ): void {
   const pointers = new Map<number, Point>();
   let start: Point = { x: 0, y: 0 };
   let dragging = false;
+  /** Bare én finger som ikke har flyttet seg, teller som et trykk. */
+  let isTap = false;
 
   // Uten dette tolker nettleseren draget som et sveip og svelger neste trykk på en knapp.
   canvas.addEventListener('touchstart', (e) => e.preventDefault(), { passive: false });
@@ -36,6 +39,7 @@ export function attachMapInput(
     pointers.set(e.pointerId, local(e));
     start = local(e);
     dragging = false;
+    isTap = pointers.size === 1;
   });
 
   canvas.addEventListener('pointermove', (e) => {
@@ -45,6 +49,7 @@ export function attachMapInput(
       if (Math.hypot(point.x - start.x, point.y - start.y) < DRAG_SLOP) return;
       dragging = true;
     }
+    isTap = false;
     const before = grip();
     pointers.set(e.pointerId, point);
     const after = grip();
@@ -65,8 +70,16 @@ export function attachMapInput(
     const [rest] = pointers.values();
     if (rest) start = rest;
   };
-  canvas.addEventListener('pointerup', release);
-  canvas.addEventListener('pointercancel', release);
+  canvas.addEventListener('pointerup', (e) => {
+    const tapped = isTap && pointers.has(e.pointerId);
+    isTap = false;
+    release(e);
+    if (tapped) onTap(start);
+  });
+  canvas.addEventListener('pointercancel', (e) => {
+    isTap = false;
+    release(e);
+  });
 
   canvas.addEventListener(
     'wheel',

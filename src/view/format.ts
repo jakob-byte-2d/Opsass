@@ -44,5 +44,5 @@ export function formatAge(seconds: number): string {
 }
 
 export function contactName({ number, kind }: Pick<Contact, 'number' | 'kind'>): string {
-  return { unknown: `K${number}`, depot: `Depot ${number}`, vessel: `Skip ${number}` }[kind];
+  return { unknown: `K${number}`, depot: `Depot ${number}`, vessel: `Skip ${number}`, wreck: `Vrak ${number}` }[kind];
 }

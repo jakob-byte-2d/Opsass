@@ -215,6 +215,7 @@ button:focus-visible,
 }
 
 .readout p {
+  white-space: pre-line;
   margin: 0 0 6px;
   color: var(--muted);
 }
@@ -234,6 +235,28 @@ button:focus-visible,
   display: block;
   font-size: 13px;
   line-height: 1.2;
+}
+
+button:disabled {
+  opacity: 0.45;
+}
+
+.stepper {
+  display: flex;
+  gap: 4px;
+}
+
+.stepper button {
+  flex: 1;
+  max-width: 76px;
+  padding: 0;
+}
+
+.launch {
+  min-width: 128px;
+  background: #b3261a;
+  color: #fff;
+  font-weight: 700;
 }
 
 #radar-toggle,

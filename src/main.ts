@@ -2,9 +2,10 @@ import '@fontsource/b612/latin-400.css';
 import '@fontsource/b612/latin-700.css';
 import './style.css';
 import { CONFIG } from './sim/config';
-import { distance, type Point } from './sim/geometry';
+import { bearingTo, distance, type Point } from './sim/geometry';
 import { cellCorner } from './sim/grid';
 import { aimInfrared } from './sim/infrared';
+import { aimMissile, aimMissileAt, launchMissile, setSeekDistance } from './sim/missiles';
 import { radioClues, tuneRadio } from './sim/radio';
 import { orderCourse, orderSpeed } from './sim/vessel';
 import { advanceWorld, createWorld, setRadar } from './sim/world';
@@ -18,6 +19,8 @@ import { attachMapInput } from './view/input';
 const TIME_FACTOR = 30;
 /** Lengste tidshopp per bilde, så spillet ikke raser av gårde etter en pause. */
 const MAX_FRAME_SECONDS = 0.1;
+/** Trykk oppå skipet gir ingen tydelig retning. */
+const TAP_DEAD_ZONE = 20;
 const WAKE_INTERVAL = 10;
 const WAKE_POINTS = 2000;
 
@@ -76,9 +79,28 @@ const hud = new Hud({
   ),
   onAim: redraws((degrees) => aimInfrared(world, degrees)),
   onAimBy: redraws((degrees) => aimInfrared(world, world.infrared.course + degrees)),
+  onMissileCourse: redraws((degrees) => aimMissile(world, degrees)),
+  onMissileCourseBy: redraws((degrees) => aimMissile(world, world.launcher.course + degrees)),
+  onSeekBy: redraws((miles) => setSeekDistance(world, world.launcher.seekFrom + miles)),
+  onLaunch: redraws(() => launchMissile(world)),
   onRestart: redraws(restart),
-  onTab: () => (dirty = true),
+  onTab: redraws(() => {
+    if (hud.openPanel === 'panel-missiles' && camera.following) {
+      camera.fit(CONFIG.missiles.maxSeekFrom / 2 + CONFIG.missiles.seekLength);
+    }
+  }),
 });
+
+/** Et trykk på kartet velger retning for det som er oppe: sikte, sensor eller skipets kurs. */
+function pointAt(screen: Point): void {
+  const vesselAt = camera.toScreen(world.vessel.position);
+  if (Math.hypot(screen.x - vesselAt.x, screen.y - vesselAt.y) < TAP_DEAD_ZONE) return;
+  const target = camera.toWorld(screen);
+  const course = bearingTo(world.vessel.position, target);
+  if (hud.openPanel === 'panel-missiles') aimMissileAt(world, target);
+  else if (hud.openPanel === 'panel-infrared') aimInfrared(world, course);
+  else orderCourse(world.vessel, course);
+}
 
 function advance(seconds: number): void {
   if (world.caughtBy) return;
@@ -112,8 +134,13 @@ function render(): void {
   if (camera.following) camera.center = world.vessel.position;
   follow.hidden = camera.following;
   const { clientWidth: width, clientHeight: height } = canvas;
-  const showInfrared = hud.infraredOpen;
-  drawMap({ ctx, width, height, camera, showBearings, showInfrared }, world, wake);
+  const showInfrared = hud.openPanel === 'panel-infrared';
+  const showAim = hud.openPanel === 'panel-missiles';
+  drawMap(
+    { ctx, width, height, camera, showBearings, showInfrared, showAim },
+    world,
+    wake,
+  );
   hud.update(world, { timeScale, showBearings });
   dirty = false;
 }
@@ -133,7 +160,7 @@ function frame(now: number): void {
   requestAnimationFrame(frame);
 }
 
-attachMapInput(canvas, camera, () => (dirty = true));
+attachMapInput(canvas, camera, () => (dirty = true), redraws(pointAt));
 follow.addEventListener('click', redraws(() => (camera.following = true)));
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) {

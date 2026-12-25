@@ -75,6 +75,25 @@ export const CONFIG = {
     forgetSeconds: 900,
   },
 
+  missiles: {
+    startStock: 2,
+    /** Så mange får skipet på hvert depot det finner. */
+    depotStock: 1,
+    speed: 120,
+    /** Søkeren slås på etter en avstand spilleren velger. */
+    minSeekFrom: 2,
+    maxSeekFrom: 20,
+    seekStep: 1,
+    /** Drivstoffet rekker så langt etter at søket er begynt. */
+    seekLength: 3,
+    /** Med låst mål går det litt lenger. */
+    lockedLength: 5,
+    seekerRange: 3,
+    seekerField: 90,
+    turnPerSecond: 10,
+    hitRange: 0.3,
+  },
+
   /** Det fremmede skipet. Det svinger som spilleren, men har en svakere radar. */
   stranger: {
     patrolSpeed: 9,

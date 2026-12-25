@@ -8,7 +8,6 @@ Mobilspill om å navigere og kjempe med luftskip. Les `DESIGN.md` før du endrer
 - Bygg små, spillbare steg, og ikke utover milepælen som står i `DESIGN.md`.
 - Oppdater `DESIGN.md` i samme endring når et designvalg tas. Hold det Jakob har bestemt adskilt fra forslag.
 - Spillet foregår i luften og skal ha kamp. Det har ingen byer.
-- Fanene bygges én om gangen, i den rekkefølgen Jakob ber om.
 - Navn og verden er ikke valgt. Bruk nøytrale navn i koden: `vessel`, `stranger`, `depot`, `contact`, `bearing`.
 - Bruk egne navn, egen grafikk og egen verden. Funksjonene kan ligne på HighFleet, men ikke hent navn, tekst eller grafikk derfra.
 

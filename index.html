@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#0b3a44" />
-    <meta name="description" content="Styr et luftskip, finn skjulte depoter og unngå å bli hørt." />
+    <meta name="description" content="Styr et luftskip, finn skjulte depoter og kjemp mot et fremmed skip." />
     <link rel="icon" href="./icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="./icon-192.png" />
     <title>Opsass</title>
@@ -19,7 +19,7 @@
 
       <section class="map" aria-label="Kart">
         <canvas id="map"></canvas>
-        <p id="hint" class="hint">Dra i kompasset for å velge kurs, og velg en fart.</p>
+        <p id="hint" class="hint">Trykk på kartet eller dra i kompasset for å velge kurs. Velg så en fart.</p>
         <p id="notice" class="hint" role="status" hidden></p>
         <button id="restart" class="restart" hidden>Nytt kart</button>
         <button id="follow" class="follow" hidden>Følg skipet</button>
@@ -39,6 +39,9 @@
           </button>
           <button role="tab" id="tab-infrared" aria-controls="panel-infrared">
             Infrarødt<i id="infrared-lamp" class="lamp" hidden></i>
+          </button>
+          <button role="tab" id="tab-missiles" aria-controls="panel-missiles">
+            Missiler<i id="missiles-lamp" class="lamp" hidden></i>
           </button>
         </div>
         <div class="deck">
@@ -115,6 +118,28 @@
             <div class="action nudge" role="group" aria-label="Drei sensoren">
               <button data-aim="-30" aria-label="30 grader mot babord">−30°</button>
               <button data-aim="30" aria-label="30 grader mot styrbord">+30°</button>
+            </div>
+          </div>
+          <div id="panel-missiles" class="panel" role="tabpanel" aria-labelledby="tab-missiles" hidden>
+            <canvas
+              id="launcher-scope"
+              class="scope dial"
+              role="slider"
+              tabindex="0"
+              aria-label="Retning for missil"
+              aria-valuemin="0"
+              aria-valuemax="359"
+            ></canvas>
+            <div class="readout">
+              <p id="launcher-status"></p>
+              <p id="launcher-aim"></p>
+              <div class="stepper" role="group" aria-label="Avstand til søket begynner">
+                <button data-seek="-1" aria-label="1 nautisk mil kortere">−1</button>
+                <button data-seek="1" aria-label="1 nautisk mil lenger">+1</button>
+              </div>
+            </div>
+            <div class="action">
+              <button id="launch" class="launch">Skyt</button>
             </div>
           </div>
           <div class="time" role="group" aria-label="Tidshastighet">

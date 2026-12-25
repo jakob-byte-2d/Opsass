@@ -19,17 +19,16 @@ export function aimInfrared(world: World, course: number): void {
 
 function visible(world: World): Visible[] {
   const { depotRange, vesselRange, fieldOfView } = CONFIG.infrared;
+  const { stranger } = world;
   const here = world.vessel.position;
   const sources: { position: Point; range: number; track: Track }[] = [
     // Funne depoter er kjent, og ville bare forstyrret bildet.
     ...world.depots
       .filter((d) => !d.track.identified)
       .map((d) => ({ position: d.position, range: depotRange, track: d.track })),
-    {
-      position: world.stranger.vessel.position,
-      range: vesselRange,
-      track: world.stranger.track,
-    },
+    ...(stranger.destroyed
+      ? []
+      : [{ position: stranger.vessel.position, range: vesselRange, track: stranger.track }]),
   ];
   return sources.flatMap(({ position, range, track }) => {
     const course = bearingTo(here, position);
