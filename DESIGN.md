@@ -29,13 +29,27 @@ Kartet, tiden og statusen øverst er alltid synlige. Fanen bytter bare ut panele
 | Styring | Kurs og fart | Bygget |
 | Radar | Ser langt, men avslører hvor skipet er mens den er på | Bygget |
 | Lytting | Fanger opp andres radar og gir retning, ikke avstand | Bygget |
-| Radio | Søk på frekvenser etter meldinger som gir spor til depoter | Planlagt |
-| Infrarødt | Passivt søk på kort hold, som ikke avslører skipet | Planlagt |
-| Missiler | Kamp på avstand | Planlagt |
+| Radio | Søk på frekvenser etter meldinger som gir spor til depoter | Bygget |
+| Infrarødt | Passivt søk på kort hold, som ikke avslører skipet | Bygget |
+| Missiler | Kamp på avstand | Planlagt. Jakob ville ha Radio og Infrarødt først |
 
-## Nå: styring, radar og lytting
+## Nå: fem faner og et fremmed skip
 
-Ett luftskip på et åpent, tomt kart med tre skjulte depoter og ett fremmed skip. Spilleren velger kurs og fart, leter med radaren og flyr bort til kontaktene. Kartet er vunnet når alle tre depotene er funnet, og tapt hvis det fremmede skipet tar igjen spilleren.
+Ett luftskip på et åpent, tomt kart med tre skjulte depoter og ett fremmed skip. Spilleren kan finne depotene stille, med radio og så infrarødt, eller raskt med radar, som kan høres. Kartet er vunnet når alle tre depotene er funnet, og tapt hvis det fremmede skipet tar igjen spilleren.
+
+### Radio
+
+- Hvert depot sender på sin egen frekvens mellom 3 og 9 MHz. Signalet blir sterkere når spilleren nærmer seg frekvensen.
+- På rett frekvens kommer det en melding hvert femte minutt. Annenhver melding gir kolonnen og annenhver raden i rutenettet på kartet.
+- Én melding gir et bånd på kartet. To gir ruta der depotet ligger, og kartet zoomer ut så den synes.
+- Radioen står på frekvensen mens spilleren bruker andre faner, og kan høres over hele kartet.
+
+### Infrarødt
+
+- Sensoren ser en sektor på 60°, og spilleren må selv velge hvor den peker.
+- Den viser retning og hvor sterk varmen er, men ikke avstand eller hva kilden er.
+- Et depot synes på 4 nm og et skip på 8 nm. Fra midten av en rute rekker det til hele ruta.
+- Den er alltid på og avslører ikke skipet.
 
 ### Det fremmede skipet
 
@@ -73,6 +87,9 @@ Dette er valgt av Claude for å få steget spillbart. Alt kan endres.
 | Spillet regner ikke ut hvor linjene krysser | Senderen flytter seg, og å tolke linjene er en del av spillet |
 | Det fremmede skipet vises der det sist ble sett | Spilleren må slå på radaren igjen for å vite mer, og det har en pris |
 | Å bli tatt igjen avslutter kartet | En enkel følge til kampen er på plass |
+| Rutene er 5 nm store, med kolonne A til X og rad 1 til 24 | Radioen trenger noe å vise til, og ruta er liten nok til å søke gjennom |
+| Navnene på rutene står langs kanten av skjermen | De synes uansett hvor kartet er flyttet |
+| Et funnet depot slutter å sende og vises ikke i infrarødt | Bare det som er uløst, tar plass |
 | 4× går ned til 1× når et fremmed skip kommer på synsavstand | Da må spilleren rekke å velge |
 
 ### Tallene
@@ -94,10 +111,14 @@ En automatisk spiller som fløy rett mot depotene uten å bry seg om det fremmed
 | Egen radar | Tatt |
 | --- | --- |
 | Alltid av | 42 % |
-| På i 5 av 30 minutter | 62 % |
-| Alltid på | 75 % |
+| På i 5 av 30 minutter | 57 % |
+| Alltid på | 74 % |
 
-En som slo av radaren og snudde når det fremmede skipet kom nærmere enn 8 nm, ble aldri tatt. Med radaren på i 5 av 30 minutter fant den alle depotene på alle kartene. Radaren har altså en pris, og den som følger med, kommer unna. Den automatiske spilleren visste hvor depotene lå, så tallene er best til å sammenligne valg.
+En som slo av radaren og snudde når det fremmede skipet kom nærmere enn 8 nm, ble aldri tatt. Med radaren på i 5 av 30 minutter fant den alle depotene på 97 % av kartene. Radaren har altså en pris, og den som følger med, kommer unna.
+
+En annen automatisk spiller brukte aldri radar. Den fant frekvensene, fløy til rutene og fulgte varmen det siste stykket. Når den vek unna varmekilder på vei til ruta, vant den 92 % av 100 kart og ble tatt på 6 %. Uten å vike ble den tatt på 50 %. Kartet kan altså vinnes stille, men ikke uten å følge med.
+
+Den første spilleren visste hvor depotene lå, så tallene er best til å sammenligne valg.
 
 ## Lagt til side
 
@@ -107,7 +128,7 @@ Det vi lærte: å krysse peilinger vant 94 % av 200 kart, mens å bare følge si
 
 ## Utseende
 
-Kart i hvitt med mørk petroleumsfarge rundt. Gult viser det som er valgt, og magenta er kursen, både på kartet og i panelene. Radaren har mørk oker på kartet og gult i radarbildet. Peilelinjer er fiolette, og fremmede skip er røde trekanter. Skriften er B612, som er laget for instrumentpaneler.
+Kart i hvitt med mørk petroleumsfarge rundt. Gult viser det som er valgt, og magenta er kursen, både på kartet og i panelene. Radaren har mørk oker på kartet og gult i radarbildet. Peilelinjer er fiolette, spor fra radioen er grønne, varme er oransje, og fremmede skip er røde trekanter. Skriften er B612, som er laget for instrumentpaneler.
 
 ## Åpne spørsmål
 

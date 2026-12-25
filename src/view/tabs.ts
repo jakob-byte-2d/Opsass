@@ -1,6 +1,8 @@
 /** Faner etter vanlig mønster: trykk eller piltaster bytter, og bare ett panel vises. */
 export class Tabs {
   private readonly tabs: HTMLElement[];
+  /** Id-en til panelet som vises. */
+  active = '';
 
   constructor(list: HTMLElement, onChange: () => void) {
     this.tabs = [...list.querySelectorAll<HTMLElement>('[role="tab"]')];
@@ -26,6 +28,7 @@ export class Tabs {
       const active = tab === selected;
       tab.setAttribute('aria-selected', String(active));
       tab.tabIndex = active ? 0 : -1;
+      if (active) this.active = tab.getAttribute('aria-controls')!;
       document.getElementById(tab.getAttribute('aria-controls')!)!.hidden = !active;
     }
   }

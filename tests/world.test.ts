@@ -16,7 +16,7 @@ const { depots, radar } = CONFIG;
 const ROUND = 360 / radar.degreesPerSecond;
 
 function run(world: World, seconds: number): WorldEvent[] {
-  return Array.from({ length: seconds }, () => advanceWorld(world)).flat();
+  return withoutSensors(Array.from({ length: seconds }, () => advanceWorld(world)).flat());
 }
 
 /** Legger det fremmede skipet stille et sted, med eller uten radar. */
@@ -27,6 +27,11 @@ function placeStranger(world: World, course: number, miles: number, radarOn: boo
   stranger.target = pointAlong(stranger.vessel.position, course, 50);
   stranger.radar.on = radarOn;
   stranger.radarSwitch = Infinity;
+}
+
+/** Hendelsene fra radar, lytting og syn. Radio og infrarødt har egne tester. */
+function withoutSensors(events: WorldEvent[]): WorldEvent[] {
+  return events.filter((e) => e.type !== 'heat' && e.type !== 'message');
 }
 
 /** En verden der depotene ligger på faste steder rundt skipet, og ingen andre er i nærheten. */

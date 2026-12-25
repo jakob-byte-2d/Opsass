@@ -48,6 +48,33 @@ export const CONFIG = {
     silenceSeconds: 1200,
   },
 
+  /** Rutenettet rekker akkurat rundt alle steder et depot kan ligge. */
+  grid: {
+    cellSize: 5,
+    cells: 24,
+  },
+
+  /** Frekvenser er i kHz. */
+  radio: {
+    minFrequency: 3000,
+    maxFrequency: 9000,
+    step: 100,
+    minGap: 600,
+    /** Så langt fra en sender begynner spilleren å høre at det er noe der. */
+    bandwidth: 500,
+    /** Tid mellom hver melding fra samme sender. */
+    messageSeconds: 300,
+  },
+
+  infrared: {
+    /** Et skip er varmere enn et depot, og synes lenger unna. */
+    depotRange: 4,
+    vesselRange: 8,
+    fieldOfView: 60,
+    /** Etter så lenge ute av syne varsles en kilde som ny. */
+    forgetSeconds: 900,
+  },
+
   /** Det fremmede skipet. Det svinger som spilleren, men har en svakere radar. */
   stranger: {
     patrolSpeed: 9,

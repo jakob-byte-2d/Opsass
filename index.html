@@ -34,12 +34,18 @@
           <button role="tab" id="tab-listening" aria-controls="panel-listening">
             Lytting<i id="listening-lamp" class="lamp" hidden></i>
           </button>
+          <button role="tab" id="tab-radio" aria-controls="panel-radio">
+            Radio<i id="radio-lamp" class="lamp" hidden></i>
+          </button>
+          <button role="tab" id="tab-infrared" aria-controls="panel-infrared">
+            Infrarødt<i id="infrared-lamp" class="lamp" hidden></i>
+          </button>
         </div>
         <div class="deck">
           <div id="panel-helm" class="panel" role="tabpanel" aria-labelledby="tab-helm">
             <div
               id="compass"
-              class="compass"
+              class="compass dial"
               role="slider"
               tabindex="0"
               aria-label="Valgt kurs"
@@ -71,6 +77,44 @@
             </div>
             <div class="action">
               <button id="bearings-toggle"></button>
+            </div>
+          </div>
+          <div id="panel-radio" class="panel" role="tabpanel" aria-labelledby="tab-radio" hidden>
+            <canvas
+              id="radio-dial"
+              class="scope dial"
+              role="slider"
+              tabindex="0"
+              aria-label="Frekvens i MHz"
+              aria-valuemin="3"
+              aria-valuemax="9"
+            ></canvas>
+            <div class="readout">
+              <p id="radio-status"></p>
+              <ul id="clues" aria-label="Spor fra radioen"></ul>
+            </div>
+            <div class="action nudge" role="group" aria-label="Juster frekvensen">
+              <button data-tune="-1" aria-label="0,1 MHz ned">−0,1</button>
+              <button data-tune="1" aria-label="0,1 MHz opp">+0,1</button>
+            </div>
+          </div>
+          <div id="panel-infrared" class="panel" role="tabpanel" aria-labelledby="tab-infrared" hidden>
+            <canvas
+              id="infrared-scope"
+              class="scope dial"
+              role="slider"
+              tabindex="0"
+              aria-label="Retning for infrarødt"
+              aria-valuemin="0"
+              aria-valuemax="359"
+            ></canvas>
+            <div class="readout">
+              <p id="infrared-status"></p>
+              <ul id="heat" aria-label="Varmekilder"></ul>
+            </div>
+            <div class="action nudge" role="group" aria-label="Drei sensoren">
+              <button data-aim="-30" aria-label="30 grader mot babord">−30°</button>
+              <button data-aim="30" aria-label="30 grader mot styrbord">+30°</button>
             </div>
           </div>
           <div class="time" role="group" aria-label="Tidshastighet">

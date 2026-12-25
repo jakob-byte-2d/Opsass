@@ -1,9 +1,12 @@
 import { CONFIG } from '../sim/config';
 import { pointAlong, type Point } from '../sim/geometry';
+import { cellCorner, columnName, rowName } from '../sim/grid';
+import { heatSources } from '../sim/infrared';
+import { radioClues } from '../sim/radio';
 import { predictTrack, type Vessel } from '../sim/vessel';
 import { contacts, type World } from '../sim/world';
 import type { Camera } from './camera';
-import { contactName } from './format';
+import { contactName, formatFrequency } from './format';
 import { PALETTE } from './palette';
 
 const FONT = 'B612, system-ui, sans-serif';
@@ -20,16 +23,22 @@ export interface MapView {
   height: number;
   camera: Camera;
   showBearings: boolean;
+  /** Synsfeltet til infrarødt tegnes bare mens spilleren bruker det. */
+  showInfrared: boolean;
 }
 
 export function drawMap(view: MapView, world: World, wake: readonly Point[]): void {
   const { vessel } = world;
   drawGrid(view);
+  drawClues(view, world);
+  drawCellNames(view);
+  if (view.showInfrared) drawInfraredField(view, world);
   if (world.radar.on) drawRadarRings(view, vessel);
   drawWake(view, vessel, wake);
   if (vessel.orderedSpeed > 0) drawCourse(view, vessel);
   else drawIdleCourse(view, vessel);
   if (view.showBearings) drawBearings(view, world);
+  drawHeat(view, world);
   drawContacts(view, world);
   drawVessel(view, vessel);
   drawScale(view);
@@ -57,6 +66,79 @@ function drawGrid({ ctx, width, height, camera }: MapView): void {
   }
 }
 
+/** Navnene står langs kanten av skjermen, så de alltid synes. */
+function drawCellNames({ ctx, width, height, camera }: MapView): void {
+  const { cellSize, cells } = CONFIG.grid;
+  const size = cellSize * camera.scale;
+  ctx.fillStyle = PALETTE.mutedInk;
+  ctx.font = `13px ${FONT}`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  for (let i = 0; i < cells; i++) {
+    const corner = camera.toScreen(cellCorner({ column: i, row: i }));
+    const x = corner.x + size / 2;
+    const y = corner.y + size / 2;
+    if (x > 24 && x < width - 8) ctx.fillText(columnName(i), x, 12);
+    if (y > 24 && y < height - 44) ctx.fillText(rowName(i), 13, y);
+  }
+}
+
+/** En kolonne eller rad alene gir et bånd. Begge gir ruta der depotet ligger. */
+function drawClues({ ctx, width, height, camera }: MapView, world: World): void {
+  const size = CONFIG.grid.cellSize * camera.scale;
+  for (const { frequency, column, row } of radioClues(world)) {
+    const corner = camera.toScreen(cellCorner({ column: column ?? 0, row: row ?? 0 }));
+    const x = column === null ? 0 : corner.x;
+    const y = row === null ? 0 : corner.y;
+    const w = column === null ? width : size;
+    const h = row === null ? height : size;
+    ctx.fillStyle = PALETTE.radio;
+    ctx.globalAlpha = 0.14;
+    ctx.fillRect(x, y, w, h);
+    ctx.globalAlpha = 1;
+    if (column === null || row === null) continue;
+    ctx.strokeStyle = PALETTE.radio;
+    ctx.lineWidth = 2;
+    ctx.strokeRect(x, y, w, h);
+    ctx.font = `700 12px ${FONT}`;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'bottom';
+    ctx.fillText(formatFrequency(frequency), x, y - 3);
+  }
+}
+
+/** Ytre bue er for skip, indre bue for depoter, som er kaldere. */
+function drawInfraredField({ ctx, camera }: MapView, world: World): void {
+  const { fieldOfView, depotRange, vesselRange } = CONFIG.infrared;
+  const p = camera.toScreen(world.vessel.position);
+  const from = ((world.infrared.course - fieldOfView / 2 - 90) * Math.PI) / 180;
+  const to = from + (fieldOfView * Math.PI) / 180;
+  ctx.fillStyle = PALETTE.heat;
+  ctx.globalAlpha = 0.12;
+  for (const range of [vesselRange, depotRange]) {
+    ctx.beginPath();
+    ctx.moveTo(p.x, p.y);
+    ctx.arc(p.x, p.y, range * camera.scale, from, to);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+}
+
+/** Bare retningen er kjent, så strekene rekker til yttergrensen for det sensoren ser. */
+function drawHeat({ ctx, camera }: MapView, world: World): void {
+  const { position } = world.vessel;
+  const from = camera.toScreen(position);
+  ctx.strokeStyle = PALETTE.heat;
+  for (const { course, strength } of heatSources(world)) {
+    const to = camera.toScreen(pointAlong(position, course, CONFIG.infrared.vesselRange));
+    ctx.lineWidth = 2 + strength * 5;
+    ctx.beginPath();
+    ctx.moveTo(from.x, from.y);
+    ctx.lineTo(to.x, to.y);
+    ctx.stroke();
+  }
+}
+
 function line(ctx: CanvasRenderingContext2D, a: Point, b: Point, strong: boolean): void {
   ctx.strokeStyle = strong ? PALETTE.gridStrong : PALETTE.grid;
   ctx.beginPath();
@@ -76,7 +158,7 @@ function drawPath({ ctx, camera }: MapView, points: readonly Point[]): void {
 
 function drawWake(view: MapView, vessel: Vessel, wake: readonly Point[]): void {
   const { ctx } = view;
-  ctx.strokeStyle = PALETTE.text;
+  ctx.strokeStyle = PALETTE.mutedInk;
   ctx.lineWidth = 1.5;
   ctx.setLineDash([2, 5]);
   drawPath(view, [...wake, vessel.position]);

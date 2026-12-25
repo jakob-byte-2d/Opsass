@@ -7,6 +7,8 @@ import {
   turnBetween,
   type Point,
 } from './geometry';
+import { watchHeat } from './infrared';
+import { createStations, receiveRadio, type Station } from './radio';
 import { random, randomBetween, randomNormal, type RandomSource } from './random';
 import { advanceSecond, createVessel, orderCourse, orderSpeed, type Vessel } from './vessel';
 
@@ -20,11 +22,14 @@ export interface Track {
   lastEcho: number | null;
   /** Når og hvor det sist ble sett, med radar eller øyne. */
   lastSeen: number;
+  /** Når det sist var i synsfeltet til infrarødt. */
+  lastHeat: number | null;
   position: Point;
 }
 
 export interface Depot {
   position: Point;
+  station: Station;
   track: Track;
 }
 
@@ -63,6 +68,9 @@ export interface World {
   time: number;
   vessel: Vessel;
   radar: Radar;
+  radio: { frequency: number };
+  /** Retningen sensoren peker, i grader fra nord. */
+  infrared: { course: number };
   depots: Depot[];
   stranger: Stranger;
   /** Eldste først. Den siste oppdateres hver gang radaren høres. */
@@ -85,22 +93,29 @@ export type WorldEvent =
   | { type: 'discovered'; number: number; remaining: number }
   | { type: 'sighted'; number: number }
   | { type: 'signal'; course: number }
+  | { type: 'message'; frequency: number; column: number | null; row: number | null }
+  | { type: 'heat'; course: number }
   | { type: 'caught' };
 
 export function createWorld(seed: number): World {
   const source = { rngState: seed | 0 };
   const vessel = createVessel();
-  const depots = placeDepots(source, vessel.position).map((position) => ({
+  const places = placeDepots(source, vessel.position);
+  const stranger = createStranger(source, vessel.position, places);
+  const stations = createStations(source, places.length);
+  const depots = places.map((position, i) => ({
     position,
+    station: stations[i],
     track: unknownTrack(position),
   }));
-  const stranger = createStranger(source, vessel.position, depots);
   return {
     seed,
     rngState: source.rngState,
     time: 0,
     vessel,
     radar: { on: false, beam: 0 },
+    radio: { frequency: CONFIG.radio.minFrequency },
+    infrared: { course: 0 },
     depots,
     stranger,
     bearings: [],
@@ -109,7 +124,7 @@ export function createWorld(seed: number): World {
 }
 
 function unknownTrack(position: Point): Track {
-  return { number: null, identified: false, lastEcho: null, lastSeen: 0, position };
+  return { number: null, identified: false, lastEcho: null, lastSeen: 0, lastHeat: null, position };
 }
 
 /** Hvert depot ligger så nær det forrige at en kort tur er nok til å få det på radaren. */
@@ -132,10 +147,10 @@ function placeDepots(source: RandomSource, start: Point): Point[] {
 }
 
 /** Det fremmede skipet begynner bak det fjerneste depotet, sett fra spilleren. */
-function createStranger(source: RandomSource, start: Point, depots: Depot[]): Stranger {
-  const farthest = depots
-    .map((d) => d.position)
-    .reduce((a, b) => (distance(start, b) > distance(start, a) ? b : a));
+function createStranger(source: RandomSource, start: Point, depots: Point[]): Stranger {
+  const farthest = depots.reduce((a, b) =>
+    distance(start, b) > distance(start, a) ? b : a,
+  );
   const position = pointAlong(farthest, bearingTo(start, farthest), CONFIG.stranger.startBeyond);
   const target = patrolPoint(source, depots);
   const heading = bearingTo(position, target);
@@ -157,10 +172,10 @@ function createStranger(source: RandomSource, start: Point, depots: Depot[]): St
   };
 }
 
-function patrolPoint(source: RandomSource, depots: Depot[]): Point {
+function patrolPoint(source: RandomSource, depots: Point[]): Point {
   const depot = depots[Math.floor(random(source) * depots.length)];
   const course = randomBetween(source, 0, 360);
-  return pointAlong(depot.position, course, randomBetween(source, 0, CONFIG.stranger.patrolRadius));
+  return pointAlong(depot, course, randomBetween(source, 0, CONFIG.stranger.patrolRadius));
 }
 
 export function setRadar(world: World, on: boolean): void {
@@ -199,6 +214,8 @@ export function advanceWorld(world: World): WorldEvent[] {
   advanceStranger(world);
   sweepOwnRadar(world, events);
   sweepStrangerRadar(world, events);
+  receiveRadio(world, events);
+  watchHeat(world, events);
   lookOut(world, events);
   world.bearings = world.bearings.filter(
     (b) => world.time - b.time <= CONFIG.listening.keepSeconds,
@@ -207,6 +224,7 @@ export function advanceWorld(world: World): WorldEvent[] {
 }
 
 function advanceStranger(world: World): void {
+  const depots = world.depots.map((d) => d.position);
   const { stranger } = world;
   const { vessel, radar } = stranger;
   const config = CONFIG.stranger;
@@ -214,10 +232,10 @@ function advanceStranger(world: World): void {
   const arrived = distance(vessel.position, stranger.target) < 0.5;
   if (stranger.hunt && (arrived || world.time - stranger.hunt.time > config.memorySeconds)) {
     stranger.hunt = null;
-    stranger.target = patrolPoint(world, world.depots);
+    stranger.target = patrolPoint(world, depots);
     stranger.radarSwitch = world.time + config.radarOnSeconds;
   } else if (arrived) {
-    stranger.target = patrolPoint(world, world.depots);
+    stranger.target = patrolPoint(world, depots);
   }
 
   if (stranger.hunt) {

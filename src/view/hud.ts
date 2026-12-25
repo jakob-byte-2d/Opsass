@@ -1,14 +1,26 @@
 import { CONFIG } from '../sim/config';
 import { bearingTo, distance } from '../sim/geometry';
+import { heatSources } from '../sim/infrared';
+import { radioClues, radioStrength } from '../sim/radio';
 import { allDepotsFound, contacts, type World, type WorldEvent } from '../sim/world';
 import { fitCanvas } from './canvas';
 import { Compass } from './compass';
-import { drawListeningScope, drawRadarScope } from './drawScope';
+import { attachDial } from './dial';
+import {
+  angleToFrequency,
+  drawInfraredScope,
+  drawListeningScope,
+  drawRadarScope,
+  drawRadioDial,
+} from './drawScope';
 import {
   contactName,
   formatAge,
+  formatCell,
   formatClock,
   formatCourse,
+  formatFrequency,
+  formatHeat,
   formatKnots,
   formatMiles,
 } from './format';
@@ -38,6 +50,12 @@ export interface HudActions {
   onTimeScale: (scale: number) => void;
   onRadar: () => void;
   onToggleBearings: () => void;
+  onTune: (frequency: number) => void;
+  /** Endrer frekvensen med et antall trinn. */
+  onTuneSteps: (steps: number) => void;
+  onAim: (degrees: number) => void;
+  /** Dreier infrarødt fra der det peker nå. */
+  onAimBy: (degrees: number) => void;
   onRestart: () => void;
   /** Et panel er byttet, og må tegnes. */
   onTab: () => void;
@@ -63,13 +81,36 @@ export class Hud {
   private readonly bearingList = byId('bearings');
   private readonly listeningScope = byId<HTMLCanvasElement>('listening-scope');
   private readonly listeningCtx = this.listeningScope.getContext('2d')!;
+  private readonly radioLamp = byId('radio-lamp');
+  private readonly radioStatus = byId('radio-status');
+  private readonly radioDial = byId<HTMLCanvasElement>('radio-dial');
+  private readonly radioCtx = this.radioDial.getContext('2d')!;
+  private readonly clueList = byId('clues');
+  private readonly infraredLamp = byId('infrared-lamp');
+  private readonly infraredStatus = byId('infrared-status');
+  private readonly infraredScope = byId<HTMLCanvasElement>('infrared-scope');
+  private readonly infraredCtx = this.infraredScope.getContext('2d')!;
+  private readonly heatList = byId('heat');
+  private readonly tabs: Tabs;
   private noticeTimer = 0;
   private readonly compass: Compass;
   private readonly speedButtons: HTMLButtonElement[];
   private readonly timeButtons = [...document.querySelectorAll<HTMLButtonElement>('[data-time]')];
 
   constructor(actions: HudActions) {
-    new Tabs(byId('tabs'), actions.onTab);
+    this.tabs = new Tabs(byId('tabs'), actions.onTab);
+    attachDial(
+      this.radioDial,
+      (angle) => actions.onTune(angleToFrequency(angle)),
+      actions.onTuneSteps,
+    );
+    attachDial(this.infraredScope, actions.onAim, actions.onAimBy);
+    for (const button of document.querySelectorAll<HTMLButtonElement>('[data-tune]')) {
+      button.addEventListener('click', () => actions.onTuneSteps(Number(button.dataset.tune)));
+    }
+    for (const button of document.querySelectorAll<HTMLButtonElement>('[data-aim]')) {
+      button.addEventListener('click', () => actions.onAimBy(Number(button.dataset.aim)));
+    }
     this.radarToggle.addEventListener('click', actions.onRadar);
     this.bearingsToggle.addEventListener('click', actions.onToggleBearings);
     this.restart.addEventListener('click', actions.onRestart);
@@ -92,6 +133,10 @@ export class Hud {
     }
   }
 
+  get infraredOpen(): boolean {
+    return this.tabs.active === 'panel-infrared';
+  }
+
   update(world: World, { timeScale, showBearings }: ViewState): void {
     const { vessel } = world;
     this.heading.textContent = formatCourse(vessel.heading);
@@ -103,6 +148,8 @@ export class Hud {
     this.restart.hidden = !world.caughtBy && !allDepotsFound(world);
     this.updateRadar(world);
     this.updateListening(world, showBearings);
+    this.updateRadio(world);
+    this.updateInfrared(world);
     for (const button of this.speedButtons) {
       press(button, Number(button.dataset.knots) === vessel.orderedSpeed);
     }
@@ -156,6 +203,41 @@ export class Hud {
     drawListeningScope(this.listeningCtx, this.listeningScope.clientWidth, world);
   }
 
+  private updateRadio(world: World): void {
+    const strength = radioStrength(world);
+    this.radioLamp.hidden = strength < 1;
+    if (this.radioDial.clientWidth === 0) return;
+    const { frequency } = world.radio;
+    this.radioDial.setAttribute('aria-valuenow', String(frequency / 1000));
+    this.radioDial.setAttribute('aria-valuetext', `${formatFrequency(frequency)} MHz`);
+    if (strength === 1) this.radioStatus.textContent = 'Klart signal. Vent på meldingen.';
+    else if (strength > 0) this.radioStatus.textContent = 'Svakt signal. Senderen er nær.';
+    else this.radioStatus.textContent = 'Bare støy. Drei for å søke.';
+    this.clueList.replaceChildren(
+      ...radioClues(world).map((clue) =>
+        row(`${formatFrequency(clue.frequency)} MHz`, `Depot i ${formatCell(clue.column, clue.row)}`),
+      ),
+    );
+    fitCanvas(this.radioDial, this.radioCtx);
+    drawRadioDial(this.radioCtx, this.radioDial.clientWidth, world);
+  }
+
+  private updateInfrared(world: World): void {
+    const sources = heatSources(world);
+    this.infraredLamp.hidden = sources.length === 0;
+    if (this.infraredScope.clientWidth === 0) return;
+    const { course } = world.infrared;
+    this.infraredScope.setAttribute('aria-valuenow', String(course));
+    this.infraredScope.setAttribute('aria-valuetext', formatCourse(course));
+    this.infraredStatus.textContent =
+      `Ser mot ${formatCourse(course)}.` + (sources.length === 0 ? ' Ingen varme.' : '');
+    this.heatList.replaceChildren(
+      ...sources.map((s) => row(formatCourse(s.course), formatHeat(s.strength))),
+    );
+    fitCanvas(this.infraredScope, this.infraredCtx);
+    drawInfraredScope(this.infraredCtx, this.infraredScope.clientWidth, world);
+  }
+
   announce(event: WorldEvent, world: World): void {
     this.notice.textContent = describe(event, world);
     this.notice.hidden = false;
@@ -182,6 +264,10 @@ function describe(event: WorldEvent, world: World): string {
       return event.remaining === 0
         ? 'Alle depotene er funnet.'
         : `Depot ${event.number} er funnet. ${event.remaining} igjen.`;
+    case 'message':
+      return `Melding på ${formatFrequency(event.frequency)} MHz: depot i ${formatCell(event.column, event.row)}`;
+    case 'heat':
+      return `Varmekilde i retning ${formatCourse(event.course)}`;
     case 'caught':
       return world.caughtBy === 'heard'
         ? 'Et fremmed skip tok deg igjen. Det hørte radaren din.'

@@ -2,7 +2,7 @@ import type { Point } from '../sim/geometry';
 
 /** Så mange nautiske mil vises på skjermens korteste side før spilleren zoomer. */
 const DEFAULT_SPAN = 9;
-const MIN_ZOOM = 0.15;
+const MIN_ZOOM = 0.12;
 const MAX_ZOOM = 5;
 
 /** Oversetter mellom kartet (nautiske mil) og skjermen (CSS-piksler). */

@@ -1,0 +1,57 @@
+import { CONFIG } from './config';
+import { bearingTo, distance, normalizeCourse, turnBetween, type Point } from './geometry';
+import type { Track, World, WorldEvent } from './world';
+
+/** En varmekilde i synsfeltet. Styrken antyder avstanden, men kilden er ukjent. */
+export interface HeatSource {
+  course: number;
+  /** Fra 0 (så vidt synlig) til 1 (helt inntil). */
+  strength: number;
+}
+
+interface Visible extends HeatSource {
+  track: Track;
+}
+
+export function aimInfrared(world: World, course: number): void {
+  world.infrared.course = normalizeCourse(Math.round(course));
+}
+
+function visible(world: World): Visible[] {
+  const { depotRange, vesselRange, fieldOfView } = CONFIG.infrared;
+  const here = world.vessel.position;
+  const sources: { position: Point; range: number; track: Track }[] = [
+    // Funne depoter er kjent, og ville bare forstyrret bildet.
+    ...world.depots
+      .filter((d) => !d.track.identified)
+      .map((d) => ({ position: d.position, range: depotRange, track: d.track })),
+    {
+      position: world.stranger.vessel.position,
+      range: vesselRange,
+      track: world.stranger.track,
+    },
+  ];
+  return sources.flatMap(({ position, range, track }) => {
+    const course = bearingTo(here, position);
+    const strength = 1 - distance(here, position) / range;
+    const inView = Math.abs(turnBetween(world.infrared.course, course)) <= fieldOfView / 2;
+    return strength > 0 && inView ? [{ course, strength, track }] : [];
+  });
+}
+
+export function heatSources(world: World): HeatSource[] {
+  return visible(world)
+    .map(({ course, strength }) => ({ course, strength }))
+    .sort((a, b) => b.strength - a.strength);
+}
+
+/** Varsler når en kilde dukker opp, men ikke igjen hver gang spilleren dreier sensoren. */
+export function watchHeat(world: World, events: WorldEvent[]): void {
+  for (const { course, track } of visible(world)) {
+    const { lastHeat } = track;
+    if (lastHeat === null || world.time - lastHeat > CONFIG.infrared.forgetSeconds) {
+      events.push({ type: 'heat', course });
+    }
+    track.lastHeat = world.time;
+  }
+}

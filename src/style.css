@@ -46,7 +46,7 @@ button[aria-pressed='true'] {
 }
 
 button:focus-visible,
-.compass:focus-visible {
+.dial:focus-visible {
   outline: 3px solid var(--accent);
   outline-offset: 2px;
 }
@@ -95,7 +95,8 @@ button:focus-visible,
 
 .hint {
   position: absolute;
-  top: 10px;
+  /* Under kolonnenavnene langs kanten av kartet. */
+  top: 26px;
   left: 14px;
   right: 14px;
   width: fit-content;
@@ -116,7 +117,7 @@ button:focus-visible,
 
 .restart {
   position: absolute;
-  top: 74px;
+  top: 90px;
   left: 50%;
   background: var(--accent);
   color: var(--deeper);
@@ -129,20 +130,19 @@ button:focus-visible,
 }
 
 .tabs {
-  display: grid;
-  grid-auto-columns: minmax(0, 1fr);
-  grid-auto-flow: column;
+  display: flex;
   background: var(--deeper);
 }
 
+/* Fanene er så brede som navnet krever, så alle får plass på en smal skjerm. */
 .tabs button {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
+  position: relative;
+  flex: 1 1 auto;
+  padding: 0 3px;
   border-radius: 0;
   background: none;
   color: var(--muted);
+  font-size: 13px;
 }
 
 .tabs button[aria-selected='true'] {
@@ -158,8 +158,11 @@ button:focus-visible,
 
 /* Lyser når systemet er på, også når en annen fane vises. */
 .lamp {
-  width: 9px;
-  height: 9px;
+  position: absolute;
+  top: 7px;
+  right: 3px;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
   background: var(--accent);
 }
@@ -204,6 +207,13 @@ button:focus-visible,
   line-height: 1.4;
 }
 
+.dial {
+  border-radius: 50%;
+  cursor: grab;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
 .readout p {
   margin: 0 0 6px;
   color: var(--muted);
@@ -234,10 +244,6 @@ button:focus-visible,
 
 .compass {
   height: 188px;
-  border-radius: 50%;
-  cursor: grab;
-  touch-action: none;
-  -webkit-tap-highlight-color: transparent;
 }
 
 .compass svg {
@@ -310,6 +316,11 @@ button:focus-visible,
 .time button {
   min-width: 44px;
   padding: 0;
+}
+
+.nudge [data-tune],
+.nudge [data-aim] {
+  min-width: 60px;
 }
 
 .nudge output {

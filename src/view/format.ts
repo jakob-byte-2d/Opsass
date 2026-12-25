@@ -1,8 +1,26 @@
 import { CONFIG } from '../sim/config';
+import { columnName, rowName } from '../sim/grid';
 import type { Contact } from '../sim/world';
 
 export function formatCourse(degrees: number): string {
   return `${String(Math.round(degrees) % 360).padStart(3, '0')}°`;
+}
+
+/** `kHz` vises som MHz med én desimal. */
+export function formatFrequency(kHz: number): string {
+  return (kHz / 1000).toFixed(1).replace('.', ',');
+}
+
+export function formatHeat(strength: number): string {
+  if (strength > 0.66) return 'sterk varme';
+  return strength > 0.33 ? 'middels varme' : 'svak varme';
+}
+
+/** Det spilleren vet om en rute, som «K7», «kolonne K» eller «rad 7». */
+export function formatCell(column: number | null, row: number | null): string {
+  if (column !== null && row !== null) return `rute ${columnName(column)}${rowName(row)}`;
+  if (column !== null) return `kolonne ${columnName(column)}`;
+  return row === null ? '' : `rad ${rowName(row)}`;
 }
 
 export function formatKnots(knots: number): string {

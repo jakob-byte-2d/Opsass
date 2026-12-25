@@ -1,3 +1,4 @@
+import { attachDial } from './dial';
 import { formatCourse } from './format';
 
 const SVG = 'http://www.w3.org/2000/svg';
@@ -40,38 +41,7 @@ export class Compass {
     svg.append(this.hull, this.pointer);
     dial.append(svg);
 
-    // Uten dette tolker nettleseren draget som et sveip og svelger neste trykk på en knapp.
-    dial.addEventListener('touchstart', (e) => e.preventDefault(), { passive: false });
-
-    let grabbed: number | null = null;
-    const steer = (e: PointerEvent) => {
-      const box = dial.getBoundingClientRect();
-      const x = e.clientX - box.left - box.width / 2;
-      const y = e.clientY - box.top - box.height / 2;
-      // Helt i midten er retningen for ustø til å bruke.
-      if (Math.hypot(x, y) < box.width * 0.1) return;
-      onCourse((Math.atan2(x, -y) * 180) / Math.PI);
-    };
-    dial.addEventListener('pointerdown', (e) => {
-      if (e.button !== 0 || grabbed !== null) return;
-      grabbed = e.pointerId;
-      dial.setPointerCapture(e.pointerId);
-      steer(e);
-    });
-    dial.addEventListener('pointermove', (e) => {
-      if (e.pointerId === grabbed) steer(e);
-    });
-    const release = (e: PointerEvent) => {
-      if (e.pointerId === grabbed) grabbed = null;
-    };
-    dial.addEventListener('pointerup', release);
-    dial.addEventListener('pointercancel', release);
-    dial.addEventListener('keydown', (e) => {
-      const step = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1, PageUp: 10, PageDown: -10 }[e.key];
-      if (step === undefined) return;
-      e.preventDefault();
-      onCourse(this.course + step);
-    });
+    attachDial(dial, onCourse, (steps) => onCourse(this.course + steps));
   }
 
   update(orderedCourse: number, heading: number): void {

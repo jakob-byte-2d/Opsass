@@ -2,7 +2,10 @@ import '@fontsource/b612/latin-400.css';
 import '@fontsource/b612/latin-700.css';
 import './style.css';
 import { CONFIG } from './sim/config';
-import type { Point } from './sim/geometry';
+import { distance, type Point } from './sim/geometry';
+import { cellCorner } from './sim/grid';
+import { aimInfrared } from './sim/infrared';
+import { radioClues, tuneRadio } from './sim/radio';
 import { orderCourse, orderSpeed } from './sim/vessel';
 import { advanceWorld, createWorld, setRadar } from './sim/world';
 import { Camera } from './view/camera';
@@ -67,6 +70,12 @@ const hud = new Hud({
     if (world.radar.on && camera.following) camera.fit(CONFIG.radar.range);
   }),
   onToggleBearings: redraws(() => (showBearings = !showBearings)),
+  onTune: redraws((frequency) => tuneRadio(world, frequency)),
+  onTuneSteps: redraws((steps) =>
+    tuneRadio(world, world.radio.frequency + steps * CONFIG.radio.step),
+  ),
+  onAim: redraws((degrees) => aimInfrared(world, degrees)),
+  onAimBy: redraws((degrees) => aimInfrared(world, world.infrared.course + degrees)),
   onRestart: redraws(restart),
   onTab: () => (dirty = true),
 });
@@ -80,6 +89,7 @@ function advance(seconds: number): void {
     for (const event of advanceWorld(world)) {
       hud.announce(event, world);
       // Et skip på synsavstand krever raske valg, så hurtigspolingen stopper.
+      if (event.type === 'message') showClue(event.frequency);
       if (event.type === 'sighted') timeScale = Math.min(timeScale, 1);
     }
     if (world.caughtBy) timeScale = 0;
@@ -90,11 +100,20 @@ function advance(seconds: number): void {
   }
 }
 
+/** Når ruta til et depot er kjent, zoomer kartet ut så spilleren ser hvor den er. */
+function showClue(frequency: number): void {
+  const clue = radioClues(world).find((c) => c.frequency === frequency);
+  if (!camera.following || !clue || clue.column === null || clue.row === null) return;
+  const corner = cellCorner({ column: clue.column, row: clue.row });
+  camera.fit(distance(world.vessel.position, corner) + CONFIG.grid.cellSize);
+}
+
 function render(): void {
   if (camera.following) camera.center = world.vessel.position;
   follow.hidden = camera.following;
   const { clientWidth: width, clientHeight: height } = canvas;
-  drawMap({ ctx, width, height, camera, showBearings }, world, wake);
+  const showInfrared = hud.infraredOpen;
+  drawMap({ ctx, width, height, camera, showBearings, showInfrared }, world, wake);
   hud.update(world, { timeScale, showBearings });
   dirty = false;
 }
