@@ -3,6 +3,7 @@ import { bearingTo, distance } from '../sim/geometry';
 import { heatSources } from '../sim/infrared';
 import { canLaunch } from '../sim/missiles';
 import { radioClues, radioStrength } from '../sim/radio';
+import { knownThreats } from '../sim/threats';
 import { allDepotsFound, contacts, type Clue, type World, type WorldEvent } from '../sim/world';
 import { fitCanvas } from './canvas';
 import { Compass } from './compass';
@@ -10,7 +11,7 @@ import { attachDial } from './dial';
 import {
   angleToFrequency,
   drawInfraredScope,
-  drawLauncherScope,
+  drawAimScope,
   drawListeningScope,
   drawRadarScope,
   drawRadioDial,
@@ -26,6 +27,7 @@ import {
   formatKnots,
   formatMiles,
 } from './format';
+import { PALETTE } from './palette';
 import { Tabs } from './tabs';
 
 const NOTICE_MS = 5000;
@@ -62,6 +64,12 @@ export interface HudActions {
   onMissileCourseBy: (degrees: number) => void;
   onSeekBy: (miles: number) => void;
   onLaunch: () => void;
+  onDroneCourse: (degrees: number) => void;
+  onDroneCourseBy: (degrees: number) => void;
+  onDroneDistanceBy: (miles: number) => void;
+  onSendDrone: () => void;
+  onRecallDrones: () => void;
+  onDecoy: () => void;
   onRestart: () => void;
   /** Et panel er byttet, og må tegnes. */
   onTab: () => void;
@@ -103,6 +111,15 @@ export class Hud {
   private readonly launcherScope = byId<HTMLCanvasElement>('launcher-scope');
   private readonly launcherCtx = this.launcherScope.getContext('2d')!;
   private readonly launchButton = byId<HTMLButtonElement>('launch');
+  private readonly dronesLamp = byId('drones-lamp');
+  private readonly droneStatus = byId('drone-status');
+  private readonly droneAim = byId('drone-aim');
+  private readonly droneScope = byId<HTMLCanvasElement>('drone-scope');
+  private readonly droneCtx = this.droneScope.getContext('2d')!;
+  private readonly sendButton = byId<HTMLButtonElement>('send-drone');
+  private readonly recallButton = byId<HTMLButtonElement>('recall-drones');
+  private readonly decoyButton = byId<HTMLButtonElement>('decoy');
+  private readonly hull = byId('hull');
   private readonly tabs: Tabs;
   private noticeTimer = 0;
   private readonly compass: Compass;
@@ -117,6 +134,15 @@ export class Hud {
       actions.onTuneSteps,
     );
     attachDial(this.launcherScope, actions.onMissileCourse, actions.onMissileCourseBy);
+    attachDial(this.droneScope, actions.onDroneCourse, actions.onDroneCourseBy);
+    this.sendButton.addEventListener('click', actions.onSendDrone);
+    this.recallButton.addEventListener('click', actions.onRecallDrones);
+    this.decoyButton.addEventListener('click', actions.onDecoy);
+    for (const button of document.querySelectorAll<HTMLButtonElement>('[data-drone]')) {
+      button.addEventListener('click', () =>
+        actions.onDroneDistanceBy(Number(button.dataset.drone)),
+      );
+    }
     this.launchButton.addEventListener('click', actions.onLaunch);
     for (const button of document.querySelectorAll<HTMLButtonElement>('[data-seek]')) {
       button.addEventListener('click', () => actions.onSeekBy(Number(button.dataset.seek)));
@@ -163,14 +189,22 @@ export class Hud {
     this.ordered.textContent = formatCourse(vessel.orderedCourse);
     this.compass.update(vessel.orderedCourse, vessel.heading);
     this.hint.hidden = vessel.orderedSpeed > 0 || vessel.speed > 0 || !this.notice.hidden;
-    this.restart.hidden = !world.caughtBy && !allDepotsFound(world);
+    this.restart.hidden = !world.defeat && !allDepotsFound(world);
     this.updateRadar(world);
     this.updateListening(world, showBearings);
     this.updateRadio(world);
     this.updateInfrared(world);
     this.updateLauncher(world);
+    this.updateDrones(world);
+    this.updateDefence(world);
     for (const button of this.speedButtons) {
-      press(button, Number(button.dataset.knots) === vessel.orderedSpeed);
+      // Et skadet skip når ikke full fart, så knappen viser det skipet klarer.
+      const knots = Math.min(Number(button.dataset.knots), vessel.maxSpeed);
+      press(button, knots === vessel.orderedSpeed);
+      const label = `${knots} kn`;
+      if (button.lastElementChild!.textContent !== label) {
+        button.lastElementChild!.textContent = label;
+      }
     }
     for (const button of this.timeButtons) {
       press(button, Number(button.dataset.time) === timeScale);
@@ -195,7 +229,8 @@ export class Hud {
       const age = world.time - contact.lastSeen;
       const moves = contact.kind === 'unknown' || contact.kind === 'vessel';
       const isOld = moves && formatAge(age) !== 'nå';
-      return row(contactName(contact), `${course}, ${miles}`, isOld ? formatAge(age) : '');
+      const state = contact.kind === 'depot' && !contact.visited ? 'ikke besøkt' : '';
+      return row(contactName(contact), `${course}, ${miles}`, isOld ? formatAge(age) : state);
     });
     this.contactList.replaceChildren(...rows);
     fitCanvas(this.scope, this.scopeCtx);
@@ -270,7 +305,40 @@ export class Hud {
     this.launcherAim.textContent = `Retning ${formatCourse(course)}\nSøker fra ${seekFrom} nm`;
     this.launchButton.disabled = !canLaunch(world);
     fitCanvas(this.launcherScope, this.launcherCtx);
-    drawLauncherScope(this.launcherCtx, this.launcherScope.clientWidth, world);
+    drawAimScope(this.launcherCtx, this.launcherScope.clientWidth, world, {
+      course,
+      reach: seekFrom / CONFIG.missiles.maxSeekFrom,
+      color: PALETTE.dangerOnDark,
+    });
+  }
+
+  private updateDrones(world: World): void {
+    const { ready, course, distance: miles, out } = world.hangar;
+    this.dronesLamp.hidden = out.length === 0;
+    if (this.droneScope.clientWidth === 0) return;
+    this.droneScope.setAttribute('aria-valuenow', String(course));
+    this.droneScope.setAttribute('aria-valuetext', formatCourse(course));
+    this.droneStatus.textContent = `${ready} klar` + (out.length > 0 ? `, ${out.length} ute` : '');
+    this.droneAim.textContent = `Retning ${formatCourse(course)}\nFlyr ${miles} nm ut`;
+    this.sendButton.disabled = ready === 0 || world.defeat !== null;
+    this.recallButton.disabled = out.every((drone) => drone.phase === 'home');
+    fitCanvas(this.droneScope, this.droneCtx);
+    drawAimScope(this.droneCtx, this.droneScope.clientWidth, world, {
+      course,
+      reach: miles / CONFIG.drones.maxDistance,
+      color: PALETTE.droneOnDark,
+    });
+  }
+
+  /** Narremålet ligger på kartet, så det er ett trykk unna uansett fane. */
+  private updateDefence(world: World): void {
+    const { stock } = world.decoys;
+    this.hull.textContent = world.damaged ? 'Skadet' : 'Helt';
+    this.hull.classList.toggle('damaged', world.damaged);
+    this.decoyButton.hidden = knownThreats(world).length === 0 || world.defeat !== null;
+    this.decoyButton.disabled = stock === 0;
+    this.decoyButton.textContent =
+      stock === 0 ? 'Ingen narremål igjen' : `Slipp narremål (${stock} igjen)`;
   }
 
   announce(event: WorldEvent, world: World): void {
@@ -278,7 +346,7 @@ export class Hud {
     this.notice.hidden = false;
     clearTimeout(this.noticeTimer);
     // Når spillet er over, blir forklaringen stående.
-    if (event.type === 'caught') return;
+    if (event.type === 'caught' || event.type === 'shotDown') return;
     this.noticeTimer = window.setTimeout(() => this.clearNotice(), NOTICE_MS);
   }
 
@@ -287,10 +355,12 @@ export class Hud {
   }
 }
 
-const CAUGHT_BY: Record<Clue, string> = {
+const CAUGHT_BY: Record<Clue | 'shot', string> = {
   heard: 'Det hørte radaren din.',
   seen: 'Det fikk øye på deg.',
   missile: 'Det fulgte missilet tilbake til deg.',
+  drone: 'Det fant dronen din først.',
+  shot: '',
 };
 
 function describe(event: WorldEvent, world: World): string {
@@ -310,7 +380,25 @@ function describe(event: WorldEvent, world: World): string {
     case 'heat':
       return `Varmekilde i retning ${formatCourse(event.course)}`;
     case 'caught':
-      return `Et fremmed skip tok deg igjen. ${CAUGHT_BY[world.caughtBy ?? 'seen']}`;
+      return `Et fremmed skip tok deg igjen. ${CAUGHT_BY[world.defeat ?? 'shot']}`;
+    case 'shotDown':
+      return 'Skipet ditt er skutt ned.';
+    case 'incoming':
+      return `Missil på vei fra ${formatCourse(event.course)}. Tiden står stille mens du velger.`;
+    case 'evaded':
+      return 'Missilet bommet på deg.';
+    case 'damaged':
+      return `Skipet er truffet og går høyst ${CONFIG.threats.damagedSpeed} knop. Et depot reparerer det.`;
+    case 'repaired':
+      return 'Skipet er reparert.';
+    case 'scouted':
+      return event.kind === 'depot'
+        ? `Dronen ser et depot: Depot ${event.number}. Fly dit for å finne det.`
+        : `Dronen ser et fremmed skip: Skip ${event.number}`;
+    case 'droneHome':
+      return 'Dronen er om bord igjen.';
+    case 'droneLost':
+      return 'Dronen er skutt ned.';
     case 'locked':
       return 'Missilet har låst på et mål.';
     case 'hit':

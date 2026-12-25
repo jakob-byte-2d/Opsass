@@ -14,6 +14,7 @@
       <dl class="status">
         <div><dt>Kurs nå</dt><dd id="heading"></dd></div>
         <div><dt>Fart nå</dt><dd id="speed"></dd></div>
+        <div><dt>Skrog</dt><dd id="hull"></dd></div>
         <div><dt>Tid</dt><dd id="clock"></dd></div>
       </dl>
 
@@ -21,6 +22,7 @@
         <canvas id="map"></canvas>
         <p id="hint" class="hint">Trykk på kartet eller dra i kompasset for å velge kurs. Velg så en fart.</p>
         <p id="notice" class="hint" role="status" hidden></p>
+        <button id="decoy" class="decoy" hidden></button>
         <button id="restart" class="restart" hidden>Nytt kart</button>
         <button id="follow" class="follow" hidden>Følg skipet</button>
       </section>
@@ -42,6 +44,9 @@
           </button>
           <button role="tab" id="tab-missiles" aria-controls="panel-missiles">
             Missiler<i id="missiles-lamp" class="lamp" hidden></i>
+          </button>
+          <button role="tab" id="tab-drones" aria-controls="panel-drones">
+            Droner<i id="drones-lamp" class="lamp" hidden></i>
           </button>
         </div>
         <div class="deck">
@@ -140,6 +145,29 @@
             </div>
             <div class="action">
               <button id="launch" class="launch">Skyt</button>
+            </div>
+          </div>
+          <div id="panel-drones" class="panel" role="tabpanel" aria-labelledby="tab-drones" hidden>
+            <canvas
+              id="drone-scope"
+              class="scope dial"
+              role="slider"
+              tabindex="0"
+              aria-label="Retning for drone"
+              aria-valuemin="0"
+              aria-valuemax="359"
+            ></canvas>
+            <div class="readout">
+              <p id="drone-status"></p>
+              <p id="drone-aim"></p>
+              <div class="stepper" role="group" aria-label="Avstand dronen flyr">
+                <button data-drone="-1" aria-label="1 nautisk mil kortere">−1</button>
+                <button data-drone="1" aria-label="1 nautisk mil lenger">+1</button>
+              </div>
+            </div>
+            <div class="action nudge">
+              <button id="send-drone" class="wide">Send ut</button>
+              <button id="recall-drones" class="wide">Kall hjem</button>
             </div>
           </div>
           <div class="time" role="group" aria-label="Tidshastighet">

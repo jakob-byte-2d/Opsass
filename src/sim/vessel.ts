@@ -12,6 +12,8 @@ export interface Vessel {
   /** Det spilleren har bestemt. */
   orderedCourse: number;
   orderedSpeed: number;
+  /** Synker når skipet er skadet. */
+  maxSpeed: number;
 }
 
 export function createVessel(): Vessel {
@@ -22,6 +24,7 @@ export function createVessel(): Vessel {
     turnRate: 0,
     orderedCourse: 0,
     orderedSpeed: 0,
+    maxSpeed: CONFIG.fullSpeed,
   };
 }
 
@@ -30,7 +33,7 @@ export function orderCourse(vessel: Vessel, degrees: number): void {
 }
 
 export function orderSpeed(vessel: Vessel, knots: number): void {
-  vessel.orderedSpeed = clamp(knots, 0, CONFIG.fullSpeed);
+  vessel.orderedSpeed = clamp(knots, 0, vessel.maxSpeed);
 }
 
 /** Flytter skipet ett sekund fram. Endrer `vessel`. */

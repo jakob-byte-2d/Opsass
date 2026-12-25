@@ -3,6 +3,7 @@ import { pointAlong, type Point } from '../sim/geometry';
 import { cellCorner, columnName, rowName } from '../sim/grid';
 import { heatSources } from '../sim/infrared';
 import { radioClues } from '../sim/radio';
+import { knownThreats } from '../sim/threats';
 import { predictTrack, type Vessel } from '../sim/vessel';
 import { contacts, type World } from '../sim/world';
 import type { Camera } from './camera';
@@ -27,6 +28,7 @@ export interface MapView {
   showInfrared: boolean;
   /** Siktet tegnes mens spilleren har Missiler oppe. */
   showAim: boolean;
+  showDroneAim: boolean;
 }
 
 export function drawMap(view: MapView, world: World, wake: readonly Point[]): void {
@@ -43,7 +45,11 @@ export function drawMap(view: MapView, world: World, wake: readonly Point[]): vo
   drawHeat(view, world);
   if (view.showAim) drawAim(view, world);
   drawContacts(view, world);
+  if (view.showDroneAim) drawDroneAim(view, world);
+  drawDrones(view, world);
   drawMissiles(view, world);
+  drawDecoys(view, world);
+  drawThreats(view, world);
   drawVessel(view, vessel);
   drawScale(view);
 }
@@ -160,6 +166,79 @@ function drawAim({ ctx, camera }: MapView, world: World): void {
   ctx.globalAlpha = 1;
   ctx.lineWidth = 1.5;
   ctx.stroke();
+}
+
+/** Ringen viser hva dronen ser når den er framme. */
+function drawDroneAim({ ctx, camera }: MapView, world: World): void {
+  const ship = world.vessel.position;
+  const from = camera.toScreen(ship);
+  const to = camera.toScreen(pointAlong(ship, world.hangar.course, world.hangar.distance));
+  ctx.strokeStyle = ctx.fillStyle = PALETTE.drone;
+  ctx.lineWidth = 2;
+  ctx.setLineDash([4, 5]);
+  ctx.beginPath();
+  ctx.moveTo(from.x, from.y);
+  ctx.lineTo(to.x, to.y);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.beginPath();
+  ctx.arc(to.x, to.y, CONFIG.drones.sightRange * camera.scale, 0, Math.PI * 2);
+  ctx.globalAlpha = 0.12;
+  ctx.fill();
+  ctx.globalAlpha = 1;
+  ctx.stroke();
+}
+
+function drawDrones({ ctx, camera }: MapView, world: World): void {
+  ctx.fillStyle = PALETTE.drone;
+  for (const { position } of world.hangar.out) {
+    const p = camera.toScreen(position);
+    ctx.globalAlpha = 0.16;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, CONFIG.drones.sightRange * camera.scale, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+    ctx.beginPath();
+    ctx.moveTo(p.x, p.y - 8);
+    ctx.lineTo(p.x + 8, p.y);
+    ctx.lineTo(p.x, p.y + 8);
+    ctx.lineTo(p.x - 8, p.y);
+    ctx.fill();
+  }
+}
+
+/** Ringen er området skipet må ut av før missilet treffer narremålet. */
+function drawDecoys({ ctx, camera }: MapView, world: World): void {
+  ctx.strokeStyle = ctx.fillStyle = PALETTE.heat;
+  for (const { position } of world.decoys.burning) {
+    const p = camera.toScreen(position);
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, 5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, Math.max(9, CONFIG.threats.blastRange * camera.scale), 0, Math.PI * 2);
+    ctx.stroke();
+  }
+}
+
+/** Et missil på vei vises der det er, eller som en tykk linje når bare retningen er kjent. */
+function drawThreats({ ctx, camera }: MapView, world: World): void {
+  const ship = world.vessel.position;
+  const from = camera.toScreen(ship);
+  ctx.strokeStyle = ctx.fillStyle = PALETTE.danger;
+  for (const { course, position } of knownThreats(world)) {
+    const to = camera.toScreen(position ?? pointAlong(ship, course, CONFIG.radar.exposureRange));
+    ctx.lineWidth = position ? 2 : 6;
+    ctx.beginPath();
+    ctx.moveTo(from.x, from.y);
+    ctx.lineTo(to.x, to.y);
+    ctx.stroke();
+    if (!position) continue;
+    ctx.beginPath();
+    ctx.arc(to.x, to.y, 7, 0, Math.PI * 2);
+    ctx.fill();
+  }
 }
 
 function drawMissiles({ ctx, camera }: MapView, world: World): void {
@@ -331,7 +410,9 @@ function drawContacts({ ctx, camera }: MapView, world: World): void {
     ctx.beginPath();
     if (contact.kind === 'depot') {
       ctx.rect(p.x - 8, p.y - 8, 16, 16);
-      ctx.fill();
+      // Åpen firkant til skipet selv har vært der.
+      if (contact.visited) ctx.fill();
+      else ctx.stroke();
     } else if (contact.kind === 'vessel') {
       ctx.moveTo(p.x, p.y - 11);
       ctx.lineTo(p.x + 10, p.y + 7);

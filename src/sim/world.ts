@@ -7,10 +7,12 @@ import {
   turnBetween,
   type Point,
 } from './geometry';
+import { advanceDrones, type Hangar } from './drones';
 import { watchHeat } from './infrared';
 import { advanceMissiles, type Launcher, type Missile } from './missiles';
 import { createStations, receiveRadio, type Station } from './radio';
 import { random, randomBetween, randomNormal, type RandomSource } from './random';
+import { advanceThreats, returnFire, type Decoy, type Threat } from './threats';
 import { advanceSecond, createVessel, orderCourse, orderSpeed, type Vessel } from './vessel';
 
 /** Det spilleren vet om noe på kartet. */
@@ -31,6 +33,8 @@ export interface Track {
 export interface Depot {
   position: Point;
   station: Station;
+  /** Om skipet har vært der. En drone kan bare se at det er et depot. */
+  found: boolean;
   track: Track;
 }
 
@@ -41,7 +45,7 @@ export interface Radar {
 }
 
 /** Sporet som fikk det fremmede skipet til å jakte. */
-export type Clue = 'heard' | 'seen' | 'missile';
+export type Clue = 'heard' | 'seen' | 'missile' | 'drone';
 
 export interface Stranger {
   vessel: Vessel;
@@ -50,7 +54,10 @@ export interface Stranger {
   /** Når radaren slås av eller på neste gang under patrulje. */
   radarSwitch: number;
   /** Null under patrulje. */
-  hunt: { clue: Clue; time: number; startedBy: Clue } | null;
+  hunt: { clue: Clue; time: number; startedBy: Clue; since: number } | null;
+  /** Missiler som er igjen, og når neste er klart. */
+  stock: number;
+  reloadedAt: number;
   destroyed: boolean;
   track: Track;
 }
@@ -79,14 +86,20 @@ export interface World {
   bearings: Bearing[];
   launcher: Launcher;
   missiles: Missile[];
-  /** Satt når det fremmede skipet har tatt igjen spilleren, og spillet er over. */
-  caughtBy: Clue | null;
+  hangar: Hangar;
+  threats: Threat[];
+  decoys: { stock: number; burning: Decoy[] };
+  damaged: boolean;
+  /** Satt når spillet er tapt: sporet som førte til at skipet ble tatt igjen, eller skutt ned. */
+  defeat: Clue | 'shot' | null;
 }
 
 /** Visningen skal bruke dette, aldri `depots` eller `stranger`. */
 export interface Contact {
   number: number;
   kind: 'unknown' | 'depot' | 'vessel' | 'wreck';
+  /** Et depot som bare er sett av en drone, er ikke besøkt. */
+  visited: boolean;
   position: Point;
   lastEcho: number | null;
   lastSeen: number;
@@ -102,6 +115,14 @@ export type WorldEvent =
   | { type: 'locked' }
   | { type: 'hit' }
   | { type: 'missed' }
+  | { type: 'scouted'; number: number; kind: 'depot' | 'vessel' }
+  | { type: 'droneHome' }
+  | { type: 'droneLost' }
+  | { type: 'incoming'; course: number }
+  | { type: 'evaded' }
+  | { type: 'damaged' }
+  | { type: 'repaired' }
+  | { type: 'shotDown' }
   | { type: 'caught' };
 
 export function createWorld(seed: number): World {
@@ -113,6 +134,7 @@ export function createWorld(seed: number): World {
   const depots = places.map((position, i) => ({
     position,
     station: stations[i],
+    found: false,
     track: unknownTrack(position),
   }));
   return {
@@ -132,7 +154,11 @@ export function createWorld(seed: number): World {
       seekFrom: 10,
     },
     missiles: [],
-    caughtBy: null,
+    hangar: { ready: CONFIG.drones.count, course: 0, distance: 10, out: [] },
+    threats: [],
+    decoys: { stock: CONFIG.threats.decoys, burning: [] },
+    damaged: false,
+    defeat: null,
   };
 }
 
@@ -181,6 +207,8 @@ function createStranger(source: RandomSource, start: Point, depots: Point[]): St
     target,
     radarSwitch: CONFIG.stranger.radarOnSeconds,
     hunt: null,
+    stock: CONFIG.threats.stock,
+    reloadedAt: 0,
     destroyed: false,
     track: unknownTrack(position),
   };
@@ -197,36 +225,40 @@ export function setRadar(world: World, on: boolean): void {
 }
 
 export function contacts(world: World): Contact[] {
-  const found = (track: Track, kind: Contact['kind']): Contact[] =>
+  const known = (track: Track, kind: Contact['kind'], visited = false): Contact[] =>
     track.number === null
       ? []
       : [
           {
             number: track.number,
             kind: track.identified ? kind : 'unknown',
+            visited,
             position: track.position,
             lastEcho: track.lastEcho,
             lastSeen: track.lastSeen,
           },
         ];
   return [
-    ...world.depots.flatMap((d) => found(d.track, 'depot')),
-    ...found(world.stranger.track, world.stranger.destroyed ? 'wreck' : 'vessel'),
+    ...world.depots.flatMap((d) => known(d.track, 'depot', d.found)),
+    ...known(world.stranger.track, world.stranger.destroyed ? 'wreck' : 'vessel'),
   ].sort((a, b) => a.number - b.number);
 }
 
 export function allDepotsFound(world: World): boolean {
-  return world.depots.every((d) => d.track.identified);
+  return world.depots.every((d) => d.found);
 }
 
 /** Flytter spillet ett sekund fram. Endrer `world` og returnerer det som skjedde. */
 export function advanceWorld(world: World): WorldEvent[] {
   const events: WorldEvent[] = [];
-  if (world.caughtBy) return events;
+  if (world.defeat) return events;
   world.time += 1;
   advanceSecond(world.vessel);
   advanceStranger(world);
   advanceMissiles(world, events);
+  advanceDrones(world, events);
+  advanceThreats(world, events);
+  if (world.defeat) return events;
   sweepOwnRadar(world, events);
   sweepStrangerRadar(world, events);
   receiveRadio(world, events);
@@ -299,6 +331,7 @@ function sweepOwnRadar(world: World, events: WorldEvent[]): void {
   if (!stranger.destroyed && beamPasses(radar, here, there) && audible) {
     const course = measureBearing(world, there, here);
     hunt(world, 'heard', pointAlong(there, course, CONFIG.stranger.chaseBearing));
+    returnFire(world, 'heard', course);
   }
   turnBeam(radar);
 }
@@ -318,7 +351,10 @@ function sweepStrangerRadar(world: World, events: WorldEvent[]): void {
     }
     if (previous && last && last.time - previous.time < logSeconds) bearings.pop();
     bearings.push(bearing);
-    if (miles <= CONFIG.stranger.radarRange) hunt(world, 'seen', here);
+    if (miles <= CONFIG.stranger.radarRange) {
+      hunt(world, 'seen', here);
+      returnFire(world, 'seen', bearingTo(there, here));
+    }
   }
   turnBeam(stranger.radar);
 }
@@ -334,8 +370,28 @@ export function hunt(world: World, clue: Clue, target: Point): void {
   // Å se spilleren er det beste sporet, så et ferskt syn går foran alt annet.
   const fresh = stranger.hunt?.clue === 'seen' && world.time - stranger.hunt.time < 240;
   if (clue !== 'seen' && fresh) return;
-  stranger.hunt = { clue, time: world.time, startedBy: stranger.hunt?.startedBy ?? clue };
+  stranger.hunt = {
+    clue,
+    time: world.time,
+    startedBy: stranger.hunt?.startedBy ?? clue,
+    since: stranger.hunt?.since ?? world.time,
+  };
   stranger.target = target;
+}
+
+/** Første treff skader skipet, og det neste skyter det ned. Et depot kan reparere. */
+export function damageVessel(world: World, events: WorldEvent[]): void {
+  // Et vunnet kart kan ikke tapes.
+  if (allDepotsFound(world)) return;
+  if (world.damaged) {
+    world.defeat = 'shot';
+    events.push({ type: 'shotDown' });
+    return;
+  }
+  world.damaged = true;
+  world.vessel.maxSpeed = CONFIG.threats.damagedSpeed;
+  orderSpeed(world.vessel, world.vessel.orderedSpeed);
+  events.push({ type: 'damaged' });
 }
 
 /** Vraket blir stående som kontakt, så spilleren ser hvor det skjedde. */
@@ -349,13 +405,22 @@ export function destroyStranger(world: World): void {
 
 function lookOut(world: World, events: WorldEvent[]): void {
   const here = world.vessel.position;
-  for (const { position, track } of world.depots) {
-    if (track.identified || distance(here, position) > CONFIG.depots.sightRange) continue;
-    see(world, track, position);
-    track.identified = true;
-    world.launcher.stock += CONFIG.missiles.depotStock;
-    const remaining = world.depots.filter((d) => !d.track.identified).length;
-    events.push({ type: 'discovered', number: track.number!, remaining });
+  for (const depot of world.depots) {
+    const { position, track } = depot;
+    if (distance(here, position) > CONFIG.depots.sightRange) continue;
+    if (!depot.found) {
+      see(world, track, position);
+      track.identified = true;
+      depot.found = true;
+      world.launcher.stock += CONFIG.missiles.depotStock;
+      const remaining = world.depots.filter((d) => !d.found).length;
+      events.push({ type: 'discovered', number: track.number!, remaining });
+    }
+    if (world.damaged) {
+      world.damaged = false;
+      world.vessel.maxSpeed = CONFIG.fullSpeed;
+      events.push({ type: 'repaired' });
+    }
   }
 
   const { stranger } = world;
@@ -370,13 +435,13 @@ function lookOut(world: World, events: WorldEvent[]): void {
   hunt(world, 'seen', here);
   // Har spilleren alt funnet alle depotene, er kartet vunnet.
   if (miles <= CONFIG.stranger.catchRange && !allDepotsFound(world)) {
-    world.caughtBy = stranger.hunt!.startedBy;
+    world.defeat = stranger.hunt!.startedBy;
     events.push({ type: 'caught' });
   }
 }
 
 /** Oppdaterer det spilleren vet, og sier om dette er første gang. Numre deles ut i rekkefølge. */
-function see(world: World, track: Track, position: Point): boolean {
+export function see(world: World, track: Track, position: Point): boolean {
   track.position = position;
   track.lastSeen = world.time;
   if (track.number !== null) return false;

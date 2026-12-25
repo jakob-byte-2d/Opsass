@@ -132,7 +132,7 @@ describe('missiler', () => {
     world.bearings = [];
     setRadar(world, true);
     run(world, 600);
-    expect(world.caughtBy).toBeNull();
+    expect(world.defeat).toBeNull();
     expect(world.stranger.hunt).toBeNull();
     expect(world.bearings).toEqual([]);
     expect(heatSources(world)).toEqual([]);

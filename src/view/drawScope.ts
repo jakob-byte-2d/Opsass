@@ -170,14 +170,26 @@ export function drawInfraredScope(ctx: CanvasRenderingContext2D, size: number, w
   ctx.restore();
 }
 
-/** Siktet for missiler: retning rundt skiva og avstanden til søket som en strek utover. */
-export function drawLauncherScope(ctx: CanvasRenderingContext2D, size: number, world: World): void {
+export interface Aim {
+  course: number;
+  /** Fra 0 til 1, der 1 er så langt det går an å velge. */
+  reach: number;
+  color: string;
+}
+
+/** Siktet for missiler og droner: retning rundt skiva og avstanden som en strek utover. */
+export function drawAimScope(
+  ctx: CanvasRenderingContext2D,
+  size: number,
+  world: World,
+  aim: Aim,
+): void {
   const radius = beginScope(ctx, size);
-  const { course, seekFrom } = world.launcher;
+  const { course, color } = aim;
   drawTicks(ctx, radius);
   drawHeading(ctx, radius, world.vessel.heading);
-  const reach = (seekFrom / CONFIG.missiles.maxSeekFrom) * (radius - 24);
-  ctx.strokeStyle = ctx.fillStyle = PALETTE.dangerOnDark;
+  const reach = aim.reach * (radius - 24);
+  ctx.strokeStyle = ctx.fillStyle = color;
   ctx.lineWidth = 4;
   ray(ctx, course, 0, reach);
   circle(ctx, 7, pointAlong(O, course, reach));

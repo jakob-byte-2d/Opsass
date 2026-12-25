@@ -13,6 +13,7 @@ Et mobilspill om å navigere og kjempe med luftskip, og senere kanskje en flåte
 - Systemene ligger i faner mellom kartet og panelet under, og får samme funksjoner som i HighFleet. Infrarødt brukes, ikke sonar.
 - Spilleren velger kurs slik man gjør på et skip. Retning kan også velges ved å trykke på kartet.
 - Kursen vises som en stripe på kartet.
+- Droner får sin egen fane. Hva dronene gjør, er ikke bestemt av Jakob ennå.
 - Det finnes ingen byer. Kartet starter tomt, og spilleren skal etter hvert finne depoter og lignende ved å fange opp signaler underveis.
 - Navn, grafikk og verden er våre egne, og navnene er ikke valgt ennå. Koden bruker derfor nøytrale navn som `vessel`, `depot`, `signal` og `bearing`.
 - Mobil kommer først, med stående format og touch.
@@ -22,7 +23,7 @@ Et mobilspill om å navigere og kjempe med luftskip, og senere kanskje en flåte
 
 ## Fanene
 
-Kartet, tiden og statusen øverst er alltid synlige. Fanen bytter bare ut panelet under kartet. Alle seks er bygget.
+Kartet, tiden og statusen øverst er alltid synlige. Fanen bytter bare ut panelet under kartet. Alle sju er bygget.
 
 | Fane | Hva den gjør | Status |
 | --- | --- | --- |
@@ -32,10 +33,11 @@ Kartet, tiden og statusen øverst er alltid synlige. Fanen bytter bare ut panele
 | Radio | Søk på frekvenser etter meldinger som gir spor til depoter | Bygget |
 | Infrarødt | Passivt søk på kort hold, som ikke avslører skipet | Bygget |
 | Missiler | Kamp på avstand | Bygget |
+| Droner | Speiding foran skipet, uten å sende signaler | Bygget som forslag |
 
-## Nå: seks faner og et fremmed skip
+## Nå: sju faner og et fremmed skip
 
-Ett luftskip på et åpent, tomt kart med tre skjulte depoter og ett fremmed skip. Spilleren kan finne depotene stille, med radio og så infrarødt, eller raskt med radar, som kan høres. Kartet er vunnet når alle tre depotene er funnet, og tapt hvis det fremmede skipet tar igjen spilleren.
+Ett luftskip på et åpent, tomt kart med tre skjulte depoter og ett fremmed skip. Spilleren kan finne depotene stille, med radio og så infrarødt, eller raskt med radar, som kan høres. Kartet er vunnet når alle tre depotene er funnet, og tapt hvis det fremmede skipet tar igjen spilleren eller skyter ned skipet.
 
 ### Radio
 
@@ -60,9 +62,19 @@ Ett luftskip på et åpent, tomt kart med tre skjulte depoter og ett fremmed ski
 - Når søkeren slås på, kan den høres på 24 nm. Et bomskudd kan derfor lokke skipet mot spilleren.
 - Et ødelagt skip blir stående som et vrak på kartet. Det kommer ikke noe nytt.
 
+### Droner
+
+Dette er Claudes forslag til hva dronene gjør.
+
+- Skipet har to droner. Spilleren velger retning og avstand, fra 2 til 15 nm.
+- En drone flyr i 60 knop, venter 10 minutter ved målet og flyr så hjem. Den kan kalles hjem før, og brukes igjen etterpå.
+- Den ser 3 nm rundt seg hele veien. Den kjenner igjen både depoter og skip, der radaren bare gir en kontakt.
+- Et depot dronen ser, blir merket på kartet, men skipet må selv fly dit for at det skal telle.
+- Dronen sender ikke noe som kan høres. Kommer den nærmere enn 1,5 nm fra det fremmede skipet, blir den skutt ned, og skipet får retningen mot spilleren.
+
 ### Trykk på kartet
 
-Et trykk velger retning for det som er oppe. I Missiler setter det både retning og avstand, i Infrarødt dreier det sensoren, og i de andre fanene setter det kursen. Skipet holder kursen videre og stopper ikke ved punktet.
+Et trykk velger retning for det som er oppe. I Missiler setter det både retning og avstand, i Droner setter det målet for dronen, i Infrarødt dreier det sensoren, og i de andre fanene setter det kursen. Skipet holder kursen videre og stopper ikke ved punktet.
 
 ### Det fremmede skipet
 
@@ -72,6 +84,16 @@ Et trykk velger retning for det som er oppe. I Missiler setter det både retning
 - Ser det spilleren, på 5 nm med radar eller 3 nm uten, flyr det rett mot spilleren.
 - Under jakt er radaren alltid på, så spilleren kan høre at det kommer.
 - Det flyr 14 knop under jakt, og spilleren kan fly fra det i full fart. Uten nye spor i 20 minutter gir det opp.
+
+### Missiler mot spilleren
+
+Dette er også Claudes forslag.
+
+- Det fremmede skipet har tre missiler. Det skyter når det har jaktet i 5 minutter, og venter minst 15 minutter mellom hvert skudd.
+- Vet det bare retningen, gjetter det avstanden, og kan bomme.
+- Et missil flyr i 80 knop. Spilleren får vite om det når det synes på radaren, er nær en drone eller er 2 nm unna, eller når søkeren høres. Infrarødt viser det bare som en varmekilde. Da stopper tiden, så det går an å velge.
+- Forsvaret er tre narremål. Knappen ligger på kartet i alle faner så lenge et missil er på vei. Narremålet blir liggende og brenne i 3 minutter, og missilet velger det i 8 av 10 tilfeller. Skipet må likevel 0,3 nm unna, ellers tar det skade av eksplosjonen.
+- Første treff gir skade, og skipet går høyst 15 knop. Et treff til skyter det ned. Et nytt depot reparerer skipet.
 
 ### Forslag som er bygget inn
 
@@ -104,6 +126,9 @@ Dette er valgt av Claude for å få steget spillbart. Alt kan endres.
 | Navnene på rutene står langs kanten av skjermen | De synes uansett hvor kartet er flyttet |
 | Et funnet depot slutter å sende og vises ikke i infrarødt | Bare det som er uløst, tar plass |
 | Siktet vises på kartet når Missiler er oppe | Spilleren ser hvor missilet kan finne et mål |
+| Et depot dronen har sett, er en åpen firkant til skipet har vært der | Det skiller det som er sett, fra det som er funnet |
+| Tiden stopper når et missil oppdages | Et missil er framme på få sekunder, også ved 1× |
+| Et skadet skip er litt raskere enn det fremmede skipet under jakt | En skade skal være farlig, men ikke avgjøre kartet alene |
 | 4× går ned til 1× når et fremmed skip kommer på synsavstand | Da må spilleren rekke å velge |
 
 ### Tallene
@@ -120,6 +145,24 @@ Tallene ligger i `src/sim/config.ts`.
 
 ### Det vi vet om balansen
 
+Målt på 100 kart etter at det fremmede skipet begynte å skyte, med en automatisk spiller som fløy rett mot depotene i full fart og ikke flyktet fra skipet:
+
+| Egen radar | Forsvar mot missiler | Skutt ned | Tatt igjen | Vant |
+| --- | --- | --- | --- | --- |
+| Alltid på | Ingen | 28 % | 55 % | 17 % |
+| Alltid på | Svinger unna | 47 % | 32 % | 21 % |
+| Alltid på | Svinger unna og slipper narremål | 3 % | 41 % | 56 % |
+| På i 4 av 30 minutter | Svinger unna og slipper narremål | 10 % | 72 % | 18 % |
+| Alltid av | Svinger unna og slipper narremål | 8 % | 47 % | 45 % |
+
+Narremålene virker altså, mens det å bare svinge unna ikke hjelper mot missiler. Med narremål er det farligste fortsatt å bli tatt igjen. Korte radarsøk lønte seg ikke for en spiller som ikke flykter etterpå.
+
+Den stille spilleren, som ikke bruker radar og viker unna varmekilder, vant 87 % av 100 kart uten å bruke narremål.
+
+Dronene er ikke målt på samme måte.
+
+#### Før det fremmede skipet kunne skyte
+
 En automatisk spiller som fløy rett mot depotene uten å bry seg om det fremmede skipet, ble tatt så ofte på 100 kart:
 
 | Egen radar | Tatt |
@@ -130,7 +173,7 @@ En automatisk spiller som fløy rett mot depotene uten å bry seg om det fremmed
 
 En som slo av radaren og snudde når det fremmede skipet kom nærmere enn 8 nm, ble aldri tatt. Med radaren på i 5 av 30 minutter fant den alle depotene på 97 % av kartene. Radaren har altså en pris, og den som følger med, kommer unna.
 
-En annen automatisk spiller brukte aldri radar. Den fant frekvensene, fløy til rutene og fulgte varmen det siste stykket. Når den vek unna varmekilder på vei til ruta, vant den 92 % av 100 kart og ble tatt på 6 %. Uten å vike ble den tatt på 50 %. Kartet kan altså vinnes stille, men ikke uten å følge med.
+En annen automatisk spiller brukte aldri radar. Den fant frekvensene, fløy til rutene og fulgte varmen det siste stykket. Når den vek unna varmekilder på vei til ruta, vant den da 92 % av 100 kart og ble tatt på 6 %. Uten å vike ble den tatt på 50 %. Kartet kan altså vinnes stille, men ikke uten å følge med.
 
 Missilene er målt på 150 kart, med to missiler og ett til per depot, og ett skudd om gangen:
 
@@ -141,7 +184,7 @@ Missilene er målt på 150 kart, med to missiler og ett til per depot, og ett sk
 | Peiling, søk fra 12 nm | 30 % | 77 % |
 | Peiling, søk fra 5 nm | 0 % | 0 % |
 
-Avstanden betyr altså mye. Å skyte etter radar er for lett, fordi det fremmede skipet ikke skyter tilbake ennå. Den automatiske spilleren visste også hvilken kontakt som var skipet, og det gjør ikke en vanlig spiller.
+Avstanden betyr altså mye. Å skyte etter radar traff nesten alltid. Den automatiske spilleren visste også hvilken kontakt som var skipet, og det gjør ikke en vanlig spiller.
 
 Den første spilleren visste hvor depotene lå, så tallene er best til å sammenligne valg.
 
@@ -153,15 +196,16 @@ Det vi lærte: å krysse peilinger vant 94 % av 200 kart, mens å bare følge si
 
 ## Utseende
 
-Kart i hvitt med mørk petroleumsfarge rundt. Gult viser det som er valgt, og magenta er kursen, både på kartet og i panelene. Radaren har mørk oker på kartet og gult i radarbildet. Peilelinjer er fiolette, spor fra radioen er grønne, varme er oransje, og fremmede skip og missiler er røde. Skriften er B612, som er laget for instrumentpaneler.
+Kart i hvitt med mørk petroleumsfarge rundt. Gult viser det som er valgt, og magenta er kursen, både på kartet og i panelene. Radaren har mørk oker på kartet og gult i radarbildet. Peilelinjer er fiolette, spor fra radioen er grønne, varme er oransje, og fremmede skip og missiler er røde. Droner er blå. Skriften er B612, som er laget for instrumentpaneler.
 
 ## Åpne spørsmål
 
 - Hvor fort skal et luftskip gå? 20 knop er arvet fra steget da det var et skip på sjøen.
-- Skal det fremmede skipet skyte tilbake, og hvordan kan spilleren i så fall forsvare seg?
+- Hva skal dronene gjøre? Nå speider de. De kan også angripe, eller lure det fremmede skipet bort.
+- Er tre narremål og ett treff med skade passe vanskelig?
 - Hvor tregt skal skipet svare på ny kurs og fart?
 - Skal skipet kunne gå bakover?
 
 ## Ikke bygget ennå
 
-Motstandere som skyter, lagring, lyd, flere skip, vær og terreng er ikke med. Lukkes appen, starter skipet på nytt.
+Lagring, lyd, flere skip, vær og terreng er ikke med. Lukkes appen, starter skipet på nytt.

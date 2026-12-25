@@ -4,9 +4,11 @@ import './style.css';
 import { CONFIG } from './sim/config';
 import { bearingTo, distance, type Point } from './sim/geometry';
 import { cellCorner } from './sim/grid';
+import { aimDrone, aimDroneAt, recallDrones, sendDrone, setDroneDistance } from './sim/drones';
 import { aimInfrared } from './sim/infrared';
 import { aimMissile, aimMissileAt, launchMissile, setSeekDistance } from './sim/missiles';
 import { radioClues, tuneRadio } from './sim/radio';
+import { dropDecoy } from './sim/threats';
 import { orderCourse, orderSpeed } from './sim/vessel';
 import { advanceWorld, createWorld, setRadar } from './sim/world';
 import { Camera } from './view/camera';
@@ -83,11 +85,19 @@ const hud = new Hud({
   onMissileCourseBy: redraws((degrees) => aimMissile(world, world.launcher.course + degrees)),
   onSeekBy: redraws((miles) => setSeekDistance(world, world.launcher.seekFrom + miles)),
   onLaunch: redraws(() => launchMissile(world)),
+  onDroneCourse: redraws((degrees) => aimDrone(world, degrees)),
+  onDroneCourseBy: redraws((degrees) => aimDrone(world, world.hangar.course + degrees)),
+  onDroneDistanceBy: redraws((miles) => setDroneDistance(world, world.hangar.distance + miles)),
+  onSendDrone: redraws(() => sendDrone(world)),
+  onRecallDrones: redraws(() => recallDrones(world)),
+  onDecoy: redraws(() => dropDecoy(world)),
   onRestart: redraws(restart),
   onTab: redraws(() => {
-    if (hud.openPanel === 'panel-missiles' && camera.following) {
+    if (!camera.following) return;
+    if (hud.openPanel === 'panel-missiles') {
       camera.fit(CONFIG.missiles.maxSeekFrom / 2 + CONFIG.missiles.seekLength);
     }
+    if (hud.openPanel === 'panel-drones') camera.fit(CONFIG.drones.maxDistance);
   }),
 });
 
@@ -98,23 +108,28 @@ function pointAt(screen: Point): void {
   const target = camera.toWorld(screen);
   const course = bearingTo(world.vessel.position, target);
   if (hud.openPanel === 'panel-missiles') aimMissileAt(world, target);
+  else if (hud.openPanel === 'panel-drones') aimDroneAt(world, target);
   else if (hud.openPanel === 'panel-infrared') aimInfrared(world, course);
   else orderCourse(world.vessel, course);
 }
 
 function advance(seconds: number): void {
-  if (world.caughtBy) return;
+  if (world.defeat) return;
   pending += seconds * TIME_FACTOR * timeScale;
   while (pending >= 1) {
+    let paused = false;
     pending -= 1;
     dirty = true;
     for (const event of advanceWorld(world)) {
       hud.announce(event, world);
       // Et skip på synsavstand krever raske valg, så hurtigspolingen stopper.
+      // Et missil er framme på noen sekunder, så spilleren får tid til å velge.
+      if (event.type === 'incoming') paused = true;
       if (event.type === 'message') showClue(event.frequency);
       if (event.type === 'sighted') timeScale = Math.min(timeScale, 1);
     }
-    if (world.caughtBy) timeScale = 0;
+    if (world.defeat || paused) timeScale = 0;
+    if (paused) pending = 0;
     if (world.time % WAKE_INTERVAL === 0 && world.vessel.speed > 0) {
       wake.push(world.vessel.position);
       if (wake.length > WAKE_POINTS) wake.shift();
@@ -136,8 +151,9 @@ function render(): void {
   const { clientWidth: width, clientHeight: height } = canvas;
   const showInfrared = hud.openPanel === 'panel-infrared';
   const showAim = hud.openPanel === 'panel-missiles';
+  const showDroneAim = hud.openPanel === 'panel-drones';
   drawMap(
-    { ctx, width, height, camera, showBearings, showInfrared, showAim },
+    { ctx, width, height, camera, showBearings, showInfrared, showAim, showDroneAim },
     world,
     wake,
   );

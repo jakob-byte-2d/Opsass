@@ -94,6 +94,45 @@ export const CONFIG = {
     hitRange: 0.3,
   },
 
+  drones: {
+    count: 2,
+    speed: 60,
+    minDistance: 2,
+    maxDistance: 15,
+    /** Så lenge blir en drone ved målet før den flyr hjem. */
+    waitSeconds: 600,
+    sightRange: 3,
+    /** Så nær det fremmede skipet blir den skutt ned. */
+    dangerRange: 1.5,
+  },
+
+  /** Missilene til det fremmede skipet, og forsvaret mot dem. */
+  threats: {
+    stock: 3,
+    /** Det må ha jaktet så lenge før det skyter. Et kort radarsøk er derfor trygt. */
+    aimSeconds: 300,
+    reloadSeconds: 900,
+    guessMin: 6,
+    guessMax: 16,
+    /** Tregere enn spillerens missiler, så det er tid til å svare. */
+    speed: 80,
+    seekerRange: 4,
+    seekerField: 90,
+    seekLength: 5,
+    lockedLength: 6,
+    turnPerSecond: 8,
+    hitRange: 0.1,
+    /** Så nær eksplosjonen tar skipet skade. */
+    blastRange: 0.3,
+    /** Spilleren ser et missil på denne avstanden uten andre sensorer. */
+    sightRange: 2,
+    decoys: 3,
+    decoyChance: 0.8,
+    decoySeconds: 180,
+    /** Høyeste fart når skipet er skadet. Litt over jaktfarten, så det fortsatt går an å stikke av. */
+    damagedSpeed: 15,
+  },
+
   /** Det fremmede skipet. Det svinger som spilleren, men har en svakere radar. */
   stranger: {
     patrolSpeed: 9,

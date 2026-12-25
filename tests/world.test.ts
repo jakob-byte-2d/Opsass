@@ -271,10 +271,11 @@ describe('det fremmede skipet', () => {
   test('tar igjen et skip som ligger stille med radaren på, og da stopper spillet', () => {
     const world = worldWith();
     placeStranger(world, 90, 12, false);
+    world.stranger.stock = 0;
     setRadar(world, true);
     const events = run(world, 2 * 3600);
     expect(events.at(-1)).toEqual({ type: 'caught' });
-    expect(world.caughtBy).toBe('heard');
+    expect(world.defeat).toBe('heard');
     const { time } = world;
     expect(run(world, 10)).toEqual([]);
     expect(world.time).toBe(time);
@@ -287,16 +288,16 @@ describe('det fremmede skipet', () => {
     world.vessel.heading = 270;
     orderSpeed(world.vessel, 20);
     run(world, 2 * 3600);
-    expect(world.caughtBy).toBeNull();
+    expect(world.defeat).toBeNull();
     expect(distance(world.vessel.position, world.stranger.vessel.position)).toBeGreaterThan(10);
   });
 
   test('kan ikke ta spilleren etter at alle depotene er funnet', () => {
     const world = worldWith();
-    world.depots.forEach((d) => (d.track.identified = true));
+    world.depots.forEach((d) => (d.found = true));
     placeStranger(world, 90, 0.3, false);
     run(world, 60);
-    expect(world.caughtBy).toBeNull();
+    expect(world.defeat).toBeNull();
   });
 });
 

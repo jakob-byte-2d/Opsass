@@ -62,7 +62,7 @@ button:focus-visible,
 
 .status {
   display: grid;
-  grid-template-columns: 1fr 1fr auto;
+  grid-template-columns: 1fr 1.2fr 1fr auto;
   gap: 8px;
   margin: 0;
   padding: calc(8px + env(safe-area-inset-top)) 14px 8px;
@@ -123,6 +123,28 @@ button:focus-visible,
   color: var(--deeper);
   font-weight: 700;
   transform: translateX(-50%);
+}
+
+.decoy {
+  position: absolute;
+  left: 50%;
+  bottom: 14px;
+  min-height: 52px;
+  background: #b3261a;
+  color: #fff;
+  font-weight: 700;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+
+#hull.damaged {
+  color: #ff9c84;
+}
+
+.nudge .wide {
+  padding: 0 9px;
+  font-size: 14px;
+  white-space: nowrap;
 }
 
 .controls {
@@ -358,6 +380,19 @@ button:disabled {
   width: 16px;
   margin: 0 auto;
   fill: currentColor;
+}
+
+/* Sju faner får bare plass med mindre skrift på de smaleste telefonene. */
+@media (max-width: 379px) {
+  .tabs button {
+    padding: 0 1px;
+    font-size: 11.5px;
+  }
+
+  .nudge .wide {
+    padding: 0 5px;
+    font-size: 13px;
+  }
 }
 
 @media (max-width: 359px), (max-height: 600px) {

@@ -14,6 +14,8 @@ export const PALETTE = {
   radioOnDark: '#7fdc9b',
   heat: '#d9480f',
   heatOnDark: '#ff8a4c',
+  drone: '#0a6b8a',
+  droneOnDark: '#5cc8ea',
   danger: '#c62f1d',
   dangerOnDark: '#ff7a66',
   scope: '#062a32',

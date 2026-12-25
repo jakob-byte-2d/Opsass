@@ -38,7 +38,7 @@ export function aimMissileAt(world: World, target: Point): void {
 }
 
 export function canLaunch(world: World): boolean {
-  return world.launcher.stock > 0 && world.caughtBy === null;
+  return world.launcher.stock > 0 && world.defeat === null;
 }
 
 export function launchMissile(world: World): void {
