@@ -1,6 +1,9 @@
+import { CONFIG } from '../sim/config';
 import { pointAlong, type Point } from '../sim/geometry';
 import { predictTrack, type Vessel } from '../sim/vessel';
+import { contacts, type World } from '../sim/world';
 import type { Camera } from './camera';
+import { contactName } from './format';
 import { PALETTE } from './palette';
 
 const FONT = 'B612, system-ui, sans-serif';
@@ -17,11 +20,14 @@ export interface MapView {
   camera: Camera;
 }
 
-export function drawMap(view: MapView, vessel: Vessel, wake: readonly Point[]): void {
+export function drawMap(view: MapView, world: World, wake: readonly Point[]): void {
+  const { vessel } = world;
   drawGrid(view);
+  if (world.radar.on) drawRadarRings(view, vessel);
   drawWake(view, vessel, wake);
   if (vessel.orderedSpeed > 0) drawCourse(view, vessel);
   else drawIdleCourse(view, vessel);
+  drawContacts(view, world);
   drawVessel(view, vessel);
   drawScale(view);
 }
@@ -102,6 +108,8 @@ function drawCourse(view: MapView, vessel: Vessel): void {
     ctx.stroke();
     // Teksten vokser bort fra stripa, så den aldri ligger oppå den.
     ctx.textAlign = side.x > 0.3 ? 'left' : side.x < -0.3 ? 'right' : 'center';
+    // Når merkene står tett, får bare hver halvtime tekst.
+    if (length * stride < 52 && (i / stride) % 3 !== 0) continue;
     const label = `${(i * PREDICT_INTERVAL) / 60} min`;
     ctx.fillText(label, p.x + side.x * 14, p.y + side.y * 18);
   }
@@ -115,6 +123,49 @@ function drawIdleCourse(view: MapView, vessel: Vessel): void {
   ctx.setLineDash([10, 8]);
   drawPath(view, [vessel.position, pointAlong(vessel.position, vessel.orderedCourse, FAR)]);
   ctx.setLineDash([]);
+}
+
+/** Indre ring er det radaren ser. Ytre ring er hvor langt unna den kan høres. */
+function drawRadarRings({ ctx, camera }: MapView, vessel: Vessel): void {
+  const p = camera.toScreen(vessel.position);
+  const { range, exposureRange } = CONFIG.radar;
+  ctx.strokeStyle = PALETTE.radar;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(p.x, p.y, range * camera.scale, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.lineWidth = 1.5;
+  ctx.setLineDash([3, 7]);
+  ctx.beginPath();
+  ctx.arc(p.x, p.y, exposureRange * camera.scale, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.setLineDash([]);
+}
+
+/** En kontakt er en åpen ring til skipet har vært der og sett at det er et depot. */
+function drawContacts({ ctx, camera }: MapView, world: World): void {
+  ctx.font = `700 13px ${FONT}`;
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  ctx.lineJoin = 'round';
+  for (const contact of contacts(world)) {
+    const p = camera.toScreen(contact.position);
+    ctx.fillStyle = ctx.strokeStyle = contact.discovered ? PALETTE.ink : PALETTE.radar;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    if (contact.discovered) {
+      ctx.rect(p.x - 8, p.y - 8, 16, 16);
+      ctx.fill();
+    } else {
+      ctx.arc(p.x, p.y, 8, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    const name = contactName(contact);
+    ctx.strokeStyle = PALETTE.chart;
+    ctx.lineWidth = 4;
+    ctx.strokeText(name, p.x + 15, p.y + 1);
+    ctx.fillText(name, p.x + 15, p.y + 1);
+  }
 }
 
 function drawVessel({ ctx, camera }: MapView, vessel: Vessel): void {

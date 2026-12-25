@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#0b3a44" />
-    <meta name="description" content="Styr et skip med kurs og fart på et åpent sjøkart." />
+    <meta name="description" content="Styr et luftskip og finn skjulte depoter med radar." />
     <link rel="icon" href="./icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="./icon-192.png" />
     <title>Opsass</title>
@@ -20,27 +20,45 @@
       <section class="map" aria-label="Kart">
         <canvas id="map"></canvas>
         <p id="hint" class="hint">Dra i kompasset for å velge kurs, og velg en fart.</p>
+        <p id="notice" class="hint" role="status" hidden></p>
+        <button id="restart" class="restart" hidden>Nytt kart</button>
         <button id="follow" class="follow" hidden>Følg skipet</button>
       </section>
 
       <footer class="controls">
-        <div class="helm">
-          <div
-            id="compass"
-            class="compass"
-            role="slider"
-            tabindex="0"
-            aria-label="Valgt kurs"
-            aria-valuemin="0"
-            aria-valuemax="359"
-          ></div>
-          <div id="speeds" class="speeds" role="group" aria-label="Valgt fart"></div>
+        <div id="tabs" class="tabs" role="tablist" aria-label="Systemer">
+          <button role="tab" id="tab-helm" aria-controls="panel-helm">Styring</button>
+          <button role="tab" id="tab-radar" aria-controls="panel-radar">
+            Radar<i id="radar-lamp" class="lamp" hidden></i>
+          </button>
         </div>
-        <div class="row">
-          <div class="nudge" role="group" aria-label="Juster kursen">
-            <button data-nudge="-1" aria-label="1 grad mot babord">−1</button>
-            <output id="ordered"></output>
-            <button data-nudge="1" aria-label="1 grad mot styrbord">+1</button>
+        <div class="deck">
+          <div id="panel-helm" class="panel" role="tabpanel" aria-labelledby="tab-helm">
+            <div
+              id="compass"
+              class="compass"
+              role="slider"
+              tabindex="0"
+              aria-label="Valgt kurs"
+              aria-valuemin="0"
+              aria-valuemax="359"
+            ></div>
+            <div id="speeds" class="speeds" role="group" aria-label="Valgt fart"></div>
+            <div class="action nudge" role="group" aria-label="Juster kursen">
+              <button data-nudge="-1" aria-label="1 grad mot babord">−1</button>
+              <output id="ordered"></output>
+              <button data-nudge="1" aria-label="1 grad mot styrbord">+1</button>
+            </div>
+          </div>
+          <div id="panel-radar" class="panel" role="tabpanel" aria-labelledby="tab-radar" hidden>
+            <canvas id="scope" class="scope" role="img" aria-label="Radarbilde"></canvas>
+            <div class="readout">
+              <p id="radar-status"></p>
+              <ul id="contacts" aria-label="Kontakter"></ul>
+            </div>
+            <div class="action">
+              <button id="radar-toggle"></button>
+            </div>
           </div>
           <div class="time" role="group" aria-label="Tidshastighet">
             <button data-time="0" aria-label="Pause">

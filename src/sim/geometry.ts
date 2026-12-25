@@ -13,6 +13,14 @@ export function turnBetween(from: number, to: number): number {
   return normalizeCourse(to - from + 180) - 180;
 }
 
+export function distance(a: Point, b: Point): number {
+  return Math.hypot(b.x - a.x, b.y - a.y);
+}
+
+export function bearingTo(from: Point, to: Point): number {
+  return normalizeCourse((Math.atan2(to.x - from.x, from.y - to.y) * 180) / Math.PI);
+}
+
 export function pointAlong(from: Point, course: number, distance: number): Point {
   const radians = (course * Math.PI) / 180;
   return {

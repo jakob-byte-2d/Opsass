@@ -12,7 +12,7 @@ export default defineConfig({
         id: './',
         name: 'Opsass',
         short_name: 'Opsass',
-        description: 'Styr et skip med kurs og fart på et åpent sjøkart.',
+        description: 'Styr et luftskip og finn skjulte depoter med radar.',
         lang: 'nb',
         display: 'standalone',
         orientation: 'portrait',

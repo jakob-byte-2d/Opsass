@@ -1,9 +1,12 @@
 import '@fontsource/b612/latin-400.css';
 import '@fontsource/b612/latin-700.css';
 import './style.css';
+import { CONFIG } from './sim/config';
 import type { Point } from './sim/geometry';
-import { advanceSecond, createVessel, orderCourse, orderSpeed } from './sim/vessel';
+import { orderCourse, orderSpeed } from './sim/vessel';
+import { advanceWorld, createWorld, setRadar } from './sim/world';
 import { Camera } from './view/camera';
+import { fitCanvas } from './view/canvas';
 import { drawMap } from './view/drawMap';
 import { Hud } from './view/hud';
 import { attachMapInput } from './view/input';
@@ -19,13 +22,31 @@ const canvas = document.querySelector<HTMLCanvasElement>('#map')!;
 const ctx = canvas.getContext('2d')!;
 const follow = document.querySelector<HTMLButtonElement>('#follow')!;
 const camera = new Camera();
-const vessel = createVessel();
-const wake: Point[] = [];
 
-let elapsed = 0;
+let world = createWorld(seedFromUrl() ?? randomSeed());
+let wake: Point[] = [];
 let timeScale = 1;
 let pending = 0;
 let dirty = true;
+
+/** `?seed=123` gir samme kart hver gang, til feilsøking. */
+function seedFromUrl(): number | null {
+  const value = new URLSearchParams(location.search).get('seed');
+  return value !== null && /^\d+$/.test(value) ? Number(value) : null;
+}
+
+function randomSeed(): number {
+  return Math.floor(Math.random() * 2 ** 31);
+}
+
+function restart(): void {
+  world = createWorld(randomSeed());
+  wake = [];
+  pending = 0;
+  timeScale = 1;
+  camera.following = true;
+  hud.clearNotice();
+}
 
 /** Pakker inn en handling slik at skjermen tegnes på nytt etterpå. */
 function redraws<T extends unknown[]>(action: (...args: T) => void): (...args: T) => void {
@@ -36,42 +57,43 @@ function redraws<T extends unknown[]>(action: (...args: T) => void): (...args: T
 }
 
 const hud = new Hud({
-  onCourse: redraws((degrees) => orderCourse(vessel, degrees)),
-  onNudge: redraws((degrees) => orderCourse(vessel, vessel.orderedCourse + degrees)),
-  onSpeed: redraws((knots) => orderSpeed(vessel, knots)),
+  onCourse: redraws((degrees) => orderCourse(world.vessel, degrees)),
+  onNudge: redraws((degrees) => orderCourse(world.vessel, world.vessel.orderedCourse + degrees)),
+  onSpeed: redraws((knots) => orderSpeed(world.vessel, knots)),
   onTimeScale: redraws((scale) => (timeScale = scale)),
+  onRadar: redraws(() => {
+    setRadar(world, !world.radar.on);
+    if (world.radar.on && camera.following) camera.fit(CONFIG.radar.range);
+  }),
+  onRestart: redraws(restart),
+  onTab: () => (dirty = true),
 });
 
 function advance(seconds: number): void {
   pending += seconds * TIME_FACTOR * timeScale;
   while (pending >= 1) {
     pending -= 1;
-    elapsed += 1;
     dirty = true;
-    advanceSecond(vessel);
-    if (elapsed % WAKE_INTERVAL === 0 && vessel.speed > 0) {
-      wake.push(vessel.position);
+    for (const event of advanceWorld(world)) hud.announce(event);
+    if (world.time % WAKE_INTERVAL === 0 && world.vessel.speed > 0) {
+      wake.push(world.vessel.position);
       if (wake.length > WAKE_POINTS) wake.shift();
     }
   }
 }
 
 function render(): void {
-  if (camera.following) camera.center = vessel.position;
+  if (camera.following) camera.center = world.vessel.position;
   follow.hidden = camera.following;
   const { clientWidth: width, clientHeight: height } = canvas;
-  drawMap({ ctx, width, height, camera }, vessel, wake);
-  hud.update(vessel, elapsed, timeScale);
+  drawMap({ ctx, width, height, camera }, world, wake);
+  hud.update(world, timeScale);
   dirty = false;
 }
 
 function resize(): void {
-  const { clientWidth: width, clientHeight: height } = canvas;
-  const ratio = window.devicePixelRatio || 1;
-  canvas.width = Math.round(width * ratio);
-  canvas.height = Math.round(height * ratio);
-  ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-  camera.resize(width, height);
+  fitCanvas(canvas, ctx);
+  camera.resize(canvas.clientWidth, canvas.clientHeight);
   // Endret størrelse tømmer lerretet, så det tegnes straks for å unngå blink.
   render();
 }

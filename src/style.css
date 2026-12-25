@@ -114,16 +114,119 @@ button:focus-visible,
   background: var(--deep);
 }
 
-.controls {
-  display: grid;
-  gap: 10px;
-  padding: 12px 14px calc(12px + env(safe-area-inset-bottom));
+.restart {
+  position: absolute;
+  top: 58px;
+  left: 50%;
+  background: var(--accent);
+  color: var(--deeper);
+  font-weight: 700;
+  transform: translateX(-50%);
 }
 
-.helm {
+.controls {
+  padding: 0 0 calc(12px + env(safe-area-inset-bottom));
+}
+
+.tabs {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  background: var(--deeper);
+}
+
+.tabs button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-radius: 0;
+  background: none;
+  color: var(--muted);
+}
+
+.tabs button[aria-selected='true'] {
+  background: var(--deep);
+  box-shadow: inset 0 3px var(--accent);
+  color: var(--text);
+  font-weight: 700;
+}
+
+.tabs button:focus-visible {
+  outline-offset: -3px;
+}
+
+/* Lyser når systemet er på, også når en annen fane vises. */
+.lamp {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.deck {
+  position: relative;
+  padding: 12px 14px 0;
+}
+
+/* Venstre instrument, høyre liste og en knapperad under. Tiden deler raden med panelet. */
+.panel {
   display: grid;
   grid-template-columns: 188px minmax(0, 1fr);
-  gap: 14px;
+  grid-template-rows: 188px 44px;
+  gap: 10px 14px;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+.action {
+  grid-column: 1 / -1;
+  justify-self: start;
+}
+
+.time {
+  position: absolute;
+  right: 14px;
+  bottom: 0;
+}
+
+.scope {
+  width: 188px;
+  height: 188px;
+}
+
+.readout {
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.readout p {
+  margin: 0 0 8px;
+  color: var(--muted);
+}
+
+.readout ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.readout li {
+  padding: 3px 0;
+}
+
+.readout b {
+  display: block;
+  font-size: 13px;
+  line-height: 1.2;
+}
+
+#radar-toggle {
+  min-width: 128px;
+  padding: 0 10px;
 }
 
 .compass {
@@ -193,16 +296,11 @@ button:focus-visible,
   font-size: 13px;
 }
 
-.row,
 .nudge,
 .time {
   display: flex;
   align-items: center;
   gap: 4px;
-}
-
-.row {
-  justify-content: space-between;
 }
 
 .nudge button,
@@ -226,12 +324,15 @@ button:focus-visible,
 }
 
 @media (max-width: 359px), (max-height: 600px) {
-  .helm {
+  .panel {
     grid-template-columns: 176px minmax(0, 1fr);
+    grid-template-rows: 176px 44px;
     gap: 8px;
   }
 
-  .compass {
+  .compass,
+  .scope {
+    width: 176px;
     height: 176px;
   }
 

@@ -2,7 +2,7 @@ import type { Point } from '../sim/geometry';
 
 /** Så mange nautiske mil vises på skjermens korteste side før spilleren zoomer. */
 const DEFAULT_SPAN = 9;
-const MIN_ZOOM = 0.25;
+const MIN_ZOOM = 0.15;
 const MAX_ZOOM = 5;
 
 /** Oversetter mellom kartet (nautiske mil) og skjermen (CSS-piksler). */
@@ -41,6 +41,12 @@ export class Camera {
   pan(dx: number, dy: number): void {
     this.following = false;
     this.center = { x: this.center.x - dx / this.scale, y: this.center.y - dy / this.scale };
+  }
+
+  /** Zoomer ut til en sirkel rundt midten får plass, men aldri inn. */
+  fit(radius: number): void {
+    const wanted = DEFAULT_SPAN / (radius * 2.1);
+    this.zoom = Math.max(MIN_ZOOM, Math.min(this.zoom, wanted));
   }
 
   /** Punktet under fingrene blir liggende, eller skipet når kameraet følger det. */
