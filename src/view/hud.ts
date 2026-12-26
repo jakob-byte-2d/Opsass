@@ -17,7 +17,6 @@ import {
   angleToFrequency,
   drawInfraredScope,
   drawDroneScope,
-  drawGunScope,
   drawLauncherScope,
   drawJammerGauge,
   drawListeningScope,
@@ -123,7 +122,9 @@ export class Hud {
   private readonly bearingList = byId('bearings');
   private readonly listeningScope = byId<HTMLCanvasElement>('listening-scope');
   private readonly listeningCtx = this.listeningScope.getContext('2d')!;
-  private readonly radioLamp = byId('radio-lamp');
+  private readonly radioOpen = byId('radio-open');
+  private readonly radioFrequency = byId('radio-frequency');
+  private readonly radioBars = [...byId('radio-bars').children];
   private readonly radioStatus = byId('radio-status');
   private readonly radioDial = byId<HTMLCanvasElement>('radio-dial');
   private readonly radioCtx = this.radioDial.getContext('2d')!;
@@ -133,17 +134,14 @@ export class Hud {
   private readonly infraredScope = byId<HTMLCanvasElement>('infrared-scope');
   private readonly infraredCtx = this.infraredScope.getContext('2d')!;
   private readonly heatList = byId('heat');
-  private readonly missilesLamp = byId('missiles-lamp');
+  private readonly weaponsLamp = byId('weapons-lamp');
   private readonly launcherStatus = byId('launcher-status');
   private readonly launcherAim = byId('launcher-aim');
   private readonly launcherScope = byId<HTMLCanvasElement>('launcher-scope');
   private readonly launcherCtx = this.launcherScope.getContext('2d')!;
   private readonly launchButton = byId<HTMLButtonElement>('launch');
   private readonly gunStatus = byId('gun-status');
-  private readonly gunAim = byId('gun-aim');
   private readonly gunTarget = byId('gun-target');
-  private readonly gunScope = byId<HTMLCanvasElement>('gun-scope');
-  private readonly gunCtx = this.gunScope.getContext('2d')!;
   private readonly fireButtons = [
     ...document.querySelectorAll<HTMLButtonElement>('[data-fire]'),
   ];
@@ -178,6 +176,7 @@ export class Hud {
 
   constructor(actions: HudActions) {
     this.tabs = new Tabs(byId('tabs'), actions.onTab);
+    this.radioOpen.addEventListener('click', () => this.tabs.toggle('panel-radio'));
     attachDial(
       this.radioDial,
       (angle) => actions.onTune(angleToFrequency(angle)),
@@ -275,7 +274,6 @@ export class Hud {
     this.updateRadio(world);
     this.updateInfrared(world);
     this.updateLauncher(world);
-    this.updateGuns(world);
     this.updateDrones(world);
     this.updateDefence(world);
     this.updateJammer(world);
@@ -332,9 +330,12 @@ export class Hud {
 
   private updateRadio(world: World): void {
     const strength = radioStrength(world);
-    this.radioLamp.hidden = strength < 1;
-    if (this.radioDial.clientWidth === 0) return;
     const { frequency } = world.radio;
+    const bars = Math.round(strength * this.radioBars.length);
+    this.radioFrequency.textContent = formatFrequency(frequency);
+    this.radioBars.forEach((bar, i) => bar.classList.toggle('lit', i < bars));
+    press(this.radioOpen, this.openPanel === 'panel-radio');
+    if (this.radioDial.clientWidth === 0) return;
     this.radioDial.setAttribute('aria-valuenow', String(frequency / 1000));
     this.radioDial.setAttribute('aria-valuetext', `${formatFrequency(frequency)} MHz`);
     if (strength === 1) this.radioStatus.textContent = 'Klart signal. Vent på meldingen.';
@@ -386,31 +387,26 @@ export class Hud {
   private updateLauncher(world: World): void {
     const { stock, course, seekFrom } = world.launcher;
     const flying = world.missiles.length;
-    this.missilesLamp.hidden = flying === 0;
+    this.weaponsLamp.hidden = flying === 0;
     if (this.launcherScope.clientWidth === 0) return;
     this.launcherScope.setAttribute('aria-valuenow', String(course));
     this.launcherScope.setAttribute('aria-valuetext', formatCourse(course));
     this.launcherStatus.textContent =
-      `${stock} ${stock === 1 ? 'missil' : 'missiler'} igjen` + (flying > 0 ? `, ${flying} i luften` : '');
+      `${stock} ${stock === 1 ? 'missil' : 'missiler'}` + (flying > 0 ? `, ${flying} i luften` : '');
     this.launcherAim.textContent = `Retning ${formatCourse(course)}\nSøker fra ${seekFrom} nm`;
     this.seekSlider.update(seekFrom);
     this.launchButton.disabled = !canLaunch(world);
+    this.updateGuns(world);
     fitCanvas(this.launcherScope, this.launcherCtx);
     drawLauncherScope(this.launcherCtx, this.launcherScope.clientWidth, world);
   }
 
+  /** Kanonene deler fane med missilene. */
   private updateGuns(world: World): void {
-    if (this.gunScope.clientWidth === 0) return;
     const { stock, freeFire, readyAt } = world.guns;
     this.gunStatus.textContent =
-      `${stock} ${stock === 1 ? 'salve' : 'salver'} igjen` +
+      `${stock} ${stock === 1 ? 'salve' : 'salver'}` +
       (stock > 0 && world.time < readyAt ? '. Lader.' : '');
-    this.gunAim.textContent =
-      stock === 0
-        ? 'Et depot gir flere.'
-        : freeFire
-          ? `Skyter selv på skip innen ${CONFIG.guns.range} nm.`
-          : 'Skyter ikke.';
     this.gunTarget.replaceChildren(
       ...sights(world)
         .filter((s) => s.kind === 'vessel')
@@ -419,8 +415,6 @@ export class Hud {
     for (const button of this.fireButtons) {
       press(button, (button.dataset.fire === 'free') === freeFire);
     }
-    fitCanvas(this.gunScope, this.gunCtx);
-    drawGunScope(this.gunCtx, this.gunScope.clientWidth, world);
   }
 
   private updateDrones(world: World): void {

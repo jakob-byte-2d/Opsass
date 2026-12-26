@@ -60,12 +60,19 @@ button:focus-visible,
   background: var(--deep);
 }
 
+header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: calc(8px + env(safe-area-inset-top)) 14px 8px;
+}
+
 .status {
   display: grid;
+  flex: 1;
   grid-template-columns: 1fr 1.2fr 1fr auto;
   gap: 8px;
   margin: 0;
-  padding: calc(8px + env(safe-area-inset-top)) 14px 8px;
 }
 
 .status dt {
@@ -79,6 +86,133 @@ button:focus-visible,
   font-variant-numeric: tabular-nums;
   font-size: 20px;
   white-space: nowrap;
+}
+
+.menu-open {
+  width: 44px;
+  padding: 0;
+}
+
+.menu-open svg {
+  display: block;
+  width: 20px;
+  margin: 0 auto;
+  fill: currentColor;
+}
+
+/* Radioen er alltid synlig, uansett fane. */
+.radio-open {
+  position: absolute;
+  top: 26px;
+  right: 10px;
+  display: grid;
+  grid-template-columns: auto auto;
+  align-items: end;
+  gap: 1px 8px;
+  width: 92px;
+  padding: 5px 9px;
+  background: var(--deep);
+  text-align: left;
+}
+
+.radio-open small {
+  grid-column: 1 / -1;
+  font-size: 12px;
+  opacity: 0.8;
+}
+
+.radio-open span {
+  font-variant-numeric: tabular-nums;
+  font-size: 17px;
+  line-height: 1;
+}
+
+.bars {
+  display: flex;
+  align-items: end;
+  gap: 2px;
+}
+
+.bars i {
+  width: 4px;
+  background: currentColor;
+  opacity: 0.25;
+}
+
+.bars i:nth-child(1) {
+  height: 4px;
+}
+
+.bars i:nth-child(2) {
+  height: 7px;
+}
+
+.bars i:nth-child(3) {
+  height: 10px;
+}
+
+.bars i:nth-child(4) {
+  height: 13px;
+}
+
+.bars i:nth-child(5) {
+  height: 16px;
+}
+
+.bars i.lit {
+  opacity: 1;
+}
+
+.menu {
+  width: min(420px, calc(100vw - 28px));
+  max-height: calc(100dvh - 28px);
+  padding: 16px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 0;
+  border-radius: 10px;
+  background: var(--deep);
+  color: var(--text);
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+.menu::backdrop {
+  background: rgba(6, 42, 50, 0.75);
+}
+
+.menu h1 {
+  margin: 0 0 12px;
+  font-size: 20px;
+}
+
+.menu h2 {
+  margin: 18px 0 4px;
+  font-size: 15px;
+}
+
+.menu p,
+.menu dl,
+.menu dd {
+  margin: 0;
+  color: var(--muted);
+}
+
+.menu dt {
+  margin-top: 8px;
+  font-weight: 700;
+}
+
+.menu .choices {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.menu .primary {
+  background: var(--accent);
+  color: var(--deeper);
+  font-weight: 700;
 }
 
 .map {
@@ -98,10 +232,11 @@ button:focus-visible,
   position: absolute;
   /* Under kolonnenavnene langs kanten av kartet. */
   top: 26px;
-  left: 14px;
-  right: 14px;
+  left: 24px;
+  /* Radioen står til høyre. */
+  right: 110px;
   width: fit-content;
-  margin: 0 auto;
+  margin: 0;
   padding: 8px 14px;
   border-radius: 6px;
   background: var(--deep);
@@ -204,11 +339,6 @@ dd.warning {
   font-size: 12px;
 }
 
-.tabs abbr {
-  display: none;
-  text-decoration: none;
-}
-
 .tabs button[aria-selected='true'] {
   background: var(--deep);
   box-shadow: inset 0 3px var(--accent);
@@ -306,8 +436,8 @@ button:disabled {
   opacity: 0.45;
 }
 
-.launch {
-  min-width: 128px;
+.nudge .launch {
+  min-width: 64px;
   background: #b3261a;
   color: #fff;
   font-weight: 700;
@@ -506,19 +636,26 @@ button:disabled {
   fill: currentColor;
 }
 
-/* Åtte faner får bare plass med mindre skrift på de smaleste telefonene. */
+/* Fanene får bare plass med mindre skrift på de smaleste telefonene. */
 @media (max-width: 379px) {
   .tabs button {
-    min-width: 28px;
     font-size: 11px;
   }
 
-  .tabs .long {
+  .status {
+    gap: 6px;
+  }
+
+  .status dd {
+    font-size: 17px;
+  }
+
+  .nudge .long {
     display: none;
   }
 
-  .tabs abbr {
-    display: inline;
+  .nudge .launch {
+    min-width: 48px;
   }
 
   .nudge .wide {

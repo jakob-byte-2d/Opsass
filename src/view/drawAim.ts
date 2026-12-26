@@ -14,8 +14,7 @@ export type Aim =
   | 'listening'
   | 'radio'
   | 'infrared'
-  | 'missile'
-  | 'guns'
+  | 'weapons'
   | 'drone'
   | 'jammer';
 
@@ -25,8 +24,7 @@ const PANELS: Record<string, Aim | undefined> = {
   'panel-listening': 'listening',
   'panel-radio': 'radio',
   'panel-infrared': 'infrared',
-  'panel-missiles': 'missile',
-  'panel-guns': 'guns',
+  'panel-weapons': 'weapons',
   'panel-drones': 'drone',
   'panel-jammer': 'jammer',
 };
@@ -43,8 +41,7 @@ const COLORS: Record<Aim, string> = {
   listening: PALETTE.bearing,
   radio: PALETTE.radio,
   infrared: PALETTE.heat,
-  missile: PALETTE.danger,
-  guns: PALETTE.ink,
+  weapons: PALETTE.danger,
   drone: PALETTE.drone,
   jammer: PALETTE.jammer,
 };
@@ -52,13 +49,12 @@ const COLORS: Record<Aim, string> = {
 /** Så langt fra skipet når siktet, i nautiske mil. Null når det ikke har noen fast avstand. */
 export function aimReach(aim: Aim, world: World): number | null {
   const { radar, launcher, hangar } = world;
-  const { infrared, missiles, guns, drones, jammer } = CONFIG;
+  const { infrared, missiles, drones, jammer } = CONFIG;
   if (aim === 'listening') return null;
   if (aim === 'radio') return clueReach(world);
   if (aim === 'radar') return radar.reach;
   if (aim === 'infrared') return infrared.vesselRange;
-  if (aim === 'missile') return launcher.seekFrom + missiles.seekLength + missiles.seekerRange;
-  if (aim === 'guns') return guns.range;
+  if (aim === 'weapons') return launcher.seekFrom + missiles.seekLength + missiles.seekerRange;
   if (aim === 'jammer') return jammer.range;
   return hangar.distance + drones.sightRange;
 }
@@ -118,12 +114,13 @@ export function drawAim({ ctx, camera, isAiming }: MapView, world: World, aim: A
     shade(ctx, strength);
     wedge(ctx, here, depotRange * scale, course, fieldOfView);
     ctx.stroke();
-  } else if (aim === 'missile') {
+  } else if (aim === 'weapons') {
     const { course, seekFrom } = world.launcher;
     ray(ctx, course, 0, seekFrom * scale, here);
     traceSeekField(ctx, here, course, seekFrom, scale);
     shade(ctx, strength);
-  } else if (aim === 'guns') {
+    // Kanonene dekker en ring rundt skipet.
+    ctx.strokeStyle = ctx.fillStyle = PALETTE.ink;
     circle(ctx, CONFIG.guns.range * scale, here);
     shade(ctx, strength);
   } else {

@@ -11,6 +11,9 @@ Et mobilspill om å navigere og kjempe med luftskip, og senere kanskje en flåte
 - Spillet foregår i luften.
 - Spillet skal ha kamp. Dette erstatter det første valget om et spill uten kampdel.
 - Systemene ligger i faner mellom kartet og panelet under, og får samme funksjoner som i HighFleet. Infrarødt brukes, ikke sonar.
+- Missiler og kanoner deler én fane.
+- Radioen er ikke en fane. Den er alltid synlig i et øvre hjørne av kartet.
+- Spillet har en menyknapp. Innholdet i menyen er forslag.
 - Spilleren velger kurs slik man gjør på et skip. Et trykk på kartet setter alltid kursen til skipet, uansett fane.
 - Missiler, droner og de andre systemene styres bare fra fanen sin.
 - Avstanden for missiler og droner settes med en skyver.
@@ -35,21 +38,20 @@ Et mobilspill om å navigere og kjempe med luftskip, og senere kanskje en flåte
 
 ## Fanene
 
-Kartet, tiden og statusen øverst er alltid synlige. Fanen bytter bare ut panelet under kartet. Alle ni er bygget.
+Kartet, tiden og statusen øverst er alltid synlige. Fanen bytter bare ut panelet under kartet. Alle er bygget. Radioen ligger som et felt øverst til høyre på kartet, med frekvens og signalstyrke. Et trykk åpner innstillingene i panelet, og et trykk til går tilbake til fanen som var åpen.
 
-| Fane | Hva den gjør | Status |
+| Fane eller felt | Hva det gjør | Status |
 | --- | --- | --- |
 | Styring | Kurs og fart | Bygget |
 | Radar | Ser langt, men avslører hvor skipet er mens den er på | Bygget |
 | Lytting | Fanger opp andres radar og gir retning, ikke avstand | Bygget |
 | Radio | Søk på frekvenser etter spor til depoter og kodede meldinger fra det fremmede skipet | Bygget |
 | Infrarødt | Passivt søk på kort hold, som ikke avslører skipet | Bygget |
-| Missiler | Kamp på avstand | Bygget |
-| Kanon | Skyter selv på skip på kort hold, når de har fri ild | Bygget |
+| Våpen | Missiler på avstand, og kanoner som skyter selv på kort hold | Bygget |
 | Droner | Speiding foran skipet, uten å sende signaler | Bygget som forslag |
 | Jammer | Forstyrrer radar og missiler, men høres langt unna | Bygget |
 
-## Nå: ni faner og et fremmed skip
+## Nå: sju faner, radio og et fremmed skip
 
 Ett luftskip på et åpent, tomt kart med tre skjulte depoter og ett fremmed skip. Spilleren kan finne depotene stille, med radio og så infrarødt, eller raskt med radar, som kan høres. Kartet er vunnet når alle tre depotene er funnet, og tapt hvis det fremmede skipet tar igjen spilleren eller skyter ned skipet.
 
@@ -67,10 +69,15 @@ Ett luftskip på et åpent, tomt kart med tre skjulte depoter og ett fremmed ski
 - Egne droner, missiler og narremål vises også. Et missil mot spilleren vises når det er nær nok til å se.
 - Landskapet lages av frøet til kartet og er bare til å se på. Det gjør at spilleren ser at skipet flytter seg.
 - Kolonne A til X og rad 1 til 24 vises med tynne linjer, og navnene følger kanten av skjermen. Det er de samme rutene som radioen bruker.
-- Hver fane viser sitt eget svakt på kartet så lenge den er åpen. Radar, infrarødt, missiler og droner viser siktet, og Kanon og Jammer viser hvor langt de rekker. Lytting viser den nyeste peilingen, og Radio viser rutene depotene kan ligge i. Styring har kursstripa.
+- Hver fane viser sitt eget svakt på kartet så lenge den er åpen. Radar, infrarødt, våpen og droner viser siktet, og Jammer viser hvor langt den virker. Våpen viser også rekkevidden til kanonene som en ring. Lytting viser den nyeste peilingen, og Radio viser rutene depotene kan ligge i. Styring har kursstripa.
 - Mens spilleren stiller inn noe, og i fire sekunder etterpå, er siktet tydelig.
 - Når siktet lenger enn kartet viser, zoomer det ut til fanen byttes. Flytter eller zoomer spilleren kartet selv, blir det som det er.
 - Ellers er det ingen ringer eller linjer fra instrumentene på kartet. Meldinger kommer kort øverst.
+
+### Menyen
+
+- Menyknappen ligger øverst til høyre. Spillet står stille mens menyen er åpen, og fortsetter i samme fart etterpå.
+- Menyen har «Fortsett», «Nytt kart» og en kort hjelp til kartet, fanene og radioen. «Nytt kart» krever to trykk, siden det ikke kan angres.
 
 ### Markeringer
 
@@ -199,7 +206,7 @@ Dette er valgt av Claude for å få steget spillbart. Alt kan endres.
 | Å bli tatt igjen avslutter kartet | En enkel følge til kampen er på plass |
 | Rutene er 5 nm store, med kolonne A til X og rad 1 til 24 | Radioen trenger noe å vise til, og ruta er liten nok til å søke gjennom |
 | Et funnet depot slutter å sende og vises ikke i infrarødt | Bare det som er uløst, tar plass |
-| Feltet missilet søker i, vises i skiva i Missiler | Spilleren kan sammenligne med det radaren viste |
+| Feltet missilet søker i, vises i skiva i Våpen | Spilleren kan sammenligne med det radaren viste |
 | Et depot dronen har sett, er tomt i midten til skipet har vært der | Det skiller det som er sett, fra det som er funnet |
 | Tiden stopper når et missil oppdages | Et missil er framme på få sekunder, også ved 1× |
 | Et skadet skip er litt raskere enn det fremmede skipet under jakt | En skade skal være farlig, men ikke avgjøre kartet alene |

@@ -20,6 +20,7 @@ import { aimOf, aimReach } from './view/drawAim';
 import { drawMap } from './view/drawMap';
 import { Hud } from './view/hud';
 import { attachMapInput } from './view/input';
+import { attachMenu } from './view/menu';
 
 /** Sekunder i spillet per sekund på klokka ved 1×. */
 const TIME_FACTOR = 30;
@@ -42,6 +43,8 @@ const camera = new Camera();
 
 let world = createWorld(seedFromUrl() ?? randomSeed());
 let timeScale = 1;
+/** Farten tiden hadde da menyen ble åpnet. */
+let resumeScale = 1;
 let showOldBearings = true;
 let selectedMark: number | null = null;
 let isAiming = false;
@@ -65,7 +68,7 @@ function restart(): void {
   world = createWorld(randomSeed());
   selectedMark = null;
   pending = 0;
-  timeScale = 1;
+  timeScale = resumeScale = 1;
   camera.endPeek();
   camera.following = true;
   openTab();
@@ -251,6 +254,14 @@ function frame(now: number): void {
 }
 
 attachMapInput(canvas, camera, () => (dirty = true), redraws(steerTo), redraws(holdMap));
+attachMenu({
+  onOpen: redraws(() => {
+    resumeScale = timeScale;
+    timeScale = 0;
+  }),
+  onClose: redraws(() => (timeScale = resumeScale)),
+  onRestart: redraws(restart),
+});
 document.addEventListener('pointerdown', () => (holding = true));
 for (const end of ['pointerup', 'pointercancel']) {
   document.addEventListener(end, () => (holding = false));

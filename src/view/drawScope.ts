@@ -196,7 +196,7 @@ export function drawInfraredScope(ctx: CanvasRenderingContext2D, size: number, w
   ctx.restore();
 }
 
-/** Siktet for missiler: retning, der søket begynner, og feltet det dekker. */
+/** Siktet for våpnene. For missiler: retning, der søket begynner, og feltet det dekker. */
 export function drawLauncherScope(ctx: CanvasRenderingContext2D, size: number, world: World): void {
   const { maxSeekFrom, seekLength, seekerRange } = CONFIG.missiles;
   const { course, seekFrom } = world.launcher;
@@ -214,29 +214,14 @@ export function drawLauncherScope(ctx: CanvasRenderingContext2D, size: number, w
   shade(ctx);
 
   for (const missile of world.missiles) drawPlaced(ctx, missile.position, world, scale, radius);
-  drawHandle(ctx, radius, course);
-  ctx.restore();
-}
-
-/** Rekkevidden til kanonene, og skipet når det er på synsavstand. Gult betyr fri ild. */
-export function drawGunScope(ctx: CanvasRenderingContext2D, size: number, world: World): void {
-  const { range } = CONFIG.guns;
-  const radius = beginScope(ctx, size);
-  const scale = radius / range;
-  drawRings(ctx, radius, range, 1);
-  drawTicks(ctx, radius);
-  drawHeading(ctx, radius, world.vessel.heading);
-  if (world.guns.freeFire) {
-    ctx.strokeStyle = ctx.fillStyle = PALETTE.beam;
-    ctx.lineWidth = 2;
-    circle(ctx, radius - 1);
-    shade(ctx, 0.5);
-    ctx.globalAlpha = 1;
-  }
-  ctx.fillStyle = PALETTE.dangerOnDark;
   for (const { kind, position } of sights(world)) {
     if (kind === 'vessel') drawPlaced(ctx, position, world, scale, radius);
   }
+  // Ringen er rekkevidden til kanonene, og er gul når de har fri ild.
+  ctx.strokeStyle = world.guns.freeFire ? PALETTE.beam : PALETTE.scopeText;
+  circle(ctx, CONFIG.guns.range * scale);
+  ctx.stroke();
+  drawHandle(ctx, radius, course);
   ctx.restore();
 }
 
