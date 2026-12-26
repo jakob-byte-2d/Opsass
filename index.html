@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="nb">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#0b3a44" />
+    <meta name="description" content="Styr et luftskip, finn skjulte depoter og kjemp mot et fremmed skip." />
+    <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="./icon-192.png" />
+    <title>Opsass</title>
+  </head>
+  <body>
+    <main id="app">
+      <header>
+        <dl class="status">
+          <div><dt>Kurs nå</dt><dd id="heading"></dd></div>
+          <div><dt>Fart nå</dt><dd id="speed"></dd></div>
+          <div><dt>Skrog</dt><dd id="hull"></dd></div>
+          <div><dt>Tid</dt><dd id="clock"></dd></div>
+        </dl>
+        <button id="menu-open" class="menu-open" aria-label="Meny" aria-haspopup="dialog">
+          <svg viewBox="0 0 20 16" aria-hidden="true"><path d="M0 0h20v3H0zM0 6.5h20v3H0zM0 13h20v3H0z" /></svg>
+        </button>
+      </header>
+
+      <section class="map" aria-label="Kart">
+        <canvas id="map"></canvas>
+        <p id="hint" class="hint">Trykk på kartet eller dra i kompasset for å velge kurs. Velg så en fart.</p>
+        <p id="notice" class="hint" role="status" hidden></p>
+        <section id="radio" class="radio" aria-label="Radio">
+          <div class="tuning">
+            <b class="frequency"></b>
+            <span class="bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+          </div>
+          <input type="range" aria-label="Frekvens" />
+          <p class="operation"><span>Operasjon</span> <span></span></p>
+          <p class="enemy"><span>Fiende</span> <span></span></p>
+          <button class="message"><span class="text"></span><span class="open-log">Logg ›</span></button>
+        </section>
+        <div class="bottom">
+          <div class="corner">
+            <p id="tap-mode" class="tap-mode"></p>
+            <button id="restart" class="restart" hidden>Nytt kart</button>
+            <button id="follow" class="follow" hidden>Følg skipet</button>
+          </div>
+          <div id="mark-menu" class="mark-menu" role="group" aria-label="Markering" hidden>
+            <button data-mark="unknown">Ukjent</button>
+            <button data-mark="depot">Depot</button>
+            <button data-mark="vessel">Skip</button>
+            <button id="mark-remove">Slett</button>
+            <button id="mark-close" aria-label="Ferdig">✓</button>
+          </div>
+          <div class="urgent">
+            <button id="resume" class="resume" hidden><b>Pause</b>Fortsett</button>
+            <button id="decoy" class="decoy" hidden></button>
+          </div>
+        </div>
+      </section>
+
+      <footer class="controls">
+        <div
+          id="tape"
+          class="tape"
+          role="slider"
+          tabindex="0"
+          aria-label="Valgt kurs"
+          aria-orientation="horizontal"
+          aria-valuemin="0"
+          aria-valuemax="359"
+        ></div>
+        <div id="tabs" class="tabs" role="tablist" aria-label="Systemer">
+          <button role="tab" id="tab-helm" aria-controls="panel-helm">Styring</button>
+          <button role="tab" id="tab-radar" aria-controls="panel-radar">
+            Radar<i id="radar-lamp" class="lamp" hidden></i>
+          </button>
+          <button role="tab" id="tab-listening" aria-controls="panel-listening">
+            Lytting<i id="listening-lamp" class="lamp" hidden></i>
+          </button>
+          <button role="tab" id="tab-infrared" aria-controls="panel-infrared">
+            Infrarødt<i id="infrared-lamp" class="lamp" hidden></i>
+          </button>
+          <button role="tab" id="tab-weapons" aria-controls="panel-weapons">
+            Våpen<i id="weapons-lamp" class="lamp" hidden></i>
+          </button>
+          <button role="tab" id="tab-drones" aria-controls="panel-drones">
+            Droner<i id="drones-lamp" class="lamp" hidden></i>
+          </button>
+          <button role="tab" id="tab-jammer" aria-controls="panel-jammer">
+            Jammer<i id="jammer-lamp" class="lamp" hidden></i>
+          </button>
+        </div>
+        <div class="deck">
+          <div id="panel-helm" class="panel" role="tabpanel" aria-labelledby="tab-helm">
+            <div
+              id="compass"
+              class="compass dial"
+              role="slider"
+              tabindex="0"
+              aria-label="Valgt kurs"
+              aria-valuemin="0"
+              aria-valuemax="359"
+            ></div>
+            <div
+              id="lever"
+              class="lever dial"
+              role="slider"
+              tabindex="0"
+              aria-label="Valgt fart"
+              aria-orientation="vertical"
+              aria-valuemin="0"
+            ></div>
+            <div class="action nudge" role="group" aria-label="Juster kursen">
+              <button data-nudge="-1" aria-label="1 grad mot babord">−1</button>
+              <output id="ordered"></output>
+              <button data-nudge="1" aria-label="1 grad mot styrbord">+1</button>
+            </div>
+          </div>
+          <div id="panel-radar" class="panel aiming" role="tabpanel" aria-labelledby="tab-radar" hidden>
+            <div
+              id="radar-dial"
+              class="compass dial radar"
+              role="slider"
+              tabindex="0"
+              aria-label="Retning for radarsektor"
+              aria-valuemin="0"
+              aria-valuemax="359"
+            ></div>
+            <div class="readout">
+              <p id="radar-status"></p>
+              <p id="radar-search"></p>
+              <button id="radar-ahead" class="ahead" hidden>Rett fram</button>
+            </div>
+            <div
+              id="radar-reach"
+              class="lever dial value"
+              role="slider"
+              tabindex="0"
+              aria-label="Rekkevidde for radar"
+              aria-orientation="vertical"
+            ></div>
+            <div class="action nudge">
+              <button id="radar-toggle" class="wide"></button>
+              <button id="sector-toggle" class="wide">Sektor</button>
+            </div>
+          </div>
+          <div id="panel-listening" class="panel plain" role="tabpanel" aria-labelledby="tab-listening" hidden>
+            <div class="readout">
+              <p id="listening-status"></p>
+            </div>
+            <div class="action">
+              <button id="bearings-toggle"></button>
+            </div>
+          </div>
+          <div id="panel-infrared" class="panel" role="tabpanel" aria-labelledby="tab-infrared" hidden>
+            <div
+              id="infrared-dial"
+              class="compass dial infrared"
+              role="slider"
+              tabindex="0"
+              aria-label="Retning for infrarødt"
+              aria-valuemin="0"
+              aria-valuemax="359"
+            ></div>
+            <div class="readout">
+              <p id="infrared-status"></p>
+              <button id="infrared-ahead" class="ahead" hidden>Rett fram</button>
+            </div>
+          </div>
+          <div id="panel-weapons" class="panel aiming" role="tabpanel" aria-labelledby="tab-weapons" hidden>
+            <div
+              id="weapons-dial"
+              class="compass dial weapons"
+              role="slider"
+              tabindex="0"
+              aria-label="Retning for missil"
+              aria-valuemin="0"
+              aria-valuemax="359"
+            ></div>
+            <div class="readout">
+              <p id="launcher-status"></p>
+              <p id="launcher-aim"></p>
+              <p id="gun-status"></p>
+              <button id="weapons-ahead" class="ahead" hidden>Rett fram</button>
+            </div>
+            <div
+              id="seek-distance"
+              class="lever dial value"
+              role="slider"
+              tabindex="0"
+              aria-label="Avstand til søket begynner"
+              aria-orientation="vertical"
+            ></div>
+            <div class="action nudge">
+              <button id="launch" class="launch" aria-label="Skyt missil">Skyt</button>
+              <button data-fire="hold" class="wide" aria-label="Hold ild med kanonene">Hold<span class="long"> ild</span></button>
+              <button data-fire="free" class="wide" aria-label="Fri ild med kanonene">Fri<span class="long"> ild</span></button>
+            </div>
+          </div>
+          <div id="panel-drones" class="panel aiming" role="tabpanel" aria-labelledby="tab-drones" hidden>
+            <div
+              id="drones-dial"
+              class="compass dial drones"
+              role="slider"
+              tabindex="0"
+              aria-label="Retning for drone"
+              aria-valuemin="0"
+              aria-valuemax="359"
+            ></div>
+            <div class="readout">
+              <p id="drone-status"></p>
+              <p id="drone-aim"></p>
+              <button id="mark-scouted" hidden>Merk</button>
+              <button id="drones-ahead" class="ahead" hidden>Rett fram</button>
+            </div>
+            <div
+              id="drone-distance"
+              class="lever dial value"
+              role="slider"
+              tabindex="0"
+              aria-label="Avstand dronen flyr"
+              aria-orientation="vertical"
+            ></div>
+            <div class="action nudge">
+              <button id="send-drone" class="wide">Send ut</button>
+              <button id="recall-drones" class="wide">Kall hjem</button>
+            </div>
+          </div>
+          <div id="panel-jammer" class="panel plain" role="tabpanel" aria-labelledby="tab-jammer" hidden>
+            <div class="readout">
+              <p id="jammer-status"></p>
+              <meter id="jammer-charge" min="0" max="1" aria-label="Lading i jammeren"></meter>
+              <p id="jammer-effect"></p>
+            </div>
+            <div class="action">
+              <button id="jammer-toggle"></button>
+            </div>
+          </div>
+          <div class="time" role="group" aria-label="Tidshastighet">
+            <button data-time="0" aria-label="Pause">
+              <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2h4v12H3zM9 2h4v12H9z" /></svg>
+            </button>
+            <button data-time="1">1×</button>
+            <button data-time="4">4×</button>
+          </div>
+        </div>
+      </footer>
+      <dialog id="menu" class="menu" aria-labelledby="menu-title">
+        <h1 id="menu-title">Pause</h1>
+        <div class="choices">
+          <button id="menu-close" class="primary">Fortsett</button>
+          <button id="menu-restart"></button>
+        </div>
+        <h2>Mål</h2>
+        <p>Finn de tre depotene før det fremmede skipet tar deg igjen eller skyter deg ned. Et nytt depot reparerer skipet og gir våpen.</p>
+        <h2>Kartet</h2>
+        <p>I Våpen, Droner og Infrarødt retter et trykk siktet. I de andre fanene setter det kursen. Nederst på kartet står det hva et trykk gjør nå. Hold inne for å lage en markering. Dra for å flytte kartet, og zoom med to fingre.</p>
+        <h2>Fanene</h2>
+        <p>Det et instrument ser, vises på kartet mens fanen er åpen. Alt du retter, følger skipet når det svinger.</p>
+        <dl>
+          <dt>Styring</dt><dd>Velg kurs i kompasset og fart med spaken. Den lange gradeskiva over fanene setter også kursen, uansett hvilken fane som er åpen. Rull den sidelengs.</dd>
+          <dt>Radar</dt><dd>Viser ekko av alt i nærheten, men kan høres. Lengre rekkevidde høres lenger unna. Hold inne på et ekko for å merke det.</dd>
+          <dt>Lytting</dt><dd>Viser retningen til en fremmed radar som en linje på kartet. Avstanden er ukjent.</dd>
+          <dt>Infrarødt</dt><dd>Ser varme på kort hold uten å røpe deg. Kartet viser retningen, ikke avstanden.</dd>
+          <dt>Våpen</dt><dd>Velg retning og avstand for missiler. Kanonene skyter selv på kort hold når de har fri ild.</dd>
+          <dt>Droner</dt><dd>Speider der du sender dem, og kommer hjem igjen.</dd>
+          <dt>Jammer</dt><dd>Blinder radar og missiler i nærheten, men høres langt unna.</dd>
+          <dt>Radio</dt><dd>Ligger øverst til høyre på kartet. Operasjonen melder om depoter og fienden. To meldinger gir ruta et depot ligger i, og den merkes på kartet. Trykk på meldingen for å se loggen. Fienden sender kryptert, og depotene gir deg nøkkelen.</dd>
+        </dl>
+      </dialog>
+      <dialog id="log" class="menu" aria-labelledby="log-title">
+        <h1 id="log-title">Logg</h1>
+        <p>Trykk på en melding for å se stedet på kartet.</p>
+        <ul class="log"></ul>
+        <button id="log-close" class="primary">Fortsett</button>
+      </dialog>
+      <dialog id="ending" class="menu ending" aria-labelledby="ending-title">
+        <h1 id="ending-title"></h1>
+        <p></p>
+        <dl></dl>
+        <div class="choices">
+          <button id="ending-restart" class="primary">Nytt kart</button>
+          <button id="ending-close">Se på kartet</button>
+        </div>
+      </dialog>
+    </main>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

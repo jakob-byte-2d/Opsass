@@ -1,0 +1,942 @@
+:root {
+  --deep: #0b3a44;
+  --deeper: #062a32;
+  --raised: #17535f;
+  --text: #f1f7f4;
+  --muted: #a9c8c9;
+  --accent: #ffd23e;
+  --course: #ff7ab8;
+  color-scheme: dark;
+  font-family: 'B612', system-ui, sans-serif;
+  -webkit-text-size-adjust: 100%;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  overscroll-behavior: none;
+  background: var(--deeper);
+  color: var(--text);
+}
+
+button {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--raised);
+  color: var(--text);
+  font: inherit;
+  font-size: 15px;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button[aria-pressed='true'] {
+  background: var(--accent);
+  color: var(--deeper);
+  font-weight: 700;
+}
+
+button:focus-visible,
+.dial:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+#app {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  height: 100dvh;
+  max-width: 640px;
+  margin: 0 auto;
+  background: var(--deep);
+}
+
+header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: calc(8px + env(safe-area-inset-top)) 14px 8px;
+}
+
+.status {
+  display: grid;
+  flex: 1;
+  grid-template-columns: 1fr 1.2fr 1fr auto;
+  gap: 8px;
+  margin: 0;
+}
+
+.status dt {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.status dd {
+  min-width: 4ch;
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  font-size: 20px;
+  white-space: nowrap;
+}
+
+.menu-open {
+  width: 44px;
+  padding: 0;
+}
+
+.menu-open svg {
+  display: block;
+  width: 20px;
+  margin: 0 auto;
+  fill: currentColor;
+}
+
+/* Radioen er alltid synlig, uansett fane. */
+.radio {
+  position: absolute;
+  top: 26px;
+  right: 8px;
+  width: 156px;
+  padding: 8px;
+  border-radius: 6px;
+  background: var(--deep);
+  font-size: 13px;
+  line-height: 1.3;
+}
+
+.radio .tuning,
+.radio p {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  margin: 0;
+}
+
+.radio .frequency {
+  font-size: 17px;
+  line-height: 1;
+}
+
+.radio p {
+  padding: 1px 0;
+  color: var(--muted);
+}
+
+.radio .tuned {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+/* Hele høyden kan dras i. Strekene på sporet er de to oppgitte frekvensene. */
+.radio input {
+  --thumb: 16px;
+  display: block;
+  width: 100%;
+  height: 44px;
+  margin: 0;
+  appearance: none;
+  background: none;
+  touch-action: none;
+}
+
+.radio input::-webkit-slider-runnable-track {
+  height: 26px;
+  border-radius: 4px;
+  background:
+    var(--tick) calc(var(--thumb) / 2 - 1px + var(--operation) * (100% - var(--thumb) + 2px)) 0 / 2px 100% no-repeat,
+    var(--tick) calc(var(--thumb) / 2 - 1px + var(--enemy) * (100% - var(--thumb) + 2px)) 0 / 2px 100% no-repeat,
+    var(--deeper);
+}
+
+.radio {
+  --tick: linear-gradient(var(--muted), var(--muted));
+}
+
+.radio input::-webkit-slider-thumb {
+  width: var(--thumb);
+  height: 26px;
+  border-radius: 4px;
+  appearance: none;
+  background: var(--accent);
+}
+
+.radio .message {
+  width: 100%;
+  margin-top: 4px;
+  padding: 4px 8px;
+  font-size: 13px;
+  line-height: 1.25;
+  text-align: left;
+}
+
+.radio .open-log {
+  float: right;
+  color: var(--accent);
+}
+
+.radio .message:disabled .open-log {
+  display: none;
+}
+
+.radio .message.new .open-log {
+  color: inherit;
+}
+
+.radio .message:disabled {
+  background: var(--deeper);
+  opacity: 1;
+}
+
+.radio .message.new {
+  background: var(--accent);
+  color: var(--deeper);
+}
+
+.bars {
+  display: flex;
+  align-items: end;
+  gap: 2px;
+}
+
+.bars i {
+  width: 4px;
+  background: currentColor;
+  opacity: 0.25;
+}
+
+.bars i:nth-child(1) {
+  height: 4px;
+}
+
+.bars i:nth-child(2) {
+  height: 7px;
+}
+
+.bars i:nth-child(3) {
+  height: 10px;
+}
+
+.bars i:nth-child(4) {
+  height: 13px;
+}
+
+.bars i:nth-child(5) {
+  height: 16px;
+}
+
+.bars i.lit {
+  opacity: 1;
+}
+
+.menu {
+  width: min(420px, calc(100vw - 28px));
+  max-height: calc(100dvh - 28px);
+  padding: 16px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 0;
+  border-radius: 10px;
+  background: var(--deep);
+  color: var(--text);
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+.menu::backdrop {
+  background: rgba(6, 42, 50, 0.75);
+}
+
+.menu h1 {
+  margin: 0 0 12px;
+  font-size: 20px;
+}
+
+.menu h2 {
+  margin: 18px 0 4px;
+  font-size: 15px;
+}
+
+.menu p,
+.menu dl,
+.menu dd {
+  margin: 0;
+  color: var(--muted);
+}
+
+.menu dt {
+  margin-top: 8px;
+  font-weight: 700;
+}
+
+.menu .choices {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.menu .primary {
+  background: var(--accent);
+  color: var(--deeper);
+  font-weight: 700;
+}
+
+.log {
+  margin: 10px 0;
+  padding: 0;
+  list-style: none;
+}
+
+.log button {
+  display: block;
+  width: 100%;
+  margin-bottom: 6px;
+  padding: 8px 12px;
+  text-align: left;
+}
+
+.log button:disabled {
+  background: var(--deeper);
+  opacity: 1;
+}
+
+.log b,
+.log span {
+  display: block;
+}
+
+.log span {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+#log-close {
+  width: 100%;
+}
+
+.ending {
+  border-top: 8px solid #b3261a;
+}
+
+.ending.won {
+  border-top-color: var(--accent);
+}
+
+.ending h1 {
+  font-size: 26px;
+}
+
+.ending dl {
+  margin: 14px 0;
+}
+
+.ending dl div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.ending dd {
+  color: var(--text);
+}
+
+.map {
+  position: relative;
+  min-height: 0;
+}
+
+.map canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+
+.hint {
+  position: absolute;
+  /* Under kolonnenavnene langs kanten av kartet. */
+  top: 26px;
+  left: 24px;
+  /* Radioen står til høyre. */
+  right: 174px;
+  width: fit-content;
+  margin: 0;
+  padding: 8px 14px;
+  border-radius: 6px;
+  background: var(--deep);
+  font-size: 14px;
+  pointer-events: none;
+}
+
+/* Alt nederst på kartet stables, så knappene aldri dekker hverandre. */
+.bottom {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  left: 8px;
+  display: grid;
+  gap: 8px;
+  justify-items: center;
+  pointer-events: none;
+}
+
+.bottom button {
+  pointer-events: auto;
+}
+
+.corner {
+  display: flex;
+  align-items: end;
+  width: 100%;
+}
+
+.follow {
+  margin-left: auto;
+  background: var(--deep);
+}
+
+/* Til høyre for radnavnene langs kanten. */
+.tap-mode {
+  margin: 0 0 0 20px;
+  padding: 4px 8px;
+  border-radius: 4px;
+  background: var(--deep);
+  font-size: 13px;
+}
+
+.tap-mode::before {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: var(--course);
+  content: '';
+}
+
+.tap-mode.aims::before {
+  background: var(--accent);
+}
+
+.restart {
+  margin-left: 20px;
+  background: var(--accent);
+  color: var(--deeper);
+  font-weight: 700;
+}
+
+.urgent {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+}
+
+.resume {
+  min-height: 52px;
+  background: var(--accent);
+  color: var(--deeper);
+  font-size: 13px;
+  line-height: 1.2;
+}
+
+.resume b {
+  display: block;
+  font-size: 16px;
+}
+
+/* Rammen gjør det tydelig at tiden står stille. */
+.map.paused::after {
+  position: absolute;
+  inset: 0;
+  border: 4px solid var(--accent);
+  content: '';
+  pointer-events: none;
+}
+
+.mark-menu {
+  display: flex;
+  gap: 2px;
+  padding: 4px;
+  border-radius: 8px;
+  background: var(--deep);
+}
+
+.mark-menu button {
+  min-width: 44px;
+  padding: 0 9px;
+  font-size: 14px;
+}
+
+.decoy {
+  min-height: 52px;
+  background: #b3261a;
+  color: #fff;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+dd.warning {
+  color: #ff9c84;
+}
+
+.nudge .wide {
+  padding: 0 9px;
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+#radar-toggle {
+  min-width: 68px;
+}
+
+.controls {
+  padding: 0 0 calc(12px + env(safe-area-inset-bottom));
+}
+
+.tape {
+  height: 48px;
+  background: var(--deeper);
+  cursor: grab;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.tape:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: -3px;
+}
+
+.tape canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.tabs {
+  display: flex;
+  border-top: 1px solid var(--raised);
+  background: var(--deeper);
+}
+
+/* Fanene er så brede som navnet krever, så alle får plass på en smal skjerm. */
+.tabs button {
+  position: relative;
+  flex: 1 1 auto;
+  padding: 0 1px;
+  border-radius: 0;
+  background: none;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.tabs button[aria-selected='true'] {
+  background: var(--deep);
+  box-shadow: inset 0 3px var(--accent);
+  color: var(--text);
+  font-weight: 700;
+}
+
+.tabs button:focus-visible {
+  outline-offset: -3px;
+}
+
+/* Lyser når systemet er på, også når en annen fane vises. */
+.lamp {
+  position: absolute;
+  top: 7px;
+  right: 3px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.deck {
+  position: relative;
+  padding: 12px 14px 0;
+}
+
+/* Venstre instrument, høyre liste og en knapperad under. Tiden deler raden med panelet. */
+.panel {
+  display: grid;
+  grid-template-columns: 156px minmax(0, 1fr);
+  grid-template-rows: 156px 44px;
+  gap: 10px 14px;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+.action {
+  grid-column: 1 / -1;
+  justify-self: start;
+}
+
+.time {
+  position: absolute;
+  right: 14px;
+  bottom: 0;
+}
+
+/* Lange lister ruller i stedet for å dekke knappene. */
+.readout {
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.dial {
+  border-radius: 50%;
+  cursor: grab;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.readout p {
+  white-space: pre-line;
+  margin: 0 0 6px;
+  color: var(--muted);
+}
+
+.readout button {
+  padding: 0 8px;
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+/* Paneler uten retning bruker hele bredden på teksten. */
+.panel.plain {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+#jammer-charge {
+  width: 100%;
+  height: 22px;
+  margin-bottom: 8px;
+}
+
+button:disabled {
+  opacity: 0.45;
+}
+
+.nudge .launch {
+  min-width: 64px;
+  background: #b3261a;
+  color: #fff;
+  font-weight: 700;
+}
+
+#jammer-toggle,
+#bearings-toggle {
+  min-width: 128px;
+  padding: 0 10px;
+}
+
+.compass {
+  height: 156px;
+}
+
+.compass {
+  --pointer: var(--course);
+}
+
+.compass.radar {
+  --pointer: var(--accent);
+}
+
+.compass.infrared {
+  --pointer: #ff8a4c;
+}
+
+.compass.weapons {
+  --pointer: #ff7a66;
+}
+
+.compass.drones {
+  --pointer: #5cc8ea;
+}
+
+.compass.unused .pointer,
+.compass.unused .turn {
+  opacity: 0.3;
+}
+
+.compass svg {
+  display: block;
+  width: 100%;
+}
+
+.compass .face {
+  fill: var(--deeper);
+}
+
+.compass .tick {
+  stroke: var(--muted);
+  stroke-width: 1.5;
+}
+
+.compass .major {
+  stroke: var(--text);
+  stroke-width: 2.5;
+}
+
+.compass text {
+  fill: var(--text);
+  font-size: 17px;
+  dominant-baseline: central;
+  text-anchor: middle;
+}
+
+.compass .hull {
+  fill: var(--muted);
+}
+
+.compass .pointer path {
+  stroke: var(--pointer);
+  stroke-width: 5;
+}
+
+.compass .pointer circle {
+  fill: var(--pointer);
+  stroke: var(--deeper);
+  stroke-width: 3;
+}
+
+.compass .turn {
+  fill: none;
+  stroke: var(--pointer);
+  stroke-width: 6;
+  opacity: 0.6;
+}
+
+/* Hele feltet kan dras i. Sporet er kortere, så håndtaket får plass i begge ender. */
+.lever {
+  height: 156px;
+  padding: 22px 0;
+  border-radius: 6px;
+  background: var(--deeper);
+}
+
+.lever .track {
+  position: relative;
+  height: 100%;
+}
+
+.lever .track::before,
+.lever .actual,
+.lever .blocked {
+  position: absolute;
+  left: 14px;
+  width: 12px;
+  border-radius: 3px;
+}
+
+.lever .track::before {
+  inset-block: 0;
+  background: var(--raised);
+  content: '';
+}
+
+.lever .actual {
+  bottom: 0;
+  background: var(--muted);
+}
+
+.lever .blocked {
+  top: 0;
+  background: repeating-linear-gradient(45deg, #ff9c84 0 3px, var(--deeper) 3px 6px);
+}
+
+.lever .mark {
+  position: absolute;
+  right: 12px;
+  left: 36px;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 20px;
+  transform: translateY(50%);
+}
+
+.lever small {
+  font-size: 13px;
+}
+
+.lever .handle {
+  position: absolute;
+  right: 6px;
+  left: 6px;
+  height: 36px;
+  border-radius: 6px;
+  background: var(--accent);
+  color: var(--deeper);
+  line-height: 36px;
+  text-align: right;
+  transform: translateY(50%);
+}
+
+.lever .handle b {
+  padding-right: 6px;
+  font-size: 15px;
+}
+
+/* Navnet på det valgte trinnet ligger oppå håndtaket. */
+.lever .mark.chosen {
+  z-index: 1;
+  color: var(--deeper);
+  font-weight: 700;
+}
+
+.lever .mark.chosen small,
+.lever .mark.covered {
+  visibility: hidden;
+}
+
+/* Smal skyver ytterst til høyre, med teksten mellom den og skiva. */
+.panel.aiming {
+  grid-template-columns: 156px minmax(0, 1fr) 56px;
+}
+
+.lever.value .track::before,
+.lever.value .actual {
+  left: 22px;
+}
+
+.lever.value .handle {
+  right: 4px;
+  left: 4px;
+  font-size: 16px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.nudge,
+.time {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.nudge button,
+.time button {
+  min-width: 44px;
+  padding: 0;
+}
+
+.nudge output {
+  width: 52px;
+  color: var(--course);
+  font-size: 17px;
+  text-align: center;
+}
+
+.time svg {
+  display: block;
+  width: 16px;
+  margin: 0 auto;
+  fill: currentColor;
+}
+
+/* Fanene får bare plass med mindre skrift på de smaleste telefonene. */
+@media (max-width: 379px) {
+  .tabs button {
+    font-size: 11px;
+  }
+
+  .status {
+    gap: 6px;
+  }
+
+  .status dd {
+    font-size: 17px;
+  }
+
+  .nudge .long {
+    display: none;
+  }
+
+  .nudge .launch {
+    min-width: 48px;
+  }
+
+  .nudge .wide {
+    padding: 0 5px;
+    font-size: 13px;
+  }
+}
+
+@media (max-width: 359px), (max-height: 600px) {
+  .tape {
+    height: 44px;
+  }
+
+  /* Markeringen spilleren holder på med, skal ikke dekkes. */
+  .corner:has(+ .mark-menu:not([hidden])) .tap-mode {
+    display: none;
+  }
+
+  /* Skipet ligger midt på kartet og skal ikke dekkes. */
+  .radio {
+    right: 6px;
+    width: 134px;
+    padding: 6px;
+    font-size: 12px;
+  }
+
+  /* Ved siden av radioen er det ikke plass til hintet uten å dekke skipet. */
+  #hint {
+    display: none;
+  }
+
+  .hint {
+    left: 8px;
+    right: 146px;
+    padding: 6px 8px;
+    font-size: 13px;
+  }
+
+  .panel {
+    grid-template-columns: 140px minmax(0, 1fr);
+    grid-template-rows: 140px 44px;
+    gap: 8px;
+  }
+
+  .panel.aiming {
+    grid-template-columns: 140px minmax(0, 1fr) 48px;
+  }
+
+  .readout {
+    font-size: 13px;
+    line-height: 1.25;
+  }
+
+  .readout p {
+    margin-bottom: 4px;
+  }
+
+  .lever.value .track::before,
+  .lever.value .actual {
+    left: 18px;
+  }
+
+  .compass {
+    height: 140px;
+  }
+
+  .lever {
+    height: 140px;
+  }
+}
