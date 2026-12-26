@@ -1,7 +1,7 @@
 import { CONFIG } from '../sim/config';
 import { pointAlong, turnBetween, type Point } from '../sim/geometry';
 import { intercept } from '../sim/codes';
-import { heatSources } from '../sim/infrared';
+import { heatSources, infraredCourse } from '../sim/infrared';
 import { radioClues, radioStrength } from '../sim/radio';
 import { knownThreats } from '../sim/threats';
 import { sights, type World } from '../sim/world';
@@ -170,7 +170,7 @@ export function drawRadioDial(ctx: CanvasRenderingContext2D, size: number, world
 /** Infrarødt ser bare en sektor. Styrken vises som størrelse, for avstanden er ukjent. */
 export function drawInfraredScope(ctx: CanvasRenderingContext2D, size: number, world: World): void {
   const radius = beginScope(ctx, size);
-  const { course } = world.infrared;
+  const course = infraredCourse(world);
   const half = CONFIG.infrared.fieldOfView / 2;
   ctx.fillStyle = PALETTE.scopeLine;
   ctx.beginPath();

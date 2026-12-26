@@ -20,6 +20,7 @@ Et mobilspill om å navigere og kjempe med luftskip, og senere kanskje en flåte
 - Spilleren skal kunne lage markeringer på kartet, for eksempel ut fra radaren eller det dronene oppdager. Formene og betjeningen er forslag. At kursstripa blir stående, er Claudes tolkning.
 - Mens et instrument stilles inn, vises siktet på kartet, så spilleren ser hvor det peker. Det blir stående som en svak indikasjon så lenge fanen er åpen.
 - Radaren skal kjennes som en ekte radar, med rund skjerm, ekko som falmer og sektor. Den skal ikke ha støy, for det gjorde den vanskelig å lese.
+- Infrarødt skal følge skipet. Retningen spilleren har satt, er i forhold til baugen og dreier med når skipet svinger.
 - Skipet skal ha et våpen for kort hold. At det er kanoner, og hvordan de virker, er forslag.
 - Droner får sin egen fane. Hva dronene gjør, er ikke bestemt av Jakob ennå.
 - Spillet får jammer og kodede meldinger. Jammeren forstyrrer radar og missiler, men røper skipet. Spilleren samler nøkler for å lese fiendens radio. Detaljene er forslag.
@@ -114,6 +115,7 @@ Ett luftskip på et åpent, tomt kart med tre skjulte depoter og ett fremmed ski
 ### Infrarødt
 
 - Sensoren ser en sektor på 60°, og spilleren må selv velge hvor den peker.
+- Den sitter fast i skipet. Peker den 30° om babord, gjør den det også etter en sving. Skiva og kartet har fortsatt nord opp.
 - Den viser retning og hvor sterk varmen er, men ikke avstand eller hva kilden er.
 - Et depot synes på 4 nm og et skip på 8 nm. Fra midten av en rute rekker det til hele ruta.
 - Den er alltid på og avslører ikke skipet.

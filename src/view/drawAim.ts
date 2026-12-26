@@ -1,6 +1,7 @@
 import { CONFIG } from '../sim/config';
 import { pointAlong } from '../sim/geometry';
 import { cellCorner } from '../sim/grid';
+import { infraredCourse } from '../sim/infrared';
 import { radioClues } from '../sim/radio';
 import type { World } from '../sim/world';
 import { circle, ray, shade, traceSeekField, wedge } from './canvas';
@@ -111,7 +112,7 @@ export function drawAim({ ctx, camera, isAiming }: MapView, world: World, aim: A
     }
   } else if (aim === 'infrared') {
     const { vesselRange, depotRange, fieldOfView } = CONFIG.infrared;
-    const { course } = world.infrared;
+    const course = infraredCourse(world);
     // Den ytre buen gjelder skip, og den indre depoter.
     wedge(ctx, here, vesselRange * scale, course, fieldOfView);
     shade(ctx, strength);

@@ -5,7 +5,7 @@ import { CONFIG } from './sim/config';
 import { bearingTo, distance, type Point } from './sim/geometry';
 import { aimDrone, recallDrones, sendDrone, setDroneDistance } from './sim/drones';
 import { aimGuns, fireGuns } from './sim/guns';
-import { aimInfrared } from './sim/infrared';
+import { aimInfrared, infraredCourse } from './sim/infrared';
 import { setJammer } from './sim/jammer';
 import { addMark, removeMark, setMarkKind, type Mark } from './sim/marks';
 import { aimMissile, launchMissile, setSeekDistance } from './sim/missiles';
@@ -130,7 +130,7 @@ const hud = new Hud({
     tuneRadio(world, world.radio.frequency + steps * CONFIG.radio.step),
   ),
   onAim: aims((degrees) => aimInfrared(world, degrees)),
-  onAimBy: aims((degrees) => aimInfrared(world, world.infrared.course + degrees)),
+  onAimBy: aims((degrees) => aimInfrared(world, infraredCourse(world) + degrees)),
   onMissileCourse: aims((degrees) => aimMissile(world, degrees)),
   onMissileCourseBy: aims((degrees) => aimMissile(world, world.launcher.course + degrees)),
   onSeekDistance: aims((miles) => setSeekDistance(world, miles)),

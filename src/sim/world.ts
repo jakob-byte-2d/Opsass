@@ -83,8 +83,8 @@ export interface World {
   /** Det spilleren har merket på kartet. */
   marks: Mark[];
   radio: { frequency: number };
-  /** Retningen sensoren peker, i grader fra nord. */
-  infrared: { course: number };
+  /** Vinkelen fra baugen til der sensoren peker. Positiv er styrbord. */
+  infrared: { offset: number };
   depots: Depot[];
   stranger: Stranger;
   coded: CodedStation;
@@ -161,7 +161,7 @@ export function createWorld(seed: number): World {
     marks: [],
     jammer: { on: false, charge: 1 },
     radio: { frequency: CONFIG.radio.minFrequency },
-    infrared: { course: 0 },
+    infrared: { offset: 0 },
     depots,
     stranger,
     coded,

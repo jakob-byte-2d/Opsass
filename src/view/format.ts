@@ -6,6 +6,13 @@ export function formatCourse(degrees: number): string {
   return `${String(Math.round(degrees) % 360).padStart(3, '0')}°`;
 }
 
+/** Vinkelen fra baugen, slik den sies om bord. */
+export function formatOffset(degrees: number): string {
+  if (degrees === 0) return 'rett forut';
+  if (Math.abs(degrees) === 180) return 'rett akterut';
+  return `${Math.abs(degrees)}° om ${degrees > 0 ? 'styrbord' : 'babord'}`;
+}
+
 /** `kHz` vises som MHz med én desimal. */
 export function formatFrequency(kHz: number): string {
   return (kHz / 1000).toFixed(1).replace('.', ',');

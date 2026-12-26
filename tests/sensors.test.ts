@@ -2,8 +2,9 @@ import { describe, expect, test } from 'vitest';
 import { CONFIG } from '../src/sim/config';
 import { pointAlong } from '../src/sim/geometry';
 import { cellCorner, cellOf, columnName, rowName } from '../src/sim/grid';
-import { aimInfrared, heatSources } from '../src/sim/infrared';
+import { aimInfrared, heatSources, infraredCourse } from '../src/sim/infrared';
 import { radioClues, radioStrength, tuneRadio } from '../src/sim/radio';
+import { orderCourse, orderSpeed } from '../src/sim/vessel';
 import { advanceWorld, createWorld, sights, type World, type WorldEvent } from '../src/sim/world';
 
 const SEEDS = Array.from({ length: 200 }, (_, i) => i + 1);
@@ -126,6 +127,20 @@ describe('infrarødt', () => {
     expect(heatSources(world)[0].course).toBeCloseTo(350);
     aimInfrared(world, 350 + infrared.fieldOfView / 2 + 1);
     expect(heatSources(world)).toEqual([]);
+  });
+
+  test('følger med når skipet svinger', () => {
+    const world = emptyWorld();
+    aimInfrared(world, 330);
+    world.vessel.speed = 20;
+    orderSpeed(world.vessel, 20);
+    orderCourse(world.vessel, 100);
+    run(world, 600);
+    expect(infraredCourse(world)).toBeCloseTo(world.vessel.heading - 30);
+    expect(infraredCourse(world)).toBeCloseTo(70, 0);
+    // En ny retning velges fortsatt som en kurs på kartet.
+    aimInfrared(world, 180);
+    expect(infraredCourse(world)).toBeCloseTo(180, 0);
   });
 
   test('ser et skip lenger unna enn et depot, og sterkere når det er nærmere', () => {

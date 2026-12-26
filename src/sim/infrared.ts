@@ -14,14 +14,21 @@ interface Visible extends HeatSource {
   memory: { lastHeat: number | null };
 }
 
+/** Sensoren sitter fast i skipet, så det er vinkelen fra baugen som huskes. */
 export function aimInfrared(world: World, course: number): void {
-  world.infrared.course = normalizeCourse(Math.round(course));
+  world.infrared.offset = Math.round(turnBetween(world.vessel.heading, course));
+}
+
+/** Kursen sensoren peker nå. Den dreier med når skipet svinger. */
+export function infraredCourse({ vessel, infrared }: World): number {
+  return normalizeCourse(vessel.heading + infrared.offset);
 }
 
 function visible(world: World): Visible[] {
   const { depotRange, vesselRange, fieldOfView } = CONFIG.infrared;
   const { stranger } = world;
   const here = world.vessel.position;
+  const aimedAt = infraredCourse(world);
   const sources: { position: Point; range: number; memory: Visible['memory'] }[] = [
     // Funne depoter er kjent, og ville bare forstyrret bildet.
     ...world.depots
@@ -35,7 +42,7 @@ function visible(world: World): Visible[] {
   return sources.flatMap(({ position, range, memory }) => {
     const course = bearingTo(here, position);
     const strength = 1 - distance(here, position) / range;
-    const inView = Math.abs(turnBetween(world.infrared.course, course)) <= fieldOfView / 2;
+    const inView = Math.abs(turnBetween(aimedAt, course)) <= fieldOfView / 2;
     return strength > 0 && inView ? [{ course, strength, memory }] : [];
   });
 }

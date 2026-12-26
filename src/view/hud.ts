@@ -3,7 +3,7 @@ import { intercept, type Intercept } from '../sim/codes';
 import type { Point } from '../sim/geometry';
 import { cellCorner, cellOf, type Cell } from '../sim/grid';
 import { canFire } from '../sim/guns';
-import { heatSources } from '../sim/infrared';
+import { heatSources, infraredCourse } from '../sim/infrared';
 import { canJam } from '../sim/jammer';
 import { canLaunch } from '../sim/missiles';
 import type { MarkKind } from '../sim/marks';
@@ -34,6 +34,7 @@ import {
   formatFrequency,
   formatHeat,
   formatKnots,
+  formatOffset,
   formatPlace,
 } from './format';
 import { SpeedLever } from './lever';
@@ -372,11 +373,11 @@ export class Hud {
     const sources = heatSources(world);
     this.infraredLamp.hidden = sources.length === 0;
     if (this.infraredScope.clientWidth === 0) return;
-    const { course } = world.infrared;
-    this.infraredScope.setAttribute('aria-valuenow', String(course));
+    const course = infraredCourse(world);
+    this.infraredScope.setAttribute('aria-valuenow', String(Math.round(course)));
     this.infraredScope.setAttribute('aria-valuetext', formatCourse(course));
     this.infraredStatus.textContent =
-      `Ser mot ${formatCourse(course)}.` + (sources.length === 0 ? ' Ingen varme.' : '');
+      `Ser mot ${formatCourse(course)}, ${formatOffset(world.infrared.offset)}.` + (sources.length === 0 ? ' Ingen varme.' : '');
     this.heatList.replaceChildren(
       ...sources.map((s) => row(formatCourse(s.course), formatHeat(s.strength))),
     );
