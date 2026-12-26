@@ -87,11 +87,17 @@ const hud = new Hud({
   onAimBy: redraws((degrees) => aimInfrared(world, world.infrared.course + degrees)),
   onMissileCourse: redraws((degrees) => aimMissile(world, degrees)),
   onMissileCourseBy: redraws((degrees) => aimMissile(world, world.launcher.course + degrees)),
-  onSeekBy: redraws((miles) => setSeekDistance(world, world.launcher.seekFrom + miles)),
+  onSeekDistance: redraws((miles) => {
+    setSeekDistance(world, miles);
+    showDistance(miles + CONFIG.missiles.seekLength);
+  }),
   onLaunch: redraws(() => launchMissile(world)),
   onDroneCourse: redraws((degrees) => aimDrone(world, degrees)),
   onDroneCourseBy: redraws((degrees) => aimDrone(world, world.hangar.course + degrees)),
-  onDroneDistanceBy: redraws((miles) => setDroneDistance(world, world.hangar.distance + miles)),
+  onDroneDistance: redraws((miles) => {
+    setDroneDistance(world, miles);
+    showDistance(miles + CONFIG.drones.sightRange);
+  }),
   onSendDrone: redraws(() => sendDrone(world)),
   onRecallDrones: redraws(() => recallDrones(world)),
   onDecoy: redraws(() => dropDecoy(world)),
@@ -108,6 +114,11 @@ const hud = new Hud({
     if (hud.openPanel === 'panel-drones') camera.fit(CONFIG.drones.maxDistance);
   }),
 });
+
+/** Zoomer ut når målet for et missil eller en drone ellers ville havnet utenfor kartet. */
+function showDistance(miles: number): void {
+  if (camera.following) camera.fit(miles);
+}
 
 /** Et trykk på kartet setter alltid kursen til skipet. Missiler og droner styres fra fanene. */
 function steerTo(screen: Point): void {

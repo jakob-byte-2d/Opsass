@@ -269,17 +269,6 @@ button:disabled {
   opacity: 0.45;
 }
 
-.stepper {
-  display: flex;
-  gap: 4px;
-}
-
-.stepper button {
-  flex: 1;
-  max-width: 76px;
-  padding: 0;
-}
-
 .launch {
   min-width: 128px;
   background: #b3261a;
@@ -431,6 +420,24 @@ button:disabled {
   visibility: hidden;
 }
 
+/* Smal skyver ytterst til høyre, med teksten mellom den og skiva. */
+.panel.aiming {
+  grid-template-columns: 188px minmax(0, 1fr) 56px;
+}
+
+.lever.distance .track::before,
+.lever.distance .actual {
+  left: 22px;
+}
+
+.lever.distance .handle {
+  right: 4px;
+  left: 4px;
+  font-size: 16px;
+  font-weight: 700;
+  text-align: center;
+}
+
 .nudge,
 .time {
   display: flex;
@@ -488,6 +495,15 @@ button:disabled {
     grid-template-columns: 176px minmax(0, 1fr);
     grid-template-rows: 176px 44px;
     gap: 8px;
+  }
+
+  .panel.aiming {
+    grid-template-columns: 176px minmax(0, 1fr) 48px;
+  }
+
+  .lever.distance .track::before,
+  .lever.distance .actual {
+    left: 18px;
   }
 
   .compass,

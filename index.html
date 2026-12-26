@@ -136,7 +136,7 @@
               <button data-aim="30" aria-label="30 grader mot styrbord">+30°</button>
             </div>
           </div>
-          <div id="panel-missiles" class="panel" role="tabpanel" aria-labelledby="tab-missiles" hidden>
+          <div id="panel-missiles" class="panel aiming" role="tabpanel" aria-labelledby="tab-missiles" hidden>
             <canvas
               id="launcher-scope"
               class="scope dial"
@@ -149,16 +149,20 @@
             <div class="readout">
               <p id="launcher-status"></p>
               <p id="launcher-aim"></p>
-              <div class="stepper" role="group" aria-label="Avstand til søket begynner">
-                <button data-seek="-1" aria-label="1 nautisk mil kortere">−1</button>
-                <button data-seek="1" aria-label="1 nautisk mil lenger">+1</button>
-              </div>
             </div>
+            <div
+              id="seek-distance"
+              class="lever dial distance"
+              role="slider"
+              tabindex="0"
+              aria-label="Avstand til søket begynner"
+              aria-orientation="vertical"
+            ></div>
             <div class="action">
               <button id="launch" class="launch">Skyt</button>
             </div>
           </div>
-          <div id="panel-drones" class="panel" role="tabpanel" aria-labelledby="tab-drones" hidden>
+          <div id="panel-drones" class="panel aiming" role="tabpanel" aria-labelledby="tab-drones" hidden>
             <canvas
               id="drone-scope"
               class="scope dial"
@@ -171,11 +175,15 @@
             <div class="readout">
               <p id="drone-status"></p>
               <p id="drone-aim"></p>
-              <div class="stepper" role="group" aria-label="Avstand dronen flyr">
-                <button data-drone="-1" aria-label="1 nautisk mil kortere">−1</button>
-                <button data-drone="1" aria-label="1 nautisk mil lenger">+1</button>
-              </div>
             </div>
+            <div
+              id="drone-distance"
+              class="lever dial distance"
+              role="slider"
+              tabindex="0"
+              aria-label="Avstand dronen flyr"
+              aria-orientation="vertical"
+            ></div>
             <div class="action nudge">
               <button id="send-drone" class="wide">Send ut</button>
               <button id="recall-drones" class="wide">Kall hjem</button>

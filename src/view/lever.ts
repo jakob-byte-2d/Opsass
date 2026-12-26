@@ -1,8 +1,7 @@
 import { CONFIG } from '../sim/config';
 import type { Vessel } from '../sim/vessel';
+import { attachSlide, part } from './slide';
 
-/** Så langt må fingeren flytte seg før et trykk blir til et drag. */
-const DRAG_START = 6;
 /** Så mange knop dekker håndtaket til hver side. */
 const HANDLE_KNOTS = 4;
 
@@ -41,32 +40,10 @@ export class SpeedLever {
     element.append(this.track);
     element.setAttribute('aria-valuemax', String(CONFIG.fullSpeed));
 
-    // Uten dette tolker nettleseren draget som et sveip og svelger neste trykk på en knapp.
-    element.addEventListener('touchstart', (e) => e.preventDefault(), { passive: false });
-    let grabbed: { id: number; y: number; dragging: boolean } | null = null;
-    element.addEventListener('pointerdown', (e) => {
-      if (e.button !== 0 || grabbed) return;
-      grabbed = { id: e.pointerId, y: e.clientY, dragging: false };
-      element.setPointerCapture(e.pointerId);
-    });
-    element.addEventListener('pointermove', (e) => {
-      if (e.pointerId !== grabbed?.id) return;
-      if (Math.abs(e.clientY - grabbed.y) >= DRAG_START) grabbed.dragging = true;
-      if (grabbed.dragging) onSpeed(Math.round(this.knotsAt(e.clientY)));
-    });
-    element.addEventListener('pointerup', (e) => {
-      if (e.pointerId !== grabbed?.id) return;
-      if (!grabbed.dragging) onSpeed(nearestStep(this.knotsAt(e.clientY)));
-      grabbed = null;
-    });
-    element.addEventListener('pointercancel', (e) => {
-      if (e.pointerId === grabbed?.id) grabbed = null;
-    });
-    element.addEventListener('keydown', (e) => {
-      const step = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1 }[e.key];
-      if (step === undefined) return;
-      e.preventDefault();
-      onSpeed(this.ordered + step);
+    attachSlide(element, this.track, {
+      onDrag: (share) => onSpeed(Math.round(share * CONFIG.fullSpeed)),
+      onTap: (share) => onSpeed(nearestStep(share * CONFIG.fullSpeed)),
+      onStep: (step) => onSpeed(this.ordered + step),
     });
   }
 
@@ -85,18 +62,6 @@ export class SpeedLever {
     this.element.setAttribute('aria-valuenow', String(orderedSpeed));
     this.element.setAttribute('aria-valuetext', `${orderedSpeed} knop`);
   }
-
-  private knotsAt(clientY: number): number {
-    const box = this.track.getBoundingClientRect();
-    const share = (box.bottom - clientY) / box.height;
-    return Math.min(1, Math.max(0, share)) * CONFIG.fullSpeed;
-  }
-}
-
-function part(name: string): HTMLElement {
-  const element = document.createElement('div');
-  element.className = name;
-  return element;
 }
 
 function percent(knots: number): string {

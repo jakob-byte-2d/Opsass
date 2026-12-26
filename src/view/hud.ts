@@ -10,6 +10,7 @@ import { allDepotsFound, contacts, type Clue, type World, type WorldEvent } from
 import { fitCanvas } from './canvas';
 import { Compass } from './compass';
 import { attachDial } from './dial';
+import { DistanceSlider } from './distanceSlider';
 import {
   angleToFrequency,
   drawInfraredScope,
@@ -67,11 +68,11 @@ export interface HudActions {
   onAimBy: (degrees: number) => void;
   onMissileCourse: (degrees: number) => void;
   onMissileCourseBy: (degrees: number) => void;
-  onSeekBy: (miles: number) => void;
+  onSeekDistance: (miles: number) => void;
   onLaunch: () => void;
   onDroneCourse: (degrees: number) => void;
   onDroneCourseBy: (degrees: number) => void;
-  onDroneDistanceBy: (miles: number) => void;
+  onDroneDistance: (miles: number) => void;
   onSendDrone: () => void;
   onRecallDrones: () => void;
   onDecoy: () => void;
@@ -132,6 +133,8 @@ export class Hud {
   private readonly jammerCtx = this.jammerScope.getContext('2d')!;
   private readonly jammerToggle = byId<HTMLButtonElement>('jammer-toggle');
   private readonly hull = byId('hull');
+  private readonly seekSlider: DistanceSlider;
+  private readonly droneSlider: DistanceSlider;
   private readonly tabs: Tabs;
   private noticeTimer = 0;
   private readonly compass: Compass;
@@ -151,13 +154,20 @@ export class Hud {
     this.recallButton.addEventListener('click', actions.onRecallDrones);
     this.decoyButton.addEventListener('click', actions.onDecoy);
     this.jammerToggle.addEventListener('click', actions.onJammer);
-    for (const button of document.querySelectorAll<HTMLButtonElement>('[data-drone]')) {
-      attachRepeat(button, () => actions.onDroneDistanceBy(Number(button.dataset.drone)));
-    }
+    const { missiles, drones } = CONFIG;
+    this.seekSlider = new DistanceSlider(
+      byId('seek-distance'),
+      missiles.minSeekFrom,
+      missiles.maxSeekFrom,
+      actions.onSeekDistance,
+    );
+    this.droneSlider = new DistanceSlider(
+      byId('drone-distance'),
+      drones.minDistance,
+      drones.maxDistance,
+      actions.onDroneDistance,
+    );
     this.launchButton.addEventListener('click', actions.onLaunch);
-    for (const button of document.querySelectorAll<HTMLButtonElement>('[data-seek]')) {
-      attachRepeat(button, () => actions.onSeekBy(Number(button.dataset.seek)));
-    }
     attachDial(this.infraredScope, actions.onAim, actions.onAimBy);
     for (const button of document.querySelectorAll<HTMLButtonElement>('[data-tune]')) {
       button.addEventListener('click', () => actions.onTuneSteps(Number(button.dataset.tune)));
@@ -190,7 +200,9 @@ export class Hud {
     this.clock.textContent = formatClock(world.time);
     this.ordered.textContent = formatCourse(vessel.orderedCourse);
     this.compass.update(vessel.orderedCourse, vessel.heading);
-    this.hint.hidden = vessel.orderedSpeed > 0 || vessel.speed > 0 || !this.notice.hidden;
+    const underway = vessel.orderedSpeed > 0 || vessel.speed > 0;
+    // Hintet gjelder Styring, og ville dekket siktet i de andre fanene.
+    this.hint.hidden = underway || this.openPanel !== 'panel-helm' || !this.notice.hidden;
     this.restart.hidden = !world.defeat && !allDepotsFound(world);
     this.updateRadar(world);
     this.updateListening(world, showBearings);
@@ -300,6 +312,7 @@ export class Hud {
     this.launcherStatus.textContent =
       `${stock} ${stock === 1 ? 'missil' : 'missiler'} igjen` + (flying > 0 ? `, ${flying} i luften` : '');
     this.launcherAim.textContent = `Retning ${formatCourse(course)}\nSøker fra ${seekFrom} nm`;
+    this.seekSlider.update(seekFrom);
     this.launchButton.disabled = !canLaunch(world);
     fitCanvas(this.launcherScope, this.launcherCtx);
     drawAimScope(this.launcherCtx, this.launcherScope.clientWidth, world, {
@@ -317,6 +330,7 @@ export class Hud {
     this.droneScope.setAttribute('aria-valuetext', formatCourse(course));
     this.droneStatus.textContent = `${ready} klar` + (out.length > 0 ? `, ${out.length} ute` : '');
     this.droneAim.textContent = `Retning ${formatCourse(course)}\nFlyr ${miles} nm ut`;
+    this.droneSlider.update(miles);
     this.sendButton.disabled = ready === 0 || world.defeat !== null;
     this.recallButton.disabled = out.every((drone) => drone.phase === 'home');
     fitCanvas(this.droneScope, this.droneCtx);

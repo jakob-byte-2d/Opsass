@@ -13,6 +13,7 @@ Et mobilspill om å navigere og kjempe med luftskip, og senere kanskje en flåte
 - Systemene ligger i faner mellom kartet og panelet under, og får samme funksjoner som i HighFleet. Infrarødt brukes, ikke sonar.
 - Spilleren velger kurs slik man gjør på et skip. Et trykk på kartet setter alltid kursen til skipet, uansett fane.
 - Missiler, droner og de andre systemene styres bare fra fanen sin.
+- Avstanden for missiler og droner settes med en skyver.
 - Kursen vises som en stripe på kartet.
 - Droner får sin egen fane. Hva dronene gjør, er ikke bestemt av Jakob ennå.
 - Spillet får jammer og kodede meldinger. Jammeren forstyrrer radar og missiler, men røper skipet. Spilleren samler nøkler for å lese fiendens radio. Detaljene er forslag.
@@ -102,7 +103,7 @@ Dette er Claudes forslag til hva dronene gjør.
 
 ### Trykk på kartet
 
-Et trykk setter kursen til skipet i alle faner. Retning og avstand for missiler og droner velges i fanen, der −1 og +1 går videre når de holdes inne. Skipet holder kursen videre og stopper ikke ved punktet.
+Et trykk setter kursen til skipet i alle faner. Retning og avstand for missiler og droner velges i fanen: retningen i skiva, og avstanden med en skyver. Skipet holder kursen videre og stopper ikke ved punktet.
 
 ### Det fremmede skipet
 
