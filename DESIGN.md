@@ -12,7 +12,9 @@ Et mobilspill om å navigere og kjempe med luftskip, og senere kanskje en flåte
 - Spillet skal ha kamp. Dette erstatter det første valget om et spill uten kampdel.
 - Systemene ligger i faner mellom kartet og panelet under, og får samme funksjoner som i HighFleet. Infrarødt brukes, ikke sonar.
 - Missiler og kanoner deler én fane.
-- Radioen er ikke en fane. Den er alltid synlig i et øvre hjørne av kartet.
+- Radioen er ikke en fane. Hele radioen er alltid synlig øverst til høyre på kartet, med en skyver for frekvens.
+- Operasjonsfrekvensen er alltid oppgitt. Der får spilleren meldinger om depoter og observasjoner av fienden.
+- Fienden sender kryptert på en annen oppgitt frekvens. Etter hvert får spilleren en nøkkel som gjør det mulig å lese signalene.
 - Spillet har en menyknapp. Innholdet i menyen er forslag.
 - Spilleren velger kurs slik man gjør på et skip. Et trykk på kartet setter alltid kursen til skipet, uansett fane.
 - Missiler, droner og de andre systemene styres bare fra fanen sin.
@@ -38,14 +40,14 @@ Et mobilspill om å navigere og kjempe med luftskip, og senere kanskje en flåte
 
 ## Fanene
 
-Kartet, tiden og statusen øverst er alltid synlige. Fanen bytter bare ut panelet under kartet. Alle er bygget. Radioen ligger som et felt øverst til høyre på kartet, med frekvens og signalstyrke. Et trykk åpner innstillingene i panelet, og et trykk til går tilbake til fanen som var åpen.
+Kartet, tiden og statusen øverst er alltid synlige. Fanen bytter bare ut panelet under kartet. Alle er bygget. Radioen ligger øverst til høyre på kartet.
 
 | Fane eller felt | Hva det gjør | Status |
 | --- | --- | --- |
 | Styring | Kurs og fart | Bygget |
 | Radar | Ser langt, men avslører hvor skipet er mens den er på | Bygget |
 | Lytting | Fanger opp andres radar og gir retning, ikke avstand | Bygget |
-| Radio | Søk på frekvenser etter spor til depoter og kodede meldinger fra det fremmede skipet | Bygget |
+| Radio | Meldinger fra operasjonen, og krypterte signaler fra det fremmede skipet | Bygget |
 | Infrarødt | Passivt søk på kort hold, som ikke avslører skipet | Bygget |
 | Våpen | Missiler på avstand, og kanoner som skyter selv på kort hold | Bygget |
 | Droner | Speiding foran skipet, uten å sende signaler | Bygget som forslag |
@@ -69,7 +71,7 @@ Ett luftskip på et åpent, tomt kart med tre skjulte depoter og ett fremmed ski
 - Egne droner, missiler og narremål vises også. Et missil mot spilleren vises når det er nær nok til å se.
 - Landskapet lages av frøet til kartet og er bare til å se på. Det gjør at spilleren ser at skipet flytter seg.
 - Kolonne A til X og rad 1 til 24 vises med tynne linjer, og navnene følger kanten av skjermen. Det er de samme rutene som radioen bruker.
-- Hver fane viser sitt eget svakt på kartet så lenge den er åpen. Radar, infrarødt, våpen og droner viser siktet, og Jammer viser hvor langt den virker. Våpen viser også rekkevidden til kanonene som en ring. Lytting viser den nyeste peilingen, og Radio viser rutene depotene kan ligge i. Styring har kursstripa.
+- Hver fane viser sitt eget svakt på kartet så lenge den er åpen. Radar, infrarødt, våpen og droner viser siktet, og Jammer viser hvor langt den virker. Våpen viser også rekkevidden til kanonene som en ring. Lytting viser den nyeste peilingen. Styring har kursstripa.
 - Mens spilleren stiller inn noe, og i fire sekunder etterpå, er siktet tydelig.
 - Når siktet lenger enn kartet viser, zoomer det ut til fanen byttes. Flytter eller zoomer spilleren kartet selv, blir det som det er.
 - Ellers er det ingen ringer eller linjer fra instrumentene på kartet. Meldinger kommer kort øverst.
@@ -110,14 +112,17 @@ Ett luftskip på et åpent, tomt kart med tre skjulte depoter og ett fremmed ski
 - Det fremmede skipet sender på sin egen frekvens, hvert tiende minutt under patrulje og hvert femte under jakt. Meldingen har to deler: ruta det er i, og ruta det skal til.
 - Hver av de to første depotene gir en nøkkel. Den første leser hvor skipet er, og den andre hvor det skal.
 - Uten nøkkel vises bare koden. Den flytter kolonne og rad like mye hele spillet, så en spiller som vet hvor skipet er samtidig, kan knekke den selv.
-- Radioen tar bare én frekvens om gangen. Spilleren velger derfor mellom å lete etter depoter og å følge skipet.
+- Radioen tar bare én frekvens om gangen. Spilleren velger derfor mellom operasjonen og fienden.
 
 ### Radio
 
-- Hvert depot sender på sin egen frekvens mellom 3 og 9 MHz. Signalet blir sterkere når spilleren nærmer seg frekvensen.
-- På rett frekvens for et depot kommer det en melding hvert femte minutt. Annenhver melding gir kolonnen og annenhver raden i et rutenett på 5 nm.
-- To meldinger gir ruta der depotet ligger. Da viser Radio retning og avstand til midten av den. Radio viser også hvilken rute skipet er i.
-- Radioen står på frekvensen mens spilleren bruker andre faner, og kan høres over hele kartet.
+- Radioen står på operasjonsfrekvensen fra start. Begge frekvensene er oppgitt i radioen og vist som streker på skyveren. De er nye for hvert kart.
+- Skyveren hopper til en oppgitt frekvens når den er nær, så den er lett å treffe med fingeren.
+- Operasjonen sender hvert femte minutt. To av tre meldinger gjelder depoter, og den tredje gir ruta der fienden sist ble sett.
+- Et depot krever to meldinger: først kolonnen, så raden. Operasjonen gjør seg ferdig med ett depot før det neste. Når alle er kjent, gjentas rutene.
+- Lytter spilleren på en annen frekvens, blir meldingene utsatt, men går ikke tapt.
+- Radioen viser den siste meldingen på frekvensen. Gir den en hel rute, setter et trykk en markering midt i ruta.
+- Nye meldinger lyser opp i radioen i stedet for å dekke kartet med tekst.
 
 ### Infrarødt
 
@@ -226,6 +231,8 @@ Tallene ligger i `src/sim/config.ts`.
 
 ### Det vi vet om balansen
 
+Etter at depotene ble samlet på operasjonsfrekvensen: En automatisk spiller som aldri brukte radar, fløy til rutene fra radioen og aldri vek unna, vant 80 % av 100 kart og ble skutt ned på 20 %. En seier tok 2,7 timer i spillet, eller drøyt fem minutter ved 1×. Å finne depotene stille er altså lettere enn da spilleren måtte lete etter frekvensene.
+
 Kanonene er målt med fri ild mot et skip som kom rett mot en spiller som lå stille, på 200 kart:
 
 | Spredning (standardavvik) | Vant duellen |
@@ -319,7 +326,7 @@ Det vi lærte: å krysse peilinger vant 94 % av 200 kart, mens å bare følge si
 
 ## Utseende
 
-Kartet er et dempet landskap sett ovenfra, med mørk petroleumsfarge rundt. Gult viser det som er valgt og ekko på radaren, og magenta er kursen, både på kartet og i panelene. I panelene er peilelinjer fiolette, spor fra radioen grønne, varme oransje, fremmede skip og missiler røde, droner blå og jammeren oliven. Skriften er B612, som er laget for instrumentpaneler.
+Kartet er et dempet landskap sett ovenfra, med mørk petroleumsfarge rundt. Gult viser det som er valgt og ekko på radaren, og magenta er kursen, både på kartet og i panelene. I panelene er peilelinjer fiolette, varme oransje, fremmede skip og missiler røde, droner blå og jammeren oliven. Skriften er B612, som er laget for instrumentpaneler.
 
 ## Åpne spørsmål
 

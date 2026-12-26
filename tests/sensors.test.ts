@@ -3,7 +3,7 @@ import { CONFIG } from '../src/sim/config';
 import { pointAlong } from '../src/sim/geometry';
 import { cellCorner, cellOf, columnName, rowName } from '../src/sim/grid';
 import { aimInfrared, heatSources, infraredCourse } from '../src/sim/infrared';
-import { radioClues, radioStrength, tuneRadio } from '../src/sim/radio';
+import { operationMessage, radioStrength, tuneRadio } from '../src/sim/radio';
 import { orderCourse, orderSpeed } from '../src/sim/vessel';
 import { advanceWorld, createWorld, sights, type World, type WorldEvent } from '../src/sim/world';
 
@@ -52,17 +52,30 @@ describe('rutenett', () => {
 });
 
 describe('radio', () => {
-  test('senderne ligger på hver sin frekvens, unna der radioen starter', () => {
+  /** Alt operasjonen forteller i løpet av tiden, med tidspunktet det ble sendt. */
+  function listen(world: World, messages: number) {
+    const heard = [];
+    for (let i = 0; i < messages * radio.messageSeconds; i++) {
+      if (advanceWorld(world).some((e) => e.type === 'message')) heard.push(operationMessage(world)!);
+    }
+    return heard;
+  }
+
+  /** Et skip som ikke finner spilleren mens testen lytter. */
+  function quietWorld(seed = 1): World {
+    const world = createWorld(seed);
+    world.stranger.vessel.maxSpeed = 0;
+    world.stranger.vessel.speed = 0;
+    return world;
+  }
+
+  test('står på operasjonsfrekvensen fra start, og den er på et trinn i båndet', () => {
     for (const seed of SEEDS) {
-      const world = createWorld(seed);
-      const all = [world.radio.frequency, ...world.depots.map((d) => d.station.frequency)];
-      all.sort((a, b) => a - b);
-      for (let i = 1; i < all.length; i++) {
-        expect(all[i] - all[i - 1]).toBeGreaterThanOrEqual(radio.minGap);
-        expect(all[i] % radio.step).toBe(0);
-      }
-      expect(all.at(-1)).toBeLessThanOrEqual(radio.maxFrequency);
-      expect(radioStrength(world)).toBe(0);
+      const { radio: own } = createWorld(seed);
+      expect(own.frequency).toBe(own.operation);
+      expect(own.operation % radio.step).toBe(0);
+      expect(own.operation).toBeGreaterThanOrEqual(radio.minFrequency);
+      expect(own.operation).toBeLessThanOrEqual(radio.maxFrequency);
     }
   });
 
@@ -78,43 +91,51 @@ describe('radio', () => {
 
   test('signalet blir sterkere nærmere senderen', () => {
     const world = createWorld(1);
-    const { frequency } = world.depots[0].station;
+    world.stranger.destroyed = true;
     const strengths = [4, 2, 1, 0].map((steps) => {
-      tuneRadio(world, frequency - steps * radio.step);
+      tuneRadio(world, world.radio.operation - steps * radio.step);
       return radioStrength(world);
     });
     expect(strengths).toEqual([...strengths].sort((a, b) => a - b));
     expect(strengths.at(-1)).toBe(1);
   });
 
-  test('to meldinger på rett frekvens gir kolonne og rad', () => {
-    const world = createWorld(1);
-    const { station, position } = world.depots[1];
-    tuneRadio(world, station.frequency);
-    const messages = run(world, 2 * radio.messageSeconds).filter((e) => e.type === 'message');
-    expect(messages).toHaveLength(2);
-    expect(radioClues(world)).toEqual([{ frequency: station.frequency, ...cellOf(position) }]);
-    // Meldingene gjentas, men er ikke nytt lenger.
-    expect(
-      run(world, 2 * radio.messageSeconds).filter((e) => e.type === 'message'),
-    ).toEqual([]);
+  test('operasjonen gir kolonne og rad for ett depot om gangen, og hvor fienden er sett', () => {
+    const world = quietWorld();
+    const heard = listen(world, 9);
+    expect(heard).toHaveLength(9);
+    const depots = heard.filter((m) => m.kind === 'depot');
+    expect(depots).toHaveLength(6);
+    world.depots.forEach(({ position }, i) => {
+      const { column, row } = cellOf(position);
+      expect(depots[2 * i]).toMatchObject({ column, row: null });
+      expect(depots[2 * i + 1]).toMatchObject({ column, row });
+    });
+    const enemy = cellOf(world.stranger.vessel.position);
+    for (const { kind, ...message } of heard) if (kind === 'sighting') expect(message).toMatchObject(enemy);
   });
 
-  test('ett trinn ved siden av gir ingen melding', () => {
-    const world = createWorld(1);
-    tuneRadio(world, world.depots[1].station.frequency - radio.step);
-    run(world, 2 * radio.messageSeconds);
-    expect(radioClues(world)).toEqual([]);
+  test('på en annen frekvens kommer det ingenting, men meldingen går ikke tapt', () => {
+    const world = quietWorld();
+    tuneRadio(world, world.radio.operation === radio.minFrequency ? radio.maxFrequency : radio.minFrequency);
+    expect(listen(world, 3)).toEqual([]);
+    tuneRadio(world, world.radio.operation);
+    const [first] = listen(world, 3).filter((m) => m.kind === 'depot');
+    expect(first).toMatchObject({ column: cellOf(world.depots[0].position).column, row: null });
   });
 
-  test('et funnet depot slutter å sende', () => {
-    const world = createWorld(1);
-    const [depot] = world.depots;
-    tuneRadio(world, depot.station.frequency);
-    run(world, 2 * radio.messageSeconds);
-    depot.track.number = 1;
-    expect(radioStrength(world)).toBe(0);
-    expect(radioClues(world)).toEqual([]);
+  test('et depot som er sett, meldes ikke mer', () => {
+    const world = quietWorld();
+    listen(world, 2);
+    world.depots[0].track.number = 1;
+    for (const message of listen(world, 12)) {
+      if (message.kind === 'depot') expect(message.column).not.toBeNull();
+    }
+    expect(world.depots[0].briefing.row && world.depots[1].briefing.row).toBe(true);
+    const { last } = world.radio;
+    if (last?.kind === 'depot') expect(last.index).not.toBe(0);
+    world.depots.forEach((d) => (d.track.number = 1));
+    expect(listen(world, 6).every((m) => m.kind === 'sighting')).toBe(true);
   });
 });
 

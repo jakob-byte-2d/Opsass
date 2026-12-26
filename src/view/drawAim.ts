@@ -1,8 +1,6 @@
 import { CONFIG } from '../sim/config';
 import { pointAlong } from '../sim/geometry';
-import { cellCorner } from '../sim/grid';
 import { infraredCourse } from '../sim/infrared';
-import { radioClues } from '../sim/radio';
 import type { World } from '../sim/world';
 import { circle, ray, shade, traceSeekField, wedge } from './canvas';
 import type { MapView } from './drawMap';
@@ -12,7 +10,6 @@ import { PALETTE } from './palette';
 export type Aim =
   | 'radar'
   | 'listening'
-  | 'radio'
   | 'infrared'
   | 'weapons'
   | 'drone'
@@ -22,7 +19,6 @@ export type Aim =
 const PANELS: Record<string, Aim | undefined> = {
   'panel-radar': 'radar',
   'panel-listening': 'listening',
-  'panel-radio': 'radio',
   'panel-infrared': 'infrared',
   'panel-weapons': 'weapons',
   'panel-drones': 'drone',
@@ -39,7 +35,6 @@ const FAINT = 0.45;
 const COLORS: Record<Aim, string> = {
   radar: PALETTE.radar,
   listening: PALETTE.bearing,
-  radio: PALETTE.radio,
   infrared: PALETTE.heat,
   weapons: PALETTE.danger,
   drone: PALETTE.drone,
@@ -51,25 +46,11 @@ export function aimReach(aim: Aim, world: World): number | null {
   const { radar, launcher, hangar } = world;
   const { infrared, missiles, drones, jammer } = CONFIG;
   if (aim === 'listening') return null;
-  if (aim === 'radio') return clueReach(world);
   if (aim === 'radar') return radar.reach;
   if (aim === 'infrared') return infrared.vesselRange;
   if (aim === 'weapons') return launcher.seekFrom + missiles.seekLength + missiles.seekerRange;
   if (aim === 'jammer') return jammer.range;
   return hangar.distance + drones.sightRange;
-}
-
-/** Langt nok til at alle rutene og stripene fra radioen er med. */
-function clueReach(world: World): number | null {
-  const here = world.vessel.position;
-  const { cellSize } = CONFIG.grid;
-  const miles = radioClues(world).map(({ column, row }) => {
-    const corner = cellCorner({ column: column ?? 0, row: row ?? 0 });
-    const x = column === null ? 0 : corner.x + cellSize / 2 - here.x;
-    const y = row === null ? 0 : corner.y + cellSize / 2 - here.y;
-    return Math.hypot(x, y) + cellSize / 2;
-  });
-  return miles.length === 0 ? null : Math.max(...miles);
 }
 
 /** Det instrumentet dekker eller peker på. Svakt, og tydelig mens spilleren stiller det inn. */
@@ -94,18 +75,6 @@ export function drawAim({ ctx, camera, isAiming }: MapView, world: World, aim: A
     const last = world.bearings.at(-1);
     const length = CONFIG.radar.exposureRange * scale;
     if (last) ray(ctx, last.course, 0, length, camera.toScreen(last.origin));
-  } else if (aim === 'radio') {
-    const { cells } = CONFIG.grid;
-    // Med bare kolonnen eller raden kjent blir det en hel stripe.
-    for (const { column, row } of radioClues(world)) {
-      const from = camera.toScreen(cellCorner({ column: column ?? 0, row: row ?? 0 }));
-      const to = camera.toScreen(
-        cellCorner({ column: (column ?? cells - 1) + 1, row: (row ?? cells - 1) + 1 }),
-      );
-      ctx.beginPath();
-      ctx.rect(from.x, from.y, to.x - from.x, to.y - from.y);
-      shade(ctx, strength);
-    }
   } else if (aim === 'infrared') {
     const { vesselRange, depotRange, fieldOfView } = CONFIG.infrared;
     const course = infraredCourse(world);

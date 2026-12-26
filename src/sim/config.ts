@@ -70,8 +70,10 @@ export const CONFIG = {
     minGap: 600,
     /** Så langt fra en sender begynner spilleren å høre at det er noe der. */
     bandwidth: 500,
-    /** Tid mellom hver melding fra samme sender. */
+    /** Tid mellom hver melding fra operasjonen. */
     messageSeconds: 300,
+    /** Hver så mange meldinger sier hvor fienden er sett. Resten gjelder depotene. */
+    sightingEvery: 3,
   },
 
   /** De kodede meldingene til det fremmede skipet. */

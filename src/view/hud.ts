@@ -1,35 +1,28 @@
 import { CONFIG } from '../sim/config';
-import { intercept, type Intercept } from '../sim/codes';
 import type { Point } from '../sim/geometry';
-import { cellCorner, cellOf, type Cell } from '../sim/grid';
 import { heatSources, infraredCourse } from '../sim/infrared';
 import { canJam } from '../sim/jammer';
 import { canLaunch } from '../sim/missiles';
 import type { MarkKind } from '../sim/marks';
 import { heardAt } from '../sim/radar';
-import { radioClues, radioStrength } from '../sim/radio';
 import { knownThreats } from '../sim/threats';
 import { allDepotsFound, scouted, sights, type Clue, type World, type WorldEvent } from '../sim/world';
 import { fitCanvas } from './canvas';
 import { Compass } from './compass';
 import { attachDial } from './dial';
 import {
-  angleToFrequency,
   drawInfraredScope,
   drawDroneScope,
   drawLauncherScope,
   drawJammerGauge,
   drawListeningScope,
   drawRadarScope,
-  drawRadioDial,
   scopeRadius,
 } from './drawScope';
 import {
   formatAge,
-  formatCell,
   formatClock,
   formatCourse,
-  formatFrequency,
   formatHeat,
   formatKnots,
   formatOffset,
@@ -37,6 +30,7 @@ import {
   formatShare,
 } from './format';
 import { SpeedLever } from './lever';
+import { RadioPanel } from './radioPanel';
 import { attachRepeat } from './repeat';
 import { Tabs } from './tabs';
 import { ValueSlider } from './valueSlider';
@@ -78,8 +72,8 @@ export interface HudActions {
   onMarkClose: () => void;
   onToggleBearings: () => void;
   onTune: (frequency: number) => void;
-  /** Endrer frekvensen med et antall trinn. */
-  onTuneSteps: (steps: number) => void;
+  /** Merker stedet en melding på radioen gjelder. */
+  onMarkMessage: (position: Point, kind: MarkKind) => void;
   onAim: (degrees: number) => void;
   /** Dreier infrarødt fra der det peker nå. */
   onAimBy: (degrees: number) => void;
@@ -122,13 +116,7 @@ export class Hud {
   private readonly bearingList = byId('bearings');
   private readonly listeningScope = byId<HTMLCanvasElement>('listening-scope');
   private readonly listeningCtx = this.listeningScope.getContext('2d')!;
-  private readonly radioOpen = byId('radio-open');
-  private readonly radioFrequency = byId('radio-frequency');
-  private readonly radioBars = [...byId('radio-bars').children];
-  private readonly radioStatus = byId('radio-status');
-  private readonly radioDial = byId<HTMLCanvasElement>('radio-dial');
-  private readonly radioCtx = this.radioDial.getContext('2d')!;
-  private readonly clueList = byId('clues');
+  private readonly radio: RadioPanel;
   private readonly infraredLamp = byId('infrared-lamp');
   private readonly infraredStatus = byId('infrared-status');
   private readonly infraredScope = byId<HTMLCanvasElement>('infrared-scope');
@@ -176,12 +164,7 @@ export class Hud {
 
   constructor(actions: HudActions) {
     this.tabs = new Tabs(byId('tabs'), actions.onTab);
-    this.radioOpen.addEventListener('click', () => this.tabs.toggle('panel-radio'));
-    attachDial(
-      this.radioDial,
-      (angle) => actions.onTune(angleToFrequency(angle)),
-      actions.onTuneSteps,
-    );
+    this.radio = new RadioPanel(actions.onTune, actions.onMarkMessage);
     attachDial(this.launcherScope, actions.onMissileCourse, actions.onMissileCourseBy);
     for (const button of this.fireButtons) {
       button.addEventListener('click', () => actions.onFreeFire(button.dataset.fire === 'free'));
@@ -231,9 +214,6 @@ export class Hud {
     this.sectorToggle.addEventListener('click', actions.onSector);
     this.launchButton.addEventListener('click', actions.onLaunch);
     attachDial(this.infraredScope, actions.onAim, actions.onAimBy);
-    for (const button of document.querySelectorAll<HTMLButtonElement>('[data-tune]')) {
-      button.addEventListener('click', () => actions.onTuneSteps(Number(button.dataset.tune)));
-    }
     for (const button of document.querySelectorAll<HTMLButtonElement>('[data-aim]')) {
       button.addEventListener('click', () => actions.onAimBy(Number(button.dataset.aim)));
     }
@@ -271,7 +251,7 @@ export class Hud {
     for (const button of this.markButtons) press(button, button.dataset.mark === mark?.kind);
     this.updateRadar(world);
     this.updateListening(world, showOldBearings);
-    this.updateRadio(world);
+    this.radio.update(world);
     this.updateInfrared(world);
     this.updateLauncher(world);
     this.updateDrones(world);
@@ -326,46 +306,6 @@ export class Hud {
     );
     fitCanvas(this.listeningScope, this.listeningCtx);
     drawListeningScope(this.listeningCtx, this.listeningScope.clientWidth, world, showOldBearings);
-  }
-
-  private updateRadio(world: World): void {
-    const strength = radioStrength(world);
-    const { frequency } = world.radio;
-    const bars = Math.round(strength * this.radioBars.length);
-    this.radioFrequency.textContent = formatFrequency(frequency);
-    this.radioBars.forEach((bar, i) => bar.classList.toggle('lit', i < bars));
-    press(this.radioOpen, this.openPanel === 'panel-radio');
-    if (this.radioDial.clientWidth === 0) return;
-    this.radioDial.setAttribute('aria-valuenow', String(frequency / 1000));
-    this.radioDial.setAttribute('aria-valuetext', `${formatFrequency(frequency)} MHz`);
-    if (strength === 1) this.radioStatus.textContent = 'Klart signal. Vent på meldingen.';
-    else if (strength > 0) this.radioStatus.textContent = 'Svakt signal. Senderen er nær.';
-    else this.radioStatus.textContent = 'Bare støy. Drei for å søke.';
-    const here = world.vessel.position;
-    const own = cellOf(here);
-    this.radioStatus.textContent += `\nDu er i ${formatCell(own.column, own.row)}.`;
-    const message = intercept(world);
-    this.clueList.replaceChildren(
-      ...radioClues(world).map((clue) =>
-        row(
-          `${formatFrequency(clue.frequency)} MHz`,
-          `Depot i ${formatCell(clue.column, clue.row)}`,
-          clue.column === null || clue.row === null
-            ? ''
-            : formatPlace(here, cellCenter({ column: clue.column, row: clue.row })),
-        ),
-      ),
-      ...(message ? [
-            row(
-              `${formatFrequency(message.frequency)} MHz`,
-              readIntercept(message),
-              message.position ? formatPlace(here, cellCenter(message.position)) : '',
-              message.position ? formatAge(world.time - message.time) : '',
-            ),
-          ] : []),
-    );
-    fitCanvas(this.radioDial, this.radioCtx);
-    drawRadioDial(this.radioCtx, this.radioDial.clientWidth, world);
   }
 
   private updateInfrared(world: World): void {
@@ -473,6 +413,10 @@ export class Hud {
   }
 
   announce(event: WorldEvent, world: World): void {
+    if (event.type === 'message' || event.type === 'intercepted') {
+      this.radio.flash();
+      return;
+    }
     this.notice.textContent = describe(event, world);
     this.notice.hidden = false;
     clearTimeout(this.noticeTimer);
@@ -486,13 +430,6 @@ export class Hud {
   }
 }
 
-/** Den siste kodede meldingen, så langt nøklene rekker. */
-function readIntercept({ cipher, position, target }: Intercept): string {
-  if (!position) return `Kode: ${cipher}`;
-  const from = `Skip i ${formatCell(position.column, position.row)}`;
-  return target ? `${from}, skal til ${formatCell(target.column, target.row)}` : from;
-}
-
 const CAUGHT_BY: Record<Clue, string> = {
   heard: 'Det hørte radaren din.',
   seen: 'Det fikk øye på deg.',
@@ -501,7 +438,7 @@ const CAUGHT_BY: Record<Clue, string> = {
   jammer: 'Det hørte jammeren din.',
 };
 
-function describe(event: WorldEvent, world: World): string {
+function describe(event: Exclude<WorldEvent, { type: 'message' | 'intercepted' }>, world: World): string {
   switch (event.type) {
     case 'signal':
       return `Fremmed radar i retning ${formatCourse(event.course)}`;
@@ -511,8 +448,6 @@ function describe(event: WorldEvent, world: World): string {
       return event.remaining === 0
         ? 'Alle depotene er funnet.'
         : `Depot ${event.number} er funnet. Du fikk ett missil, ${CONFIG.guns.depotStock} salver og en kodenøkkel. ${event.remaining} igjen.`;
-    case 'message':
-      return `Melding på ${formatFrequency(event.frequency)} MHz: depot i ${formatCell(event.column, event.row)}`;
     case 'heat':
       return `Varmekilde i retning ${formatCourse(event.course)}`;
     case 'caught':
@@ -521,13 +456,6 @@ function describe(event: WorldEvent, world: World): string {
       return 'Skipet ditt er skutt ned.';
     case 'jammerEmpty':
       return 'Jammeren er tom og lader.';
-    case 'intercepted': {
-      const message = intercept(world);
-      if (!message) return '';
-      return message.position
-        ? `Kodet melding: ${readIntercept(message)}`
-        : 'Kodet melding fra et fremmed skip. Et depot kan gi deg nøkkelen.';
-    }
     case 'incoming':
       return `Missil på vei fra ${formatCourse(event.course)}. Tiden står stille mens du velger.`;
     case 'evaded':
@@ -563,12 +491,6 @@ function row(title: string, ...details: string[]): HTMLElement {
   name.textContent = title;
   item.append(name, details.filter(Boolean).join(', '));
   return item;
-}
-
-function cellCenter(cell: Cell): Point {
-  const corner = cellCorner(cell);
-  const half = CONFIG.grid.cellSize / 2;
-  return { x: corner.x + half, y: corner.y + half };
 }
 
 function press(button: HTMLElement, pressed: boolean): void {

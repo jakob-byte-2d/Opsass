@@ -48,7 +48,7 @@ describe('droner', () => {
     let farthest = 0;
     let events: WorldEvent[] = [];
     for (let i = 0; i < 2 * TRIP && events.length === 0; i++) {
-      events = advanceWorld(world);
+      events = advanceWorld(world).filter((e) => e.type !== 'message');
       const [drone] = world.hangar.out;
       if (drone) farthest = Math.max(farthest, drone.position.x);
     }

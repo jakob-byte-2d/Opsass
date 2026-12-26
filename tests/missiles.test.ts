@@ -22,7 +22,7 @@ function run(world: World, seconds: number): WorldEvent['type'][] {
     .flat()
     .map((e) => e.type)
     // Skipet som jakter, slår på radaren, og det blir hørt.
-    .filter((type) => type !== 'signal');
+    .filter((type) => type !== 'signal' && type !== 'message');
 }
 
 /** Det fremmede skipet flyr bort fra spilleren uten radar, og depotene er langt unna. */

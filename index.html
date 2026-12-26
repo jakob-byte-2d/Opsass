@@ -27,11 +27,16 @@
         <canvas id="map"></canvas>
         <p id="hint" class="hint">Trykk på kartet eller dra i kompasset for å velge kurs. Velg så en fart.</p>
         <p id="notice" class="hint" role="status" hidden></p>
-        <button id="radio-open" class="radio-open" aria-controls="panel-radio">
-          <small>Radio</small>
-          <span id="radio-frequency"></span>
-          <span id="radio-bars" class="bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
-        </button>
+        <section id="radio" class="radio" aria-label="Radio">
+          <div class="tuning">
+            <b class="frequency"></b>
+            <span class="bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+          </div>
+          <input type="range" aria-label="Frekvens" />
+          <p class="operation"><span>Operasjon</span> <span></span></p>
+          <p class="enemy"><span>Fiende</span> <span></span></p>
+          <button class="message" title="Merk på kartet"></button>
+        </section>
         <button id="decoy" class="decoy" hidden></button>
         <button id="restart" class="restart" hidden>Nytt kart</button>
         <button id="follow" class="follow" hidden>Følg skipet</button>
@@ -127,25 +132,6 @@
             </div>
             <div class="action">
               <button id="bearings-toggle"></button>
-            </div>
-          </div>
-          <div id="panel-radio" class="panel" role="group" aria-labelledby="radio-open" hidden>
-            <canvas
-              id="radio-dial"
-              class="scope dial"
-              role="slider"
-              tabindex="0"
-              aria-label="Frekvens i MHz"
-              aria-valuemin="3"
-              aria-valuemax="9"
-            ></canvas>
-            <div class="readout">
-              <p id="radio-status"></p>
-              <ul id="clues" aria-label="Spor fra radioen"></ul>
-            </div>
-            <div class="action nudge" role="group" aria-label="Juster frekvensen">
-              <button data-tune="-1" aria-label="0,1 MHz ned">−0,1</button>
-              <button data-tune="1" aria-label="0,1 MHz opp">+0,1</button>
             </div>
           </div>
           <div id="panel-infrared" class="panel" role="tabpanel" aria-labelledby="tab-infrared" hidden>
@@ -264,7 +250,7 @@
           <dt>Våpen</dt><dd>Velg retning og avstand for missiler. Kanonene skyter selv på kort hold når de har fri ild.</dd>
           <dt>Droner</dt><dd>Speider der du sender dem, og kommer hjem igjen.</dd>
           <dt>Jammer</dt><dd>Blinder radar og missiler i nærheten, men høres langt unna.</dd>
-          <dt>Radio</dt><dd>Trykk på feltet øverst til høyre på kartet. Finn frekvensene til depotene. To meldinger gir ruta et depot ligger i.</dd>
+          <dt>Radio</dt><dd>Ligger øverst til høyre på kartet. Operasjonen melder om depoter og fienden. To meldinger gir ruta et depot ligger i. Trykk på en melding for å merke stedet. Fienden sender kryptert, og depotene gir deg nøkkelen.</dd>
         </dl>
       </dialog>
     </main>

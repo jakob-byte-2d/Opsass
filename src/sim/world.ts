@@ -21,7 +21,7 @@ import {
   type OwnRadar,
   type Radar,
 } from './radar';
-import { createStations, receiveRadio, type Station } from './radio';
+import { createRadio, receiveRadio, type Briefing, type Radio } from './radio';
 import { random, randomBetween, randomNormal, type RandomSource } from './random';
 import { advanceThreats, returnFire, type Decoy, type Threat } from './threats';
 import { advanceSecond, createVessel, orderCourse, orderSpeed, type Vessel } from './vessel';
@@ -36,7 +36,7 @@ export interface Track {
 
 export interface Depot {
   position: Point;
-  station: Station;
+  briefing: Briefing;
   /** Om skipet har vært der. En drone kan bare se at det er et depot. */
   found: boolean;
   track: Track;
@@ -83,7 +83,7 @@ export interface World {
   jammer: Jammer;
   /** Det spilleren har merket på kartet. */
   marks: Mark[];
-  radio: { frequency: number };
+  radio: Radio;
   /** Vinkelen fra baugen til der sensoren peker. Positiv er styrbord. */
   infrared: { offset: number };
   depots: Depot[];
@@ -121,7 +121,8 @@ export type WorldEvent =
   | { type: 'discovered'; number: number; remaining: number }
   | { type: 'sighted'; number: number }
   | { type: 'signal'; course: number }
-  | { type: 'message'; frequency: number; column: number | null; row: number | null }
+  /** En melding på operasjonsfrekvensen. Innholdet hentes fra `operationMessage()`. */
+  | { type: 'message' }
   | { type: 'heat'; course: number }
   | { type: 'locked' }
   | { type: 'hit' }
@@ -148,14 +149,11 @@ export function createWorld(seed: number): World {
   const vessel = createVessel();
   const places = placeDepots(source, vessel.position);
   const stranger = createStranger(source, vessel.position, places);
-  const stations = createStations(source, places.length);
-  const coded = createCodedStation(
-    source,
-    stations.map((s) => s.frequency),
-  );
-  const depots = places.map((position, i) => ({
+  const radio = createRadio(source);
+  const coded = createCodedStation(source, [radio.operation]);
+  const depots = places.map((position) => ({
     position,
-    station: stations[i],
+    briefing: { column: false, row: false },
     found: false,
     track: unknownTrack(),
   }));
@@ -168,7 +166,7 @@ export function createWorld(seed: number): World {
     echoes: [],
     marks: [],
     jammer: { on: false, charge: 1 },
-    radio: { frequency: CONFIG.radio.minFrequency },
+    radio,
     infrared: { offset: 0 },
     depots,
     stranger,

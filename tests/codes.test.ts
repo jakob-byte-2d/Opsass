@@ -23,11 +23,9 @@ test('sender på en egen frekvens i alle spill', () => {
   for (let seed = 1; seed <= 200; seed++) {
     const world = tuned(seed);
     expect(radioStrength(world)).toBe(1);
-    for (const { station } of world.depots) {
-      expect(Math.abs(station.frequency - world.coded.frequency)).toBeGreaterThanOrEqual(
-        radio.minGap,
-      );
-    }
+    expect(Math.abs(world.radio.operation - world.coded.frequency)).toBeGreaterThanOrEqual(
+      radio.minGap,
+    );
   }
 });
 

@@ -1,12 +1,10 @@
 import { CONFIG } from '../sim/config';
 import { pointAlong, turnBetween, type Point } from '../sim/geometry';
-import { intercept } from '../sim/codes';
 import { heatSources, infraredCourse } from '../sim/infrared';
-import { radioClues, radioStrength } from '../sim/radio';
 import { knownThreats } from '../sim/threats';
 import { sights, type World } from '../sim/world';
 import { circle, O, ray, shade, toRadians, traceSeekField } from './canvas';
-import { formatCourse, formatFrequency, formatShare } from './format';
+import { formatCourse, formatShare } from './format';
 import { PALETTE } from './palette';
 
 /** Avstand mellom ringene på radaren. */
@@ -101,69 +99,6 @@ export function drawListeningScope(
   ctx.strokeStyle = PALETTE.dangerOnDark;
   ctx.lineWidth = 4;
   for (const { heard } of knownThreats(world)) if (heard !== null) ray(ctx, heard, 0, radius);
-  ctx.restore();
-}
-
-/** Vinkelen på skalaen for en frekvens. Bunnen av skiva er åpen, så endene ikke møtes. */
-const { minFrequency, maxFrequency } = CONFIG.radio;
-const BAND_ANGLE = 150;
-
-export function frequencyToAngle(frequency: number): number {
-  const part = (frequency - minFrequency) / (maxFrequency - minFrequency);
-  return (part * 2 - 1) * BAND_ANGLE;
-}
-
-export function angleToFrequency(angle: number): number {
-  const part = (Math.max(-BAND_ANGLE, Math.min(BAND_ANGLE, angle)) / BAND_ANGLE + 1) / 2;
-  return minFrequency + part * (maxFrequency - minFrequency);
-}
-
-/** Radioskiva: skala rundt, valgt frekvens i midten og signalstyrken som fem søyler. */
-export function drawRadioDial(ctx: CanvasRenderingContext2D, size: number, world: World): void {
-  const radius = beginScope(ctx, size);
-  const { frequency } = world.radio;
-  ctx.strokeStyle = PALETTE.scopeText;
-  ctx.fillStyle = PALETTE.scopeText;
-  ctx.font = '13px B612, system-ui, sans-serif';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  for (let mark = minFrequency; mark <= maxFrequency; mark += 500) {
-    const major = mark % 1000 === 0;
-    const angle = frequencyToAngle(mark);
-    ctx.lineWidth = major ? 2 : 1;
-    ray(ctx, angle, radius - (major ? 12 : 7), radius - 2);
-    if (!major) continue;
-    const at = pointAlong(O, angle, radius - 22);
-    ctx.fillText(`${mark / 1000}`, at.x, at.y);
-  }
-  // Frekvenser spilleren har fått melding på, er lette å finne tilbake til.
-  ctx.fillStyle = PALETTE.radioOnDark;
-  for (const clue of radioClues(world)) {
-    const at = pointAlong(O, frequencyToAngle(clue.frequency), radius - 5);
-    circle(ctx, 4, at);
-    ctx.fill();
-  }
-  const message = intercept(world);
-  if (message) {
-    ctx.fillStyle = PALETTE.dangerOnDark;
-    circle(ctx, 4, pointAlong(O, frequencyToAngle(message.frequency), radius - 5));
-    ctx.fill();
-  }
-  ctx.strokeStyle = PALETTE.beam;
-  ctx.lineWidth = 4;
-  ray(ctx, frequencyToAngle(frequency), radius - 32, radius - 4);
-
-  ctx.fillStyle = PALETTE.text;
-  ctx.font = '700 26px B612, system-ui, sans-serif';
-  ctx.fillText(formatFrequency(frequency), 0, -8);
-  ctx.font = '12px B612, system-ui, sans-serif';
-  ctx.fillText('MHz', 0, 13);
-  const bars = Math.round(radioStrength(world) * 5);
-  for (let i = 0; i < 5; i++) {
-    const height = 5 + i * 3;
-    ctx.fillStyle = i < bars ? PALETTE.radioOnDark : PALETTE.scopeLine;
-    ctx.fillRect(-24 + i * 10, 42 - height, 7, height);
-  }
   ctx.restore();
 }
 

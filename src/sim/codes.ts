@@ -1,5 +1,6 @@
 import { CONFIG } from './config';
 import { cellOf, columnName, rowName, type Cell } from './grid';
+import { pickFrequency } from './radio';
 import { randomBetween, type RandomSource } from './random';
 import type { World, WorldEvent } from './world';
 
@@ -21,23 +22,17 @@ export interface CodedStation {
 
 /** Det spilleren vet om den siste meldingen. En del uten nøkkel er null. */
 export interface Intercept {
-  frequency: number;
   time: number;
   cipher: string;
   position: Cell | null;
   target: Cell | null;
 }
 
-const { minFrequency, maxFrequency, step, minGap } = CONFIG.radio;
 const { cells } = CONFIG.grid;
 const config = CONFIG.codes;
 
 export function createCodedStation(source: RandomSource, taken: number[]): CodedStation {
-  let frequency = minFrequency;
-  while ([minFrequency, ...taken].some((other) => Math.abs(other - frequency) < minGap)) {
-    const steps = Math.round(randomBetween(source, 0, (maxFrequency - minFrequency) / step));
-    frequency = minFrequency + steps * step;
-  }
+  const frequency = pickFrequency(source, taken);
   const shift = () => Math.floor(randomBetween(source, 1, cells));
   return {
     frequency,
@@ -71,10 +66,9 @@ export function receiveCoded(world: World, events: WorldEvent[]): void {
 }
 
 export function intercept(world: World): Intercept | null {
-  const { frequency, shifts, keys, last } = world.coded;
+  const { shifts, keys, last } = world.coded;
   if (!last || world.stranger.destroyed) return null;
   return {
-    frequency,
     time: last.time,
     cipher: `${encode(last.position, shifts.position)} ${encode(last.target, shifts.target)}`,
     position: keys >= 1 ? last.position : null,

@@ -12,8 +12,8 @@ function run(world: World, seconds: number): WorldEvent['type'][] {
   return Array.from({ length: seconds }, () => advanceWorld(world))
     .flat()
     .map((e) => e.type)
-    // Infrarødt peker mot nord og er ikke det som testes her.
-    .filter((type) => type !== 'heat');
+    // Radioen og infrarødt er ikke det som testes her.
+    .filter((type) => type !== 'heat' && type !== 'message');
 }
 
 function emptyWorld(seed = 1): World {

@@ -1,13 +1,12 @@
 import '@fontsource/b612/latin-400.css';
 import '@fontsource/b612/latin-700.css';
 import './style.css';
-import { CONFIG } from './sim/config';
 import { bearingTo, distance, type Point } from './sim/geometry';
 import { aimDrone, recallDrones, sendDrone, setDroneDistance } from './sim/drones';
 import { setFreeFire } from './sim/guns';
 import { aimInfrared, infraredCourse } from './sim/infrared';
 import { setJammer } from './sim/jammer';
-import { addMark, removeMark, setMarkKind, type Mark } from './sim/marks';
+import { addMark, removeMark, setMarkKind, type Mark, type MarkKind } from './sim/marks';
 import { aimMissile, launchMissile, setSeekDistance } from './sim/missiles';
 import { aimSector, echoPosition, setRadar, setReach, setSector } from './sim/radar';
 import { tuneRadio } from './sim/radio';
@@ -129,9 +128,7 @@ const hud = new Hud({
   onMarkClose: redraws(() => (selectedMark = null)),
   onToggleBearings: redraws(() => (showOldBearings = !showOldBearings)),
   onTune: redraws((frequency) => tuneRadio(world, frequency)),
-  onTuneSteps: redraws((steps) =>
-    tuneRadio(world, world.radio.frequency + steps * CONFIG.radio.step),
-  ),
+  onMarkMessage: redraws((position, kind) => markPlace(position, kind)),
   onAim: aims((degrees) => aimInfrared(world, degrees)),
   onAimBy: aims((degrees) => aimInfrared(world, infraredCourse(world) + degrees)),
   onMissileCourse: aims((degrees) => aimMissile(world, degrees)),
@@ -185,13 +182,18 @@ function markEcho(offset: Point): void {
   selectAndReveal(addMark(world, best?.position ?? point));
 }
 
-/** Merker det dronene ser nå. Et depot som alt er merket, får ikke en ny markering. */
+/** Merker det dronene ser nå. */
 function markScouted(): void {
   for (const { kind, position } of scouted(world)) {
     if (kind === 'wreck') continue;
-    const known = world.marks.find((mark) => distance(mark.position, position) < 0.1);
-    selectAndReveal(known ?? addMark(world, position, kind));
+    markPlace(position, kind);
   }
+}
+
+/** Et sted som alt er merket, får ikke en ny markering. */
+function markPlace(position: Point, kind: MarkKind): void {
+  const known = world.marks.find((mark) => distance(mark.position, position) < 0.1);
+  selectAndReveal(known ?? addMark(world, position, kind));
 }
 
 /** En markering satt fra en fane kan ligge utenfor det kartet viser. */
@@ -210,8 +212,6 @@ function advance(seconds: number): void {
     dirty = true;
     for (const event of advanceWorld(world)) {
       hud.announce(event, world);
-      // En ny melding kan gjelde en rute utenfor det kartet viser.
-      if (event.type === 'message' && camera.following) showReach();
       // Et skip på synsavstand krever raske valg, så hurtigspolingen stopper.
       // Et missil er framme på noen sekunder, så spilleren får tid til å velge.
       if (event.type === 'incoming') paused = true;

@@ -18,7 +18,7 @@ function run(world: World, seconds: number): WorldEvent['type'][] {
   return Array.from({ length: seconds }, () => advanceWorld(world))
     .flat()
     .map((e) => e.type)
-    .filter((type) => type !== 'heat' && type !== 'signal');
+    .filter((type) => type !== 'heat' && type !== 'signal' && type !== 'message');
 }
 
 function worldWithStranger(miles: number, seed = 1): World {
