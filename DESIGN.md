@@ -19,6 +19,7 @@ Et mobilspill om å navigere og kjempe med luftskip, og senere kanskje en flåte
 - Spillet har en menyknapp. Innholdet i menyen er forslag.
 - Spilleren velger kurs slik man gjør på et skip. Et trykk på kartet setter kursen i faner man navigerer fra, som Styring, Radar og Lytting. Dette erstatter regelen om at et trykk alltid setter kursen.
 - Missiler, droner og de andre systemene styres når fanen deres er åpen. Retningen til for eksempel et missil settes ved å trykke på kartet, ikke ved å dra i en knapp på siktet. At det samme gjelder Droner og Infrarødt, og at Jammer setter kursen, er Claudes tolkning.
+- Kartet skal ikke flytte seg når spilleren velger retning for droner eller missiler. At det gjelder infrarødt og radarsektoren også, er Claudes tolkning.
 - Panelet nederst er bare et kontrollpanel. Bildet fra radaren og infrarødt, og peilingene til andre radarer, vises på kartet, men bare mens fanen de hører til er åpen.
 - Avstanden for missiler og droner settes med en skyver.
 - Dronene skal ha mye lengre rekkevidde enn de første 15 nm. Tallet 60 nm er forslag.
@@ -85,7 +86,7 @@ Ett luftskip på et åpent, tomt kart med tre skjulte depoter og ett fremmed ski
 - Når fanen byttes, forsvinner bildet, men instrumentet virker videre i bakgrunnen. En lampe i fanen viser at det er på eller har funnet noe. Markeringer blir stående.
 - Styring viser bare kursstripa, som er synlig i alle faner.
 - Mens spilleren stiller inn noe, og i fire sekunder etterpå, er siktet tydelig.
-- Når siktet rekker lenger enn kartet viser, zoomer det ut til fanen byttes. Flytter eller zoomer spilleren kartet selv, blir det som det er.
+- Når fanen åpnes eller avstanden endres, zoomer kartet ut hvis siktet rekker lenger enn det viser. Det varer til fanen byttes. Flytter eller zoomer spilleren kartet selv, blir det som det er.
 - Meldinger kommer kort øverst.
 - «Trykk: kurs» eller «Trykk: sikte» står nederst til venstre og viser hva et trykk gjør i den åpne fanen.
 - En rød pil peker inn mot skipet fra den kanten et missil kommer. Den vises i alle faner, og følger det spilleren vet: der missilet er sett, der søkeren høres, eller retningen fra varselet.

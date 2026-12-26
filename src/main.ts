@@ -90,13 +90,20 @@ function redraws<T extends unknown[]>(action: (...args: T) => void): (...args: T
   };
 }
 
-/** En handling som stiller inn et instrument, og derfor viser siktet tydelig på kartet. */
+/** En handling som stiller inn et instrument, og derfor viser siktet tydelig. Kartet ligger i ro. */
 function aims<T extends unknown[]>(action: (...args: T) => void): (...args: T) => void {
   return redraws((...args: T) => {
     action(...args);
     isAiming = true;
     aimedAt = performance.now();
-    showReach();
+  });
+}
+
+/** En ny avstand kan nå utenfor kartet. Da zoomer det ut, hvis ikke spilleren har flyttet det. */
+function reaches<T extends unknown[]>(action: (...args: T) => void): (...args: T) => void {
+  return aims((...args: T) => {
+    action(...args);
+    if (camera.following) showReach();
   });
 }
 
@@ -110,7 +117,7 @@ function showReach(): void {
 function openTab(): void {
   isAiming = false;
   camera.endPeek();
-  // Har spilleren flyttet kartet, blir det liggende til noe stilles inn.
+  // Har spilleren flyttet kartet, blir det liggende.
   if (camera.following) showReach();
 }
 
@@ -120,7 +127,7 @@ const hud = new Hud({
   onSpeed: redraws((knots) => orderSpeed(world.vessel, knots)),
   onTimeScale: redraws((scale) => (timeScale = scale)),
   onRadar: redraws(() => setRadar(world, !world.radar.on)),
-  onReach: aims((miles) => setReach(world, miles)),
+  onReach: reaches((miles) => setReach(world, miles)),
   onSector: aims(() => setSector(world, !world.radar.sector.on)),
   onAim: (tool, course) => aimTool(tool, course),
   onAimAhead: (tool) => aimTool(tool, world.vessel.heading),
@@ -136,10 +143,10 @@ const hud = new Hud({
   onToggleBearings: redraws(() => (showOldBearings = !showOldBearings)),
   onTune: redraws((frequency) => tuneRadio(world, frequency)),
   onMarkMessage: redraws((position, kind) => markPlace(position, kind)),
-  onSeekDistance: aims((miles) => setSeekDistance(world, miles)),
+  onSeekDistance: reaches((miles) => setSeekDistance(world, miles)),
   onLaunch: redraws(() => launchMissile(world)),
   onFreeFire: aims((on) => setFreeFire(world, on)),
-  onDroneDistance: aims((miles) => setDroneDistance(world, miles)),
+  onDroneDistance: reaches((miles) => setDroneDistance(world, miles)),
   onSendDrone: redraws(() => sendDrone(world)),
   onRecallDrones: redraws(() => recallDrones(world)),
   onDecoy: redraws(() => dropDecoy(world)),
