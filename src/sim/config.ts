@@ -121,7 +121,10 @@ export const CONFIG = {
     count: 2,
     speed: 60,
     minDistance: 2,
-    maxDistance: 15,
+    /** Fra midten av rutenettet til kanten. */
+    maxDistance: 60,
+    distanceStep: 2,
+    startDistance: 20,
     /** Så lenge blir en drone ved målet før den flyr hjem. */
     waitSeconds: 600,
     sightRange: 3,

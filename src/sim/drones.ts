@@ -28,7 +28,7 @@ export function aimDrone(world: World, course: number): void {
 export function setDroneDistance(world: World, miles: number): void {
   world.hangar.distance = Math.min(
     config.maxDistance,
-    Math.max(config.minDistance, Math.round(miles)),
+    Math.max(config.minDistance, Math.round(miles / config.distanceStep) * config.distanceStep),
   );
 }
 

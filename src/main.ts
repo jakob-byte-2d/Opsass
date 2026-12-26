@@ -107,11 +107,12 @@ const hud = new Hud({
   }),
   onRestart: redraws(restart),
   onTab: redraws(() => {
-    if (!camera.following) return;
     if (hud.openPanel === 'panel-missiles') {
-      camera.fit(CONFIG.missiles.maxSeekFrom / 2 + CONFIG.missiles.seekLength);
+      showDistance(world.launcher.seekFrom + CONFIG.missiles.seekLength);
     }
-    if (hud.openPanel === 'panel-drones') camera.fit(CONFIG.drones.maxDistance);
+    if (hud.openPanel === 'panel-drones') {
+      showDistance(world.hangar.distance + CONFIG.drones.sightRange);
+    }
   }),
 });
 

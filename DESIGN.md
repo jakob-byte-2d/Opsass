@@ -14,6 +14,7 @@ Et mobilspill om å navigere og kjempe med luftskip, og senere kanskje en flåte
 - Spilleren velger kurs slik man gjør på et skip. Et trykk på kartet setter alltid kursen til skipet, uansett fane.
 - Missiler, droner og de andre systemene styres bare fra fanen sin.
 - Avstanden for missiler og droner settes med en skyver.
+- Dronene skal ha mye lengre rekkevidde enn de første 15 nm. Tallet 60 nm er forslag.
 - Kursen vises som en stripe på kartet.
 - Droner får sin egen fane. Hva dronene gjør, er ikke bestemt av Jakob ennå.
 - Spillet får jammer og kodede meldinger. Jammeren forstyrrer radar og missiler, men røper skipet. Spilleren samler nøkler for å lese fiendens radio. Detaljene er forslag.
@@ -95,8 +96,8 @@ Ett luftskip på et åpent, tomt kart med tre skjulte depoter og ett fremmed ski
 
 Dette er Claudes forslag til hva dronene gjør.
 
-- Skipet har to droner. Spilleren velger retning og avstand, fra 2 til 15 nm.
-- En drone flyr i 60 knop, venter 10 minutter ved målet og flyr så hjem. Den kan kalles hjem før, og brukes igjen etterpå.
+- Skipet har to droner. Spilleren velger retning og avstand, fra 2 til 60 nm.
+- En drone flyr i 60 knop, venter 10 minutter ved målet og flyr så hjem. En tur helt ut og hjem tar litt over to timer i spillet. Den kan kalles hjem før, og brukes igjen etterpå.
 - Den ser 3 nm rundt seg hele veien. Den kjenner igjen både depoter og skip, der radaren bare gir en kontakt.
 - Et depot dronen ser, blir merket på kartet, men skipet må selv fly dit for at det skal telle.
 - Dronen sender ikke noe som kan høres. Kommer den nærmere enn 1,5 nm fra det fremmede skipet, blir den skutt ned, og skipet får retningen mot spilleren.
@@ -207,7 +208,7 @@ Narremålene virker altså, mens det å bare svinge unna ikke hjelper mot missil
 
 Den stille spilleren, som ikke bruker radar og viker unna varmekilder, vant 87 % av 100 kart uten å bruke narremål.
 
-Dronene er ikke målt på samme måte.
+To droner sendt i tilfeldige, motsatte retninger fant minst ett depot på 10 % av 100 kart med 16 nm, 20 % med 30 nm og 22 % med 60 nm. En lang tur er altså ingen snarvei uten spor å gå etter.
 
 #### Før det fremmede skipet kunne skyte
 

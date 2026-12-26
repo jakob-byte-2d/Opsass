@@ -159,12 +159,14 @@ export class Hud {
       byId('seek-distance'),
       missiles.minSeekFrom,
       missiles.maxSeekFrom,
+      missiles.seekStep,
       actions.onSeekDistance,
     );
     this.droneSlider = new DistanceSlider(
       byId('drone-distance'),
       drones.minDistance,
       drones.maxDistance,
+      drones.distanceStep,
       actions.onDroneDistance,
     );
     this.launchButton.addEventListener('click', actions.onLaunch);

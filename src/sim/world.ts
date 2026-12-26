@@ -167,7 +167,12 @@ export function createWorld(seed: number): World {
       seekFrom: 10,
     },
     missiles: [],
-    hangar: { ready: CONFIG.drones.count, course: 0, distance: 10, out: [] },
+    hangar: {
+      ready: CONFIG.drones.count,
+      course: 0,
+      distance: CONFIG.drones.startDistance,
+      out: [],
+    },
     threats: [],
     decoys: { stock: CONFIG.threats.decoys, burning: [] },
     damaged: false,

@@ -1,6 +1,6 @@
 import { attachSlide, part } from './slide';
 
-/** Skyver for avstand i hele nautiske mil. Lengst unna er øverst. */
+/** Skyver for avstand i nautiske mil. Lengst unna er øverst. */
 export class DistanceSlider {
   private readonly filled = part('actual');
   private readonly handle = part('handle');
@@ -10,6 +10,7 @@ export class DistanceSlider {
     private readonly element: HTMLElement,
     private readonly min: number,
     private readonly max: number,
+    stepSize: number,
     onDistance: (miles: number) => void,
   ) {
     const track = part('track');
@@ -21,7 +22,7 @@ export class DistanceSlider {
     attachSlide(element, track, {
       onDrag: choose,
       onTap: choose,
-      onStep: (step) => onDistance(this.miles + step),
+      onStep: (step) => onDistance(this.miles + step * stepSize),
     });
   }
 
