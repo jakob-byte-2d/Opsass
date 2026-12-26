@@ -11,7 +11,7 @@ import { advanceDrones, type Hangar } from './drones';
 import { advanceGuns, createGuns, type Battery, type Guns, type Salvo } from './guns';
 import { watchHeat } from './infrared';
 import { advanceJammer, isJammed, type Jammer } from './jammer';
-import type { Mark } from './marks';
+import { clearSeenMarks, type Mark } from './marks';
 import { advanceMissiles, type Launcher, type Missile } from './missiles';
 import {
   beamPasses,
@@ -81,7 +81,7 @@ export interface World {
   /** Det som lyser på radarskjermen, eldste først. */
   echoes: Echo[];
   jammer: Jammer;
-  /** Det spilleren har merket på kartet. */
+  /** Det som er merket på kartet, av spilleren eller radioen. */
   marks: Mark[];
   radio: Radio;
   /** Vinkelen er fra baugen til der sensoren peker. Positiv er styrbord. */
@@ -283,10 +283,15 @@ export function allDepotsFound(world: World): boolean {
   return world.depots.every((d) => d.found);
 }
 
+/** Om kartet er vunnet eller tapt. Da står spillet stille. */
+export function isOver(world: World): boolean {
+  return world.defeat !== null || allDepotsFound(world);
+}
+
 /** Flytter spillet ett sekund fram. Endrer `world` og returnerer det som skjedde. */
 export function advanceWorld(world: World): WorldEvent[] {
   const events: WorldEvent[] = [];
-  if (world.defeat) return events;
+  if (isOver(world)) return events;
   world.time += 1;
   advanceSecond(world.vessel);
   advanceStranger(world);
@@ -301,6 +306,7 @@ export function advanceWorld(world: World): WorldEvent[] {
   receiveCoded(world, events);
   watchHeat(world, events);
   lookOut(world, events);
+  clearSeenMarks(world);
   advanceGuns(world, events);
   world.bearings = world.bearings.filter(
     (b) => world.time - b.time <= CONFIG.listening.keepSeconds,
@@ -384,7 +390,7 @@ export function hunt(world: World, clue: Clue, target: Point): void {
 /** Tar `points` av skroget. Er det halve borte, går skipet saktere, og uten skrog er det skutt ned. */
 export function damageVessel(world: World, points: number, events: WorldEvent[]): void {
   // Et vunnet kart kan ikke tapes.
-  if (points === 0 || world.defeat || allDepotsFound(world)) return;
+  if (points === 0 || isOver(world)) return;
   world.hull = Math.max(0, world.hull - points);
   if (world.hull === 0) {
     world.defeat = 'shot';

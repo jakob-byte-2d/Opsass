@@ -3,7 +3,8 @@ import { CONFIG } from '../src/sim/config';
 import { pointAlong } from '../src/sim/geometry';
 import { cellCorner, cellOf, columnName, rowName } from '../src/sim/grid';
 import { aimInfrared, heatSources, infraredCourse } from '../src/sim/infrared';
-import { operationMessage, radioStrength, tuneRadio } from '../src/sim/radio';
+import { removeMark, setMarkKind } from '../src/sim/marks';
+import { operationLog, operationMessage, radioStrength, tuneRadio } from '../src/sim/radio';
 import { orderCourse, orderSpeed } from '../src/sim/vessel';
 import { advanceWorld, createWorld, sights, type World, type WorldEvent } from '../src/sim/world';
 
@@ -124,6 +125,41 @@ describe('radio', () => {
     expect(first).toMatchObject({ column: cellOf(world.depots[0].position).column, row: null });
   });
 
+  test('ruta til hvert depot gjentas så lenge depotet ikke er sett', () => {
+    const world = quietWorld();
+    listen(world, 9);
+    const repeated = listen(world, 9).filter((m) => m.kind === 'depot');
+    for (const { position } of world.depots) {
+      expect(repeated.filter((m) => cellOf(position).column === m.column && cellOf(position).row === m.row)).toHaveLength(2);
+    }
+  });
+
+  test('loggen har hvert depot én gang og bare de siste observasjonene', () => {
+    const world = quietWorld();
+    listen(world, 30);
+    const log = operationLog(world);
+    expect(log.filter((m) => m.kind === 'depot')).toHaveLength(world.depots.length);
+    expect(log.filter((m) => m.kind === 'sighting')).toHaveLength(radio.loggedSightings);
+    expect(log.map((m) => m.time)).toEqual(log.map((m) => m.time).sort((a, b) => b - a));
+    world.depots[1].track.number = 1;
+    expect(operationLog(world).filter((m) => m.done)).toHaveLength(1);
+  });
+
+  test('en hel depotrute merkes på kartet én gang, til depotet er sett', () => {
+    const world = quietWorld();
+    listen(world, 9);
+    expect(world.marks.map((m) => [m.kind, m.depot, cellOf(m.position)])).toEqual(
+      world.depots.map(({ position }, i) => ['depot', i, cellOf(position)]),
+    );
+    // Det spilleren sletter, kommer ikke tilbake, og det spilleren endrer, blir et eget notat.
+    removeMark(world, world.marks[0].id);
+    setMarkKind(world, world.marks[0].id, 'unknown');
+    listen(world, 9);
+    world.depots.forEach((d) => (d.track.number = 1));
+    run(world, 1);
+    expect(world.marks.map((m) => [m.kind, m.depot])).toEqual([['unknown', null]]);
+  });
+
   test('et depot som er sett, meldes ikke mer', () => {
     const world = quietWorld();
     listen(world, 2);
@@ -132,8 +168,6 @@ describe('radio', () => {
       if (message.kind === 'depot') expect(message.column).not.toBeNull();
     }
     expect(world.depots[0].briefing.row && world.depots[1].briefing.row).toBe(true);
-    const { last } = world.radio;
-    if (last?.kind === 'depot') expect(last.index).not.toBe(0);
     world.depots.forEach((d) => (d.track.number = 1));
     expect(listen(world, 6).every((m) => m.kind === 'sighting')).toBe(true);
   });

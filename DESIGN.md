@@ -15,6 +15,7 @@ Et mobilspill om å navigere og kjempe med luftskip, og senere kanskje en flåte
 - Radioen er ikke en fane. Hele radioen er alltid synlig øverst til høyre på kartet, med en skyver for frekvens.
 - Operasjonsfrekvensen er alltid oppgitt. Der får spilleren meldinger om depoter og observasjoner av fienden.
 - Fienden sender kryptert på en annen oppgitt frekvens. Etter hvert får spilleren en nøkkel som gjør det mulig å lese signalene.
+- Radioen skal ha en liten logg, og depotruter skal merkes på kartet av seg selv. En tekst på kartet viser hva et trykk gjør. Et missil vises med en rød pil ved skipet, pause vises tydelig, og både seier og tap har en sluttskjerm. Utformingen er forslag.
 - Spillet har en menyknapp. Innholdet i menyen er forslag.
 - Spilleren velger kurs slik man gjør på et skip. Et trykk på kartet setter kursen i faner man navigerer fra, som Styring, Radar og Lytting. Dette erstatter regelen om at et trykk alltid setter kursen.
 - Missiler, droner og de andre systemene styres når fanen deres er åpen. Retningen til for eksempel et missil settes ved å trykke på kartet, ikke ved å dra i en knapp på siktet. At det samme gjelder Droner og Infrarødt, og at Jammer setter kursen, er Claudes tolkning.
@@ -86,6 +87,14 @@ Ett luftskip på et åpent, tomt kart med tre skjulte depoter og ett fremmed ski
 - Mens spilleren stiller inn noe, og i fire sekunder etterpå, er siktet tydelig.
 - Når siktet rekker lenger enn kartet viser, zoomer det ut til fanen byttes. Flytter eller zoomer spilleren kartet selv, blir det som det er.
 - Meldinger kommer kort øverst.
+- «Trykk: kurs» eller «Trykk: sikte» står nederst til venstre og viser hva et trykk gjør i den åpne fanen.
+- En rød pil peker inn mot skipet fra den kanten et missil kommer. Den vises i alle faner, og følger det spilleren vet: der missilet er sett, der søkeren høres, eller retningen fra varselet.
+- Når tiden står stille, får kartet gul ramme og knappen «Pause. Fortsett», som går videre i 1×.
+
+### Slutten på et kart
+
+- Spillet stopper når kartet er vunnet eller tapt, og en sluttskjerm viser årsaken, tiden, antall depoter, om fienden er ødelagt, og skroget.
+- «Se på kartet» lukker den. «Nytt kart» ligger da nederst til venstre, klar av radioen.
 
 ### Menyen
 
@@ -94,7 +103,8 @@ Ett luftskip på et åpent, tomt kart med tre skjulte depoter og ett fremmed ski
 
 ### Markeringer
 
-- En markering er spillerens eget notat. Den er ukjent (sirkel), depot (firkant) eller skip (trekant), står stille og påvirker ikke spillet. Spillet retter den ikke hvis den er feil.
+- Når radioen har gitt hele ruta til et depot, merkes ruta på kartet med en firkant. Den forsvinner når depotet er sett. Sletter spilleren den, kommer den ikke tilbake, og endrer spilleren typen, blir den et eget notat.
+- Ellers er en markering spillerens eget notat. Den er ukjent (sirkel), depot (firkant) eller skip (trekant), står stille og påvirker ikke spillet. Spillet retter den ikke hvis den er feil.
 - **På kartet:** Hold inne for å sette en markering, eller for å velge en som står der. Knapper nederst på kartet endrer typen eller sletter den.
 - **Ekko:** Holder spilleren inne på et ekko, settes markeringen nøyaktig der ekkoet var.
 - **Droner:** «Merk» setter markeringer på alt dronene ser nå, med riktig type.
@@ -131,7 +141,9 @@ Ett luftskip på et åpent, tomt kart med tre skjulte depoter og ett fremmed ski
 - Operasjonen sender hvert femte minutt. To av tre meldinger gjelder depoter, og den tredje gir ruta der fienden sist ble sett.
 - Et depot krever to meldinger: først kolonnen, så raden. Operasjonen gjør seg ferdig med ett depot før det neste. Når alle er kjent, gjentas rutene.
 - Lytter spilleren på en annen frekvens, blir meldingene utsatt, men går ikke tapt.
-- Radioen viser den siste meldingen på frekvensen. Gir den en hel rute, setter et trykk en markering midt i ruta.
+- Alle rutene gjentas etter tur så lenge depotene ikke er sett.
+- Radioen viser den siste meldingen på frekvensen. Et trykk på den åpner loggen med meldinger fra begge frekvensene, nyeste først. Spillet står stille mens loggen er åpen.
+- Loggen har hvert depot én gang, og de fire siste observasjonene og signalene fra fienden. Et trykk på en melding med en hel rute viser og merker stedet. En ny nøkkel leser også de gamle signalene i loggen.
 - Nye meldinger lyser opp i radioen i stedet for å dekke kartet med tekst.
 
 ### Infrarødt
@@ -199,7 +211,7 @@ Dette er også Claudes forslag.
 
 - Det fremmede skipet har tre missiler. Det skyter når det har jaktet i 5 minutter, og venter minst 15 minutter mellom hvert skudd.
 - Vet det bare retningen, gjetter det avstanden, og kan bomme.
-- Et missil flyr i 80 knop. Spilleren får vite om det når det gir ekko på radaren, er nær en drone eller er 2 nm unna, eller når søkeren høres. Infrarødt viser det bare som en varmekilde. Da stopper tiden, så det går an å velge.
+- Et missil flyr i 80 knop. Spilleren får vite om det når det gir ekko på radaren, er nær en drone eller er 2 nm unna, eller når søkeren høres. Infrarødt viser det bare som en varmekilde. Da stopper tiden, så det går an å velge. Å slippe narremål starter ikke tiden igjen.
 - Forsvaret er tre narremål. Knappen ligger på kartet i alle faner så lenge et missil er på vei. Narremålet blir liggende og brenne i 3 minutter, og missilet velger det i 8 av 10 tilfeller. Skipet må likevel 0,3 nm unna, ellers tar det skade av eksplosjonen.
 - Et missil tar halve skroget, så to treff skyter ned skipet. Et nytt depot reparerer alt. Et depot som alt er funnet, gjør det ikke.
 

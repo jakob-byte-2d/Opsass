@@ -11,10 +11,11 @@ import { echoPosition, setRadar, setReach, setSector } from './sim/radar';
 import { tuneRadio } from './sim/radio';
 import { dropDecoy } from './sim/threats';
 import { orderCourse, orderSpeed } from './sim/vessel';
-import { advanceWorld, createWorld, scouted } from './sim/world';
+import { advanceWorld, createWorld, isOver, scouted } from './sim/world';
 import { Camera } from './view/camera';
 import { fitCanvas } from './view/canvas';
 import { drawMap } from './view/drawMap';
+import { Ending } from './view/ending';
 import { Hud } from './view/hud';
 import { attachMapInput } from './view/input';
 import { attachMenu } from './view/menu';
@@ -39,7 +40,7 @@ const camera = new Camera();
 
 let world = createWorld(seedFromUrl() ?? randomSeed());
 let timeScale = 1;
-/** Farten tiden hadde da menyen ble åpnet. */
+/** Farten tiden hadde da menyen eller loggen ble åpnet. */
 let resumeScale = 1;
 let showOldBearings = true;
 let selectedMark: number | null = null;
@@ -69,6 +70,16 @@ function restart(): void {
   camera.following = true;
   openTab();
   hud.clearNotice();
+}
+
+/** Spillet venter mens menyen eller loggen er åpen, og går så videre i samme fart. */
+function standStill(): void {
+  resumeScale = timeScale;
+  timeScale = 0;
+}
+
+function moveOn(): void {
+  timeScale = resumeScale;
 }
 
 /** Pakker inn en handling slik at skjermen tegnes på nytt etterpå. */
@@ -133,9 +144,12 @@ const hud = new Hud({
   onRecallDrones: redraws(() => recallDrones(world)),
   onDecoy: redraws(() => dropDecoy(world)),
   onJammer: redraws(() => setJammer(world, !world.jammer.on)),
+  onLogOpen: redraws(standStill),
+  onLogClose: redraws(moveOn),
   onRestart: redraws(restart),
   onTab: redraws(openTab),
 });
+const ending = new Ending(redraws(restart));
 
 /** Et trykk på kartet retter verktøyet i den åpne fanen. I faner uten et slikt gjelder det skipet. */
 function tapMap(screen: Point): void {
@@ -197,7 +211,7 @@ function selectAndReveal(mark: Mark): void {
 }
 
 function advance(seconds: number): void {
-  if (world.defeat) return;
+  if (isOver(world)) return;
   pending += seconds * TIME_FACTOR * timeScale;
   while (pending >= 1) {
     let paused = false;
@@ -210,8 +224,11 @@ function advance(seconds: number): void {
       if (event.type === 'incoming') paused = true;
       if (event.type === 'sighted' || event.type === 'scouted') timeScale = Math.min(timeScale, 1);
     }
-    if (world.defeat || paused) timeScale = 0;
-    if (paused) pending = 0;
+    if (isOver(world)) {
+      timeScale = pending = 0;
+      hud.clearNotice();
+      ending.show(world);
+    } else if (paused) timeScale = pending = 0;
   }
 }
 
@@ -247,14 +264,7 @@ function frame(now: number): void {
 }
 
 attachMapInput(canvas, camera, () => (dirty = true), redraws(tapMap), redraws(holdMap));
-attachMenu({
-  onOpen: redraws(() => {
-    resumeScale = timeScale;
-    timeScale = 0;
-  }),
-  onClose: redraws(() => (timeScale = resumeScale)),
-  onRestart: redraws(restart),
-});
+attachMenu({ onOpen: redraws(standStill), onClose: redraws(moveOn), onRestart: redraws(restart) });
 document.addEventListener('pointerdown', () => (holding = true));
 for (const end of ['pointerup', 'pointercancel']) {
   document.addEventListener(end, () => (holding = false));

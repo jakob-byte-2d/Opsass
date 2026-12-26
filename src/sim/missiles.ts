@@ -1,7 +1,7 @@
 import { CONFIG } from './config';
 import { bearingTo, distance, normalizeCourse, pointAlong, turnBetween, type Point } from './geometry';
 import { courseAt, offsetTo } from './vessel';
-import { destroyStranger, hunt, type World, type WorldEvent } from './world';
+import { destroyStranger, hunt, isOver, type World, type WorldEvent } from './world';
 
 /** Innstillingene for neste skudd. */
 export interface Launcher {
@@ -38,7 +38,7 @@ export function setSeekDistance(world: World, miles: number): void {
 }
 
 export function canLaunch(world: World): boolean {
-  return world.launcher.stock > 0 && world.defeat === null;
+  return world.launcher.stock > 0 && !isOver(world);
 }
 
 export function launchMissile(world: World): void {

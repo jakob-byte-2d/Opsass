@@ -96,7 +96,7 @@ function isHit(jam: boolean, move: boolean): boolean {
     fooledBy: null,
     ignores: [],
     echoed: false,
-    noticed: false,
+    warned: null,
     lastHeat: null,
   });
   setJammer(world, jam);

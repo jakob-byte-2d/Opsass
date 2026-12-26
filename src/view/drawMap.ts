@@ -1,6 +1,6 @@
 import { CONFIG } from '../sim/config';
 import { pointAlong, type Point } from '../sim/geometry';
-import { cellCorner, columnName, rowName } from '../sim/grid';
+import { cellCorner, cellOf, columnName, rowName } from '../sim/grid';
 import type { Salvo } from '../sim/guns';
 import type { Mark } from '../sim/marks';
 import { knownThreats } from '../sim/threats';
@@ -50,6 +50,7 @@ export function drawMap(view: MapView, world: World): boolean {
   for (const { position, course } of world.missiles) drawDart(view, position, course);
   for (const { position } of knownThreats(world)) if (position) drawFlare(view, position);
   drawHull(view, world.vessel.position, world.vessel.heading, PALETTE.ink);
+  for (const { course } of knownThreats(world)) drawWarning(view, world.vessel.position, course);
   drawCellNames(view);
   return isUnfinished;
 }
@@ -107,8 +108,42 @@ function inView(corner: number, size: number, from: number, to: number): number 
   return end - start < Math.min(12, size) ? null : (start + end) / 2;
 }
 
-/** Markeringene er spillerens egne, og har en farge ingenting i verden har. */
-function drawMark({ ctx, camera, selectedMark }: MapView, { id, position, kind }: Mark): void {
+/** En rød pil inn mot skipet fra den kanten missilet kommer. Den vises i alle faner. */
+function drawWarning({ ctx, camera }: MapView, position: Point, course: number): void {
+  const p = camera.toScreen(position);
+  ctx.save();
+  ctx.translate(p.x, p.y);
+  ctx.rotate((course * Math.PI) / 180);
+  ctx.beginPath();
+  ctx.moveTo(0, -26);
+  ctx.lineTo(13, -46);
+  ctx.lineTo(5, -46);
+  ctx.lineTo(5, -72);
+  ctx.lineTo(-5, -72);
+  ctx.lineTo(-5, -46);
+  ctx.lineTo(-13, -46);
+  ctx.closePath();
+  ctx.fillStyle = PALETTE.danger;
+  ctx.strokeStyle = PALETTE.paper;
+  ctx.lineWidth = 4;
+  ctx.lineJoin = 'round';
+  ctx.stroke();
+  ctx.fill();
+  ctx.restore();
+}
+
+/** Markeringene har en farge ingenting i verden har. Fra radioen er bare ruta kjent. */
+function drawMark({ ctx, camera, selectedMark }: MapView, { id, position, kind, depot }: Mark): void {
+  if (depot !== null) {
+    const corner = camera.toScreen(cellCorner(cellOf(position)));
+    const size = CONFIG.grid.cellSize * camera.scale;
+    ctx.fillStyle = ctx.strokeStyle = PALETTE.mark;
+    ctx.globalAlpha = 0.14;
+    ctx.fillRect(corner.x, corner.y, size, size);
+    ctx.globalAlpha = 1;
+    ctx.lineWidth = 2;
+    ctx.strokeRect(corner.x, corner.y, size, size);
+  }
   const p = camera.toScreen(position);
   ctx.beginPath();
   if (kind === 'depot') ctx.rect(p.x - 9, p.y - 9, 18, 18);

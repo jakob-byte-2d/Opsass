@@ -74,6 +74,8 @@ export const CONFIG = {
     messageSeconds: 300,
     /** Hver så mange meldinger sier hvor fienden er sett. Resten gjelder depotene. */
     sightingEvery: 3,
+    /** Så mange observasjoner av fienden, og så mange signaler fra den, husker loggen. */
+    loggedSightings: 4,
   },
 
   /** De kodede meldingene til det fremmede skipet. */

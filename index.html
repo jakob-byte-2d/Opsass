@@ -35,17 +35,25 @@
           <input type="range" aria-label="Frekvens" />
           <p class="operation"><span>Operasjon</span> <span></span></p>
           <p class="enemy"><span>Fiende</span> <span></span></p>
-          <button class="message" title="Merk på kartet"></button>
+          <button class="message"><span class="text"></span><span class="open-log">Logg ›</span></button>
         </section>
-        <button id="decoy" class="decoy" hidden></button>
-        <button id="restart" class="restart" hidden>Nytt kart</button>
-        <button id="follow" class="follow" hidden>Følg skipet</button>
-        <div id="mark-menu" class="mark-menu" role="group" aria-label="Markering" hidden>
-          <button data-mark="unknown">Ukjent</button>
-          <button data-mark="depot">Depot</button>
-          <button data-mark="vessel">Skip</button>
-          <button id="mark-remove">Slett</button>
-          <button id="mark-close" aria-label="Ferdig">✓</button>
+        <div class="bottom">
+          <div class="corner">
+            <p id="tap-mode" class="tap-mode"></p>
+            <button id="restart" class="restart" hidden>Nytt kart</button>
+            <button id="follow" class="follow" hidden>Følg skipet</button>
+          </div>
+          <div id="mark-menu" class="mark-menu" role="group" aria-label="Markering" hidden>
+            <button data-mark="unknown">Ukjent</button>
+            <button data-mark="depot">Depot</button>
+            <button data-mark="vessel">Skip</button>
+            <button id="mark-remove">Slett</button>
+            <button id="mark-close" aria-label="Ferdig">✓</button>
+          </div>
+          <div class="urgent">
+            <button id="resume" class="resume" hidden><b>Pause</b>Fortsett</button>
+            <button id="decoy" class="decoy" hidden></button>
+          </div>
         </div>
       </section>
 
@@ -235,7 +243,7 @@
         <h2>Mål</h2>
         <p>Finn de tre depotene før det fremmede skipet tar deg igjen eller skyter deg ned. Et nytt depot reparerer skipet og gir våpen.</p>
         <h2>Kartet</h2>
-        <p>I Våpen, Droner og Infrarødt retter et trykk siktet. I de andre fanene setter det kursen. Hold inne for å lage en markering. Dra for å flytte kartet, og zoom med to fingre.</p>
+        <p>I Våpen, Droner og Infrarødt retter et trykk siktet. I de andre fanene setter det kursen. Nederst på kartet står det hva et trykk gjør nå. Hold inne for å lage en markering. Dra for å flytte kartet, og zoom med to fingre.</p>
         <h2>Fanene</h2>
         <p>Det et instrument ser, vises på kartet mens fanen er åpen. Alt du retter, følger skipet når det svinger.</p>
         <dl>
@@ -246,8 +254,23 @@
           <dt>Våpen</dt><dd>Velg retning og avstand for missiler. Kanonene skyter selv på kort hold når de har fri ild.</dd>
           <dt>Droner</dt><dd>Speider der du sender dem, og kommer hjem igjen.</dd>
           <dt>Jammer</dt><dd>Blinder radar og missiler i nærheten, men høres langt unna.</dd>
-          <dt>Radio</dt><dd>Ligger øverst til høyre på kartet. Operasjonen melder om depoter og fienden. To meldinger gir ruta et depot ligger i. Trykk på en melding for å merke stedet. Fienden sender kryptert, og depotene gir deg nøkkelen.</dd>
+          <dt>Radio</dt><dd>Ligger øverst til høyre på kartet. Operasjonen melder om depoter og fienden. To meldinger gir ruta et depot ligger i, og den merkes på kartet. Trykk på meldingen for å se loggen. Fienden sender kryptert, og depotene gir deg nøkkelen.</dd>
         </dl>
+      </dialog>
+      <dialog id="log" class="menu" aria-labelledby="log-title">
+        <h1 id="log-title">Logg</h1>
+        <p>Trykk på en melding for å se stedet på kartet.</p>
+        <ul class="log"></ul>
+        <button id="log-close" class="primary">Fortsett</button>
+      </dialog>
+      <dialog id="ending" class="menu ending" aria-labelledby="ending-title">
+        <h1 id="ending-title"></h1>
+        <p></p>
+        <dl></dl>
+        <div class="choices">
+          <button id="ending-restart" class="primary">Nytt kart</button>
+          <button id="ending-close">Se på kartet</button>
+        </div>
       </dialog>
     </main>
 

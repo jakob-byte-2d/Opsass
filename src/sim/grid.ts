@@ -21,6 +21,11 @@ export function cellCorner({ column, row }: Cell): Point {
   return { x: FIRST + column * cellSize, y: FIRST + row * cellSize };
 }
 
+export function cellCenter(cell: Cell): Point {
+  const { x, y } = cellCorner(cell);
+  return { x: x + cellSize / 2, y: y + cellSize / 2 };
+}
+
 export function columnName(column: number): string {
   return String.fromCharCode('A'.charCodeAt(0) + column);
 }

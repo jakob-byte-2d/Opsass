@@ -1,7 +1,7 @@
 import { CONFIG } from './config';
 import { bearingTo, distance, pointAlong, type Point } from './geometry';
 import { courseAt, offsetTo } from './vessel';
-import { hunt, see, type World, type WorldEvent } from './world';
+import { hunt, isOver, see, type World, type WorldEvent } from './world';
 
 export interface Drone {
   position: Point;
@@ -40,7 +40,7 @@ export function setDroneDistance(world: World, miles: number): void {
 
 export function sendDrone(world: World): void {
   const { hangar, vessel } = world;
-  if (hangar.ready === 0 || world.defeat) return;
+  if (hangar.ready === 0 || isOver(world)) return;
   hangar.ready -= 1;
   hangar.out.push({
     position: vessel.position,

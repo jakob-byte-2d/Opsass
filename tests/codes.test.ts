@@ -44,11 +44,11 @@ test('hver nøkkel gir mer, også fra en melding som alt er fanget opp', () => {
   run(world, codes.patrolSeconds);
   world.depots[0].position = world.vessel.position;
   run(world, 1);
-  expect(intercept(world)!.position).toEqual(world.coded.last!.position);
+  expect(intercept(world)!.position).toEqual(world.coded.log.at(-1)!.position);
   expect(intercept(world)!.target).toBeNull();
   world.depots[1].position = world.vessel.position;
   run(world, 1);
-  expect(intercept(world)!.target).toEqual(world.coded.last!.target);
+  expect(intercept(world)!.target).toEqual(world.coded.log.at(-1)!.target);
   expect(run(world, 3 * codes.patrolSeconds)).toBe(3);
 });
 

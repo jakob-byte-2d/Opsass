@@ -2,7 +2,7 @@ import { CONFIG } from './config';
 import { bearingTo, distance, normalizeCourse, pointAlong, turnBetween, type Point } from './geometry';
 import { isJammed } from './jammer';
 import { random, randomBetween } from './random';
-import { damageVessel, type World, type WorldEvent } from './world';
+import { damageVessel, isOver, type World, type WorldEvent } from './world';
 
 /** Et missil som er skutt mot spilleren. */
 export interface Threat {
@@ -17,8 +17,8 @@ export interface Threat {
   ignores: number[];
   /** Om det har gitt ekko på radaren. */
   echoed: boolean;
-  /** Om spilleren har fått varsel. */
-  noticed: boolean;
+  /** Kursen mot missilet i varselet spilleren fikk. Null før det. */
+  warned: number | null;
   lastHeat: number | null;
 }
 
@@ -31,6 +31,8 @@ export interface Decoy {
 
 /** Det spilleren vet om et missil på vei. Radaren viser det bare som et ekko. */
 export interface KnownThreat {
+  /** Kursen mot missilet, slik spilleren sist fikk den. */
+  course: number;
   /** Retningen til søkeren når den høres. */
   heard: number | null;
   /** Hvor det er når skipet eller en drone ser det. */
@@ -62,13 +64,13 @@ export function returnFire(world: World, clue: 'heard' | 'seen', course: number)
     fooledBy: null,
     ignores: [],
     echoed: false,
-    noticed: false,
+    warned: null,
     lastHeat: null,
   });
 }
 
 export function dropDecoy(world: World): void {
-  if (world.decoys.stock === 0 || world.defeat) return;
+  if (world.decoys.stock === 0 || isOver(world)) return;
   world.decoys.stock -= 1;
   world.decoys.burning.push({
     id: world.time * 10 + world.decoys.stock,
@@ -81,11 +83,11 @@ export function advanceThreats(world: World, events: WorldEvent[]): void {
   world.decoys.burning = world.decoys.burning.filter((d) => world.time < d.until);
   world.threats = world.threats.filter((threat) => fly(world, threat, events));
   for (const threat of world.threats) {
-    if (threat.noticed) continue;
+    if (threat.warned !== null) continue;
     const { heard, position } = knowledge(world, threat);
     if (heard === null && !position && !threat.echoed) continue;
-    threat.noticed = true;
-    events.push({ type: 'incoming', course: bearingTo(world.vessel.position, threat.position) });
+    threat.warned = bearingTo(world.vessel.position, threat.position);
+    events.push({ type: 'incoming', course: threat.warned });
   }
 }
 
@@ -140,11 +142,11 @@ function fly(world: World, threat: Threat, events: WorldEvent[]): boolean {
   const reach =
     threat.seekFrom + config.seekLength + (threat.phase === 'locked' ? config.lockedLength : 0);
   if (threat.travelled < reach) return true;
-  if (threat.noticed) events.push({ type: 'evaded' });
+  if (threat.warned !== null) events.push({ type: 'evaded' });
   return false;
 }
 
-function knowledge(world: World, { position, phase }: Threat): KnownThreat {
+function knowledge(world: World, { position, phase }: Threat): Omit<KnownThreat, 'course'> {
   const here = world.vessel.position;
   const seen =
     distance(here, position) <= config.sightRange ||
@@ -159,5 +161,10 @@ function knowledge(world: World, { position, phase }: Threat): KnownThreat {
 
 /** Missilene spilleren er varslet om. */
 export function knownThreats(world: World): KnownThreat[] {
-  return world.threats.filter((t) => t.noticed).map((t) => knowledge(world, t));
+  return world.threats.flatMap((threat) => {
+    if (threat.warned === null) return [];
+    const { heard, position } = knowledge(world, threat);
+    const course = position ? bearingTo(world.vessel.position, position) : (heard ?? threat.warned);
+    return [{ heard, position, course }];
+  });
 }

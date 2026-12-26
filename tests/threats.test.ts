@@ -43,7 +43,7 @@ function addThreat(world: World, miles: number, seekFrom: number): Threat {
     fooledBy: null,
     ignores: [],
     echoed: false,
-    noticed: false,
+    warned: null,
     lastHeat: null,
   };
   world.threats.push(threat);
@@ -126,7 +126,7 @@ describe('missil på vei', () => {
     setRadar(world, true);
     addThreat(world, 9, 9);
     expect(run(world, 125)).toEqual(['incoming']);
-    expect(knownThreats(world)).toEqual([{ heard: null, position: null }]);
+    expect(knownThreats(world)).toEqual([{ heard: null, position: null, course: expect.closeTo(90, 0) }]);
   });
 
   test('faller ned når skipet er utenfor søket', () => {

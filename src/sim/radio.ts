@@ -1,5 +1,6 @@
 import { CONFIG } from './config';
-import { cellOf, type Cell } from './grid';
+import { cellCenter, cellOf, type Cell } from './grid';
+import { addMark } from './marks';
 import { randomBetween, type RandomSource } from './random';
 import type { World, WorldEvent } from './world';
 
@@ -11,8 +12,8 @@ export interface Radio {
   operation: number;
   /** Når i syklusen operasjonen sender. */
   offset: number;
-  /** Den siste meldingen spilleren har hørt fra operasjonen. */
-  last: Report | null;
+  /** Det spilleren har hørt fra operasjonen, eldste først. */
+  log: Report[];
 }
 
 /** Hva operasjonen har fortalt om et depot. Kolonne og rad kommer hver for seg. */
@@ -31,6 +32,8 @@ export interface RadioMessage {
   time: number;
   column: number | null;
   row: number | null;
+  /** Depotet er sett, så meldingen er ikke lenger til nytte. */
+  done: boolean;
 }
 
 const config = CONFIG.radio;
@@ -42,7 +45,7 @@ export function createRadio(source: RandomSource): Radio {
     frequency: operation,
     operation,
     offset: Math.floor(randomBetween(source, 0, messageSeconds)),
-    last: null,
+    log: [],
   };
 }
 
@@ -69,26 +72,35 @@ export function radioStrength(world: World): number {
 }
 
 /**
- * Operasjonen sender bare det spilleren ikke har fått. Lytter spilleren et annet sted, kommer
- * meldingen altså senere, men den går ikke tapt.
+ * Operasjonen sender det spilleren ikke har fått. Lytter spilleren et annet sted, kommer meldingen
+ * altså senere, men den går ikke tapt.
  */
 export function receiveRadio(world: World, events: WorldEvent[]): void {
   const { radio, stranger, time } = world;
   const clock = time + radio.offset;
   if (radio.frequency !== radio.operation || clock % messageSeconds !== 0) return;
   const turn = clock / messageSeconds;
-  const isSighting = turn % config.sightingEvery === 0 && !stranger.destroyed;
-  if (isSighting) {
-    radio.last = { kind: 'sighting', time, cell: cellOf(stranger.vessel.position) };
+  if (turn % config.sightingEvery === 0 && !stranger.destroyed) {
+    record(radio, { kind: 'sighting', time, cell: cellOf(stranger.vessel.position) });
   } else {
-    const index = nextDepot(world, turn);
+    // Bare meldingene om depoter telles, ellers ville noen depoter aldri blitt gjentatt.
+    const sightings = stranger.destroyed ? 0 : Math.floor(turn / config.sightingEvery);
+    const index = nextDepot(world, turn - sightings);
     if (index === null) return;
-    const { briefing } = world.depots[index];
-    if (briefing.column) briefing.row = true;
-    else briefing.column = true;
-    radio.last = { kind: 'depot', time, index };
+    brief(world, index);
+    record(radio, { kind: 'depot', time, index });
   }
   events.push({ type: 'message' });
+}
+
+/** Forteller spilleren neste del av ruta. Når hele er kjent, merkes den på kartet. */
+function brief(world: World, index: number): void {
+  const { briefing, position } = world.depots[index];
+  if (!briefing.column) briefing.column = true;
+  else if (!briefing.row) {
+    briefing.row = true;
+    addMark(world, cellCenter(cellOf(position)), 'depot', index);
+  }
 }
 
 /** Det første depotet det mangler noe om. Er alle kjent, gjentas de etter tur. */
@@ -99,18 +111,38 @@ function nextDepot({ depots }: World, turn: number): number | null {
   return unknown ?? active[turn % active.length];
 }
 
+/** Et depot står bare én gang i loggen, og de eldste observasjonene faller ut. */
+function record(radio: Radio, report: Report): void {
+  const rest = radio.log.filter(
+    (old) => old.kind !== 'depot' || report.kind !== 'depot' || old.index !== report.index,
+  );
+  const log = [...rest, report];
+  const sightings = log.filter((r) => r.kind === 'sighting').length;
+  let tooMany = sightings - config.loggedSightings;
+  radio.log = log.filter((r) => r.kind !== 'sighting' || tooMany-- <= 0);
+}
+
+/** Alt spilleren har hørt fra operasjonen, nyeste først. */
+export function operationLog({ radio, depots }: World): RadioMessage[] {
+  return radio.log
+    .map((report): RadioMessage => {
+      const { kind, time } = report;
+      if (kind === 'sighting') return { kind, time, ...report.cell, done: false };
+      const { position, briefing, track } = depots[report.index];
+      const cell = cellOf(position);
+      return {
+        kind,
+        time,
+        column: briefing.column ? cell.column : null,
+        row: briefing.row ? cell.row : null,
+        done: track.number !== null,
+      };
+    })
+    .reverse();
+}
+
 /** Den siste meldingen fra operasjonen. Et depot som er sett, er ikke lenger en nyhet. */
-export function operationMessage({ radio, depots }: World): RadioMessage | null {
-  const { last } = radio;
-  if (!last) return null;
-  if (last.kind === 'sighting') return { kind: last.kind, time: last.time, ...last.cell };
-  const { position, briefing, track } = depots[last.index];
-  if (track.number !== null) return null;
-  const cell = cellOf(position);
-  return {
-    kind: last.kind,
-    time: last.time,
-    column: briefing.column ? cell.column : null,
-    row: briefing.row ? cell.row : null,
-  };
+export function operationMessage(world: World): RadioMessage | null {
+  const [last] = operationLog(world);
+  return last && !last.done ? last : null;
 }

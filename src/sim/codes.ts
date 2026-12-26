@@ -16,11 +16,11 @@ export interface CodedStation {
   shifts: { position: Shift; target: Shift };
   /** Nøkler spilleren har fått. Den første leser posisjonen, og den andre målet. */
   keys: number;
-  /** Den siste meldingen spilleren har fanget opp. */
-  last: { time: number; position: Cell; target: Cell } | null;
+  /** Meldingene spilleren har fanget opp, eldste først. */
+  log: { time: number; position: Cell; target: Cell }[];
 }
 
-/** Det spilleren vet om den siste meldingen. En del uten nøkkel er null. */
+/** Det spilleren vet om en melding. En del uten nøkkel er null. */
 export interface Intercept {
   time: number;
   cipher: string;
@@ -42,7 +42,7 @@ export function createCodedStation(source: RandomSource, taken: number[]): Coded
       target: { column: shift(), row: shift() },
     },
     keys: 0,
-    last: null,
+    log: [],
   };
 }
 
@@ -55,25 +55,33 @@ export function receiveCoded(world: World, events: WorldEvent[]): void {
   if (stranger.destroyed || coded.frequency !== world.radio.frequency) return;
   const every = stranger.hunt ? config.huntSeconds : config.patrolSeconds;
   if ((world.time + coded.offset) % every !== 0) return;
-  const isFirst = coded.last === null;
-  coded.last = {
+  const isFirst = coded.log.length === 0;
+  const report = {
     time: world.time,
     position: cellOf(stranger.vessel.position),
     target: cellOf(stranger.target),
   };
+  coded.log = [...coded.log, report].slice(-CONFIG.radio.loggedSightings);
   // Uten nøkkel er det bare den første som er en nyhet.
   if (isFirst || coded.keys > 0) events.push({ type: 'intercepted' });
 }
 
+/** Alt spilleren har fanget opp, nyeste først. En ny nøkkel gjelder også de gamle. */
+export function interceptLog({ coded }: World): Intercept[] {
+  const { shifts, keys, log } = coded;
+  return log
+    .map(({ time, position, target }) => ({
+      time,
+      cipher: `${encode(position, shifts.position)} ${encode(target, shifts.target)}`,
+      position: keys >= 1 ? position : null,
+      target: keys >= 2 ? target : null,
+    }))
+    .reverse();
+}
+
+/** Den siste meldingen. Et ødelagt skip sender ikke mer. */
 export function intercept(world: World): Intercept | null {
-  const { shifts, keys, last } = world.coded;
-  if (!last || world.stranger.destroyed) return null;
-  return {
-    time: last.time,
-    cipher: `${encode(last.position, shifts.position)} ${encode(last.target, shifts.target)}`,
-    position: keys >= 1 ? last.position : null,
-    target: keys >= 2 ? last.target : null,
-  };
+  return world.stranger.destroyed ? null : (interceptLog(world)[0] ?? null);
 }
 
 function encode(cell: Cell, shift: Shift): string {

@@ -6,7 +6,7 @@ import { canLaunch } from '../sim/missiles';
 import type { MarkKind } from '../sim/marks';
 import { heardAt } from '../sim/radar';
 import { knownThreats } from '../sim/threats';
-import { allDepotsFound, scouted, type Clue, type World, type WorldEvent } from '../sim/world';
+import { isOver, scouted, type World, type WorldEvent } from '../sim/world';
 import { CourseDial } from './courseDial';
 import {
   formatClock,
@@ -19,7 +19,7 @@ import { SpeedLever } from './lever';
 import { RadioPanel } from './radioPanel';
 import { attachRepeat } from './repeat';
 import { Tabs } from './tabs';
-import { STEERING, type Steerable } from './tools';
+import { STEERING, tapTarget, toolOf, type Steerable } from './tools';
 import { ValueSlider } from './valueSlider';
 
 const NOTICE_MS = 5000;
@@ -66,6 +66,9 @@ export interface HudActions {
   onRecallDrones: () => void;
   onDecoy: () => void;
   onJammer: () => void;
+  /** Loggen i radioen er åpnet eller lukket. */
+  onLogOpen: () => void;
+  onLogClose: () => void;
   onRestart: () => void;
   /** Et panel er byttet, og må tegnes. */
   onTab: () => void;
@@ -79,6 +82,9 @@ export class Hud {
   private readonly hint = byId('hint');
   private readonly notice = byId('notice');
   private readonly restart = byId('restart');
+  private readonly map = byId('map').parentElement!;
+  private readonly resume = byId('resume');
+  private readonly tapMode = byId('tap-mode');
   private readonly radarLamp = byId('radar-lamp');
   private readonly radarStatus = byId('radar-status');
   private readonly radarToggle = byId('radar-toggle');
@@ -128,7 +134,13 @@ export class Hud {
 
   constructor(actions: HudActions) {
     this.tabs = new Tabs(byId('tabs'), actions.onTab);
-    this.radio = new RadioPanel(actions.onTune, actions.onMarkMessage);
+    this.radio = new RadioPanel({
+      onTune: actions.onTune,
+      onMark: actions.onMarkMessage,
+      onLogOpen: actions.onLogOpen,
+      onLogClose: actions.onLogClose,
+    });
+    this.resume.addEventListener('click', () => actions.onTimeScale(1));
     const aim = (tool: Steerable) => {
       const ahead = byId(`${tool}-ahead`);
       ahead.addEventListener('click', () => actions.onAimAhead(tool));
@@ -210,8 +222,16 @@ export class Hud {
     this.compass.update(vessel.orderedCourse, vessel.heading);
     const underway = vessel.orderedSpeed > 0 || vessel.speed > 0;
     // Hintet gjelder Styring, og ville dekket siktet i de andre fanene.
-    this.hint.hidden = underway || this.openPanel !== 'panel-helm' || !this.notice.hidden;
-    this.restart.hidden = !world.defeat && !allDepotsFound(world);
+    this.hint.hidden = underway || isOver(world) || this.openPanel !== 'panel-helm' || !this.notice.hidden;
+    const over = isOver(world);
+    this.restart.hidden = !over;
+    const paused = timeScale === 0 && !over;
+    this.resume.hidden = !paused;
+    this.map.classList.toggle('paused', paused);
+    const aims = tapTarget(toolOf(this.openPanel)) !== null;
+    this.tapMode.textContent = aims ? 'Trykk: sikte' : 'Trykk: kurs';
+    this.tapMode.classList.toggle('aims', aims);
+    this.tapMode.hidden = over;
     const mark = world.marks.find((m) => m.id === selectedMark);
     this.markMenu.hidden = !mark;
     for (const button of this.markButtons) press(button, button.dataset.mark === mark?.kind);
@@ -225,6 +245,7 @@ export class Hud {
     this.updateJammer(world);
     this.lever.update(vessel);
     for (const button of this.timeButtons) {
+      button.disabled = over;
       press(button, Number(button.dataset.time) === timeScale);
     }
   }
@@ -304,7 +325,7 @@ export class Hud {
     this.droneAim.textContent = `${sentence(formatOffset(offset))}\nFlyr ${miles} nm`;
     this.droneSlider.update(miles);
     this.markScouted.hidden = scouted(world).length === 0;
-    this.sendButton.disabled = ready === 0 || world.defeat !== null;
+    this.sendButton.disabled = ready === 0 || isOver(world);
     this.recallButton.disabled = out.every((drone) => drone.phase === 'home');
   }
 
@@ -313,7 +334,7 @@ export class Hud {
     const { stock } = world.decoys;
     this.hull.textContent = formatShare(world.hull / CONFIG.hull.full);
     this.hull.classList.toggle('warning', world.damaged);
-    this.decoyButton.hidden = knownThreats(world).length === 0 || world.defeat !== null;
+    this.decoyButton.hidden = knownThreats(world).length === 0 || isOver(world);
     this.decoyButton.disabled = stock === 0;
     this.decoyButton.textContent =
       stock === 0 ? 'Ingen narremål igjen' : `Slipp narremål (${stock} igjen)`;
@@ -340,11 +361,10 @@ export class Hud {
       this.radio.flash();
       return;
     }
+    if (event.type === 'caught' || event.type === 'shotDown') return;
     this.notice.textContent = describe(event, world);
     this.notice.hidden = false;
     clearTimeout(this.noticeTimer);
-    // Når spillet er over, blir forklaringen stående.
-    if (world.defeat) return;
     this.noticeTimer = window.setTimeout(() => this.clearNotice(), NOTICE_MS);
   }
 
@@ -353,34 +373,23 @@ export class Hud {
   }
 }
 
-const CAUGHT_BY: Record<Clue, string> = {
-  heard: 'Det hørte radaren din.',
-  seen: 'Det fikk øye på deg.',
-  missile: 'Det fulgte missilet tilbake til deg.',
-  drone: 'Det fant dronen din først.',
-  jammer: 'Det hørte jammeren din.',
-};
+/** Disse vises i radioen eller på sluttskjermen. */
+type Silent = 'message' | 'intercepted' | 'caught' | 'shotDown';
 
-function describe(event: Exclude<WorldEvent, { type: 'message' | 'intercepted' }>, world: World): string {
+function describe(event: Exclude<WorldEvent, { type: Silent }>, world: World): string {
   switch (event.type) {
     case 'signal':
       return `Fremmed radar i retning ${formatCourse(event.course)}`;
     case 'sighted':
       return 'Et fremmed skip er på synsavstand. Kom deg unna eller skyt.';
     case 'discovered':
-      return event.remaining === 0
-        ? 'Alle depotene er funnet.'
-        : `Depot ${event.number} er funnet. Du fikk ett missil, ${CONFIG.guns.depotStock} salver og en kodenøkkel. ${event.remaining} igjen.`;
+      return `Depot ${event.number} er funnet. Du fikk ett missil, ${CONFIG.guns.depotStock} salver og en kodenøkkel. ${event.remaining} igjen.`;
     case 'heat':
       return `Varmekilde i retning ${formatCourse(event.course)}`;
-    case 'caught':
-      return `Et fremmed skip tok deg igjen. ${CAUGHT_BY[world.defeat as Clue]}`;
-    case 'shotDown':
-      return 'Skipet ditt er skutt ned.';
     case 'jammerEmpty':
       return 'Jammeren er tom og lader.';
     case 'incoming':
-      return `Missil på vei fra ${formatCourse(event.course)}. Tiden står stille mens du velger.`;
+      return `Missil fra ${formatCourse(event.course)}! Slipp narremål.`;
     case 'evaded':
       return 'Missilet bommet på deg.';
     case 'struck':
