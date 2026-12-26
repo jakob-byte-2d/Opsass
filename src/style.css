@@ -100,35 +100,36 @@ header {
   fill: currentColor;
 }
 
-/* Radioen er alltid synlig, uansett fane. */
+/* Radioen ligger øverst i kontrollpanelet, uansett fane. */
 .radio {
-  position: absolute;
-  top: 26px;
-  right: 8px;
-  width: 156px;
-  padding: 8px;
-  border-radius: 6px;
-  background: var(--deep);
+  --tick: linear-gradient(var(--muted), var(--muted));
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  column-gap: 12px;
+  padding: 7px 14px 4px;
   font-size: 13px;
-  line-height: 1.3;
 }
 
-.radio .tuning,
-.radio p {
+.radio .tuning {
   display: flex;
+  grid-column: 1 / -1;
+  gap: 10px;
   align-items: end;
-  justify-content: space-between;
-  margin: 0;
+  line-height: 18px;
 }
 
 .radio .frequency {
-  font-size: 17px;
-  line-height: 1;
+  font-size: 16px;
 }
 
 .radio p {
-  padding: 1px 0;
+  margin: 0;
   color: var(--muted);
+  white-space: nowrap;
+}
+
+.radio .operation {
+  margin-left: auto;
 }
 
 .radio .tuned {
@@ -157,10 +158,6 @@ header {
     var(--deeper);
 }
 
-.radio {
-  --tick: linear-gradient(var(--muted), var(--muted));
-}
-
 .radio input::-webkit-slider-thumb {
   width: var(--thumb);
   height: 26px;
@@ -170,16 +167,27 @@ header {
 }
 
 .radio .message {
-  width: 100%;
-  margin-top: 4px;
-  padding: 4px 8px;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  min-width: 0;
+  padding: 2px 10px;
   font-size: 13px;
   line-height: 1.25;
   text-align: left;
 }
 
+/* Lange meldinger kan leses i loggen. */
+.radio .text {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
 .radio .open-log {
-  float: right;
+  flex: none;
   color: var(--accent);
 }
 
@@ -366,8 +374,7 @@ header {
   /* Under kolonnenavnene langs kanten av kartet. */
   top: 26px;
   left: 24px;
-  /* Radioen står til høyre. */
-  right: 174px;
+  right: 24px;
   width: fit-content;
   margin: 0;
   padding: 8px 14px;
@@ -883,39 +890,46 @@ button:disabled {
     height: 44px;
   }
 
-  /* Markeringen spilleren holder på med, skal ikke dekkes. */
-  .corner:has(+ .mark-menu:not([hidden])) .tap-mode {
+  /* Markeringen spilleren holder på med, og skipet når det kommer et missil, skal ikke dekkes. */
+  .corner:has(+ .mark-menu:not([hidden])) .tap-mode,
+  .bottom:has(.decoy:not([hidden])) .tap-mode {
     display: none;
   }
 
-  /* Skipet ligger midt på kartet og skal ikke dekkes. */
-  .radio {
-    right: 6px;
-    width: 134px;
-    padding: 6px;
-    font-size: 12px;
-  }
-
-  /* Ved siden av radioen er det ikke plass til hintet uten å dekke skipet. */
+  /* Kartet er lavt, så varsler ligger helt øverst for ikke å dekke skipet. */
   #hint {
     display: none;
   }
 
   .hint {
-    left: 8px;
-    right: 146px;
-    padding: 6px 8px;
-    font-size: 13px;
+    top: 3px;
+    padding: 5px 8px;
+    font-size: 12px;
+  }
+
+  .radio {
+    column-gap: 8px;
+    padding-inline: 8px;
+    font-size: 12px;
+  }
+
+  .radio .tuning {
+    gap: 7px;
+  }
+
+  .radio .message {
+    padding-inline: 8px;
+    font-size: 12px;
   }
 
   .panel {
-    grid-template-columns: 140px minmax(0, 1fr);
-    grid-template-rows: 140px 44px;
+    grid-template-columns: 124px minmax(0, 1fr);
+    grid-template-rows: 124px 44px;
     gap: 8px;
   }
 
   .panel.aiming {
-    grid-template-columns: 140px minmax(0, 1fr) 48px;
+    grid-template-columns: 124px minmax(0, 1fr) 48px;
   }
 
   .readout {
@@ -933,10 +947,10 @@ button:disabled {
   }
 
   .compass {
-    height: 140px;
+    height: 124px;
   }
 
   .lever {
-    height: 140px;
+    height: 124px;
   }
 }

@@ -12,7 +12,7 @@ Et mobilspill om å navigere og kjempe med luftskip, og senere kanskje en flåte
 - Spillet skal ha kamp. Dette erstatter det første valget om et spill uten kampdel.
 - Systemene ligger i faner mellom kartet og panelet under, og får samme funksjoner som i HighFleet. Infrarødt brukes, ikke sonar.
 - Missiler og kanoner deler én fane.
-- Radioen er ikke en fane. Hele radioen er alltid synlig øverst til høyre på kartet, med en skyver for frekvens.
+- Radioen er ikke en fane. Hele radioen er alltid synlig i kontrollpanelet nederst, med en skyver for frekvens. Den lå først øverst til høyre på kartet. At den ligger øverst i panelet, over gradeskiva, er forslag.
 - Operasjonsfrekvensen er alltid oppgitt. Der får spilleren meldinger om depoter og observasjoner av fienden.
 - Fienden sender kryptert på en annen oppgitt frekvens. Etter hvert får spilleren en nøkkel som gjør det mulig å lese signalene.
 - Radioen skal ha en liten logg, og depotruter skal merkes på kartet av seg selv. En tekst på kartet viser hva et trykk gjør. Et missil vises med en rød pil ved skipet, pause vises tydelig, og både seier og tap har en sluttskjerm. Utformingen er forslag.
@@ -46,7 +46,7 @@ Et mobilspill om å navigere og kjempe med luftskip, og senere kanskje en flåte
 
 Panelene har bare betjening og korte statuslinjer. Skiva for retning i panelene har nord opp, som kartet, og buen viser vinkelen fra baugen.
 
-Kartet, tiden og statusen øverst er alltid synlige. Fanen bytter bare ut panelet under kartet. Alle er bygget. Radioen ligger øverst til høyre på kartet.
+Kartet, tiden og statusen øverst er alltid synlige. Fanen bytter bare ut panelet under kartet. Alle er bygget. Radioen ligger øverst i kontrollpanelet, over gradeskiva og fanene.
 
 | Fane eller felt | Hva det gjør | Status |
 | --- | --- | --- |
@@ -99,7 +99,7 @@ Ett luftskip på et åpent, tomt kart med tre skjulte depoter og ett fremmed ski
 ### Slutten på et kart
 
 - Spillet stopper når kartet er vunnet eller tapt, og en sluttskjerm viser årsaken, tiden, antall depoter, om fienden er ødelagt, og skroget.
-- «Se på kartet» lukker den. «Nytt kart» ligger da nederst til venstre, klar av radioen.
+- «Se på kartet» lukker den. «Nytt kart» ligger da nederst til venstre.
 
 ### Menyen
 
@@ -147,7 +147,8 @@ Ett luftskip på et åpent, tomt kart med tre skjulte depoter og ett fremmed ski
 - Et depot krever to meldinger: først kolonnen, så raden. Operasjonen gjør seg ferdig med ett depot før det neste. Når alle er kjent, gjentas rutene.
 - Lytter spilleren på en annen frekvens, blir meldingene utsatt, men går ikke tapt.
 - Alle rutene gjentas etter tur så lenge depotene ikke er sett.
-- Radioen viser den siste meldingen på frekvensen. Et trykk på den åpner loggen med meldinger fra begge frekvensene, nyeste først. Spillet står stille mens loggen er åpen.
+- Radioen går i full bredde og viser frekvensen, signalstyrken og de to oppgitte frekvensene over skyveren og meldingen.
+- Radioen viser den siste meldingen på frekvensen, på høyst to linjer. Et trykk på den åpner loggen med meldinger fra begge frekvensene, nyeste først. Spillet står stille mens loggen er åpen.
 - Loggen har hvert depot én gang, og de fire siste observasjonene og signalene fra fienden. Et trykk på en melding med en hel rute viser og merker stedet. En ny nøkkel leser også de gamle signalene i loggen.
 - Nye meldinger lyser opp i radioen i stedet for å dekke kartet med tekst.
 

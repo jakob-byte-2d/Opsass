@@ -26,7 +26,7 @@ interface RadioActions {
   onLogClose: () => void;
 }
 
-/** Hele radioen. Den ligger oppe til høyre på kartet uansett fane. */
+/** Hele radioen. Den ligger øverst i kontrollpanelet uansett fane. */
 export class RadioPanel {
   private readonly root = document.querySelector<HTMLElement>('#radio')!;
   private readonly frequency = this.find('.frequency');
