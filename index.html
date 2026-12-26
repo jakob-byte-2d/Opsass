@@ -98,18 +98,19 @@
             </div>
           </div>
           <div id="panel-radar" class="panel aiming" role="tabpanel" aria-labelledby="tab-radar" hidden>
-            <canvas
-              id="scope"
-              class="scope dial"
+            <div
+              id="radar-dial"
+              class="compass dial radar"
               role="slider"
               tabindex="0"
               aria-label="Retning for radarsektor"
               aria-valuemin="0"
               aria-valuemax="359"
-            ></canvas>
+            ></div>
             <div class="readout">
               <p id="radar-status"></p>
               <p id="radar-search"></p>
+              <button id="radar-ahead" class="ahead" hidden>Rett fram</button>
             </div>
             <div
               id="radar-reach"
@@ -124,50 +125,47 @@
               <button id="sector-toggle" class="wide">Sektor</button>
             </div>
           </div>
-          <div id="panel-listening" class="panel" role="tabpanel" aria-labelledby="tab-listening" hidden>
-            <canvas id="listening-scope" class="scope" role="img" aria-label="Retning til radarsignaler"></canvas>
+          <div id="panel-listening" class="panel plain" role="tabpanel" aria-labelledby="tab-listening" hidden>
             <div class="readout">
               <p id="listening-status"></p>
-              <ul id="bearings" aria-label="Siste peilinger"></ul>
             </div>
             <div class="action">
               <button id="bearings-toggle"></button>
             </div>
           </div>
           <div id="panel-infrared" class="panel" role="tabpanel" aria-labelledby="tab-infrared" hidden>
-            <canvas
-              id="infrared-scope"
-              class="scope dial"
+            <div
+              id="infrared-dial"
+              class="compass dial infrared"
               role="slider"
               tabindex="0"
               aria-label="Retning for infrarødt"
               aria-valuemin="0"
               aria-valuemax="359"
-            ></canvas>
+            ></div>
             <div class="readout">
               <p id="infrared-status"></p>
-              <ul id="heat" aria-label="Varmekilder"></ul>
+              <button id="infrared-ahead" class="ahead" hidden>Rett fram</button>
             </div>
-            <div class="action nudge" role="group" aria-label="Drei sensoren">
-              <button data-aim="-30" aria-label="30 grader mot babord">−30°</button>
-              <button data-aim="30" aria-label="30 grader mot styrbord">+30°</button>
+            <div class="action">
+              <button id="infrared-toggle"></button>
             </div>
           </div>
           <div id="panel-weapons" class="panel aiming" role="tabpanel" aria-labelledby="tab-weapons" hidden>
-            <canvas
-              id="launcher-scope"
-              class="scope dial"
+            <div
+              id="weapons-dial"
+              class="compass dial weapons"
               role="slider"
               tabindex="0"
               aria-label="Retning for missil"
               aria-valuemin="0"
               aria-valuemax="359"
-            ></canvas>
+            ></div>
             <div class="readout">
               <p id="launcher-status"></p>
               <p id="launcher-aim"></p>
               <p id="gun-status"></p>
-              <ul id="gun-target" aria-label="Skip på synsavstand"></ul>
+              <button id="weapons-ahead" class="ahead" hidden>Rett fram</button>
             </div>
             <div
               id="seek-distance"
@@ -184,20 +182,20 @@
             </div>
           </div>
           <div id="panel-drones" class="panel aiming" role="tabpanel" aria-labelledby="tab-drones" hidden>
-            <canvas
-              id="drone-scope"
-              class="scope dial"
+            <div
+              id="drones-dial"
+              class="compass dial drones"
               role="slider"
               tabindex="0"
               aria-label="Retning for drone"
               aria-valuemin="0"
               aria-valuemax="359"
-            ></canvas>
+            ></div>
             <div class="readout">
               <p id="drone-status"></p>
               <p id="drone-aim"></p>
-              <ul id="scouted" aria-label="Sett av droner"></ul>
               <button id="mark-scouted" hidden>Merk</button>
+              <button id="drones-ahead" class="ahead" hidden>Rett fram</button>
             </div>
             <div
               id="drone-distance"
@@ -212,10 +210,10 @@
               <button id="recall-drones" class="wide">Kall hjem</button>
             </div>
           </div>
-          <div id="panel-jammer" class="panel" role="tabpanel" aria-labelledby="tab-jammer" hidden>
-            <canvas id="jammer-scope" class="scope" role="img" aria-label="Lading i jammeren"></canvas>
+          <div id="panel-jammer" class="panel plain" role="tabpanel" aria-labelledby="tab-jammer" hidden>
             <div class="readout">
               <p id="jammer-status"></p>
+              <meter id="jammer-charge" min="0" max="1" aria-label="Lading i jammeren"></meter>
               <p id="jammer-effect"></p>
             </div>
             <div class="action">
@@ -240,13 +238,14 @@
         <h2>Mål</h2>
         <p>Finn de tre depotene før det fremmede skipet tar deg igjen eller skyter deg ned. Et nytt depot reparerer skipet og gir våpen.</p>
         <h2>Kartet</h2>
-        <p>Trykk for å sette kursen. Hold inne for å lage en markering. Dra for å flytte kartet, og zoom med to fingre.</p>
+        <p>Trykk for å sette kursen. Hold inne for å lage en markering. Dra for å flytte kartet, og zoom med to fingre. Dra i den runde knappen på siktet for å rette et verktøy.</p>
         <h2>Fanene</h2>
+        <p>Det instrumentene ser, vises på kartet så lenge de er på. Alt du retter, følger skipet når det svinger.</p>
         <dl>
           <dt>Styring</dt><dd>Velg kurs i kompasset og fart med spaken.</dd>
-          <dt>Radar</dt><dd>Viser ekko av alt i nærheten, men kan høres. Lengre rekkevidde høres lenger unna. Trykk på et ekko for å merke det.</dd>
-          <dt>Lytting</dt><dd>Gir retningen til en fremmed radar, ikke avstanden.</dd>
-          <dt>Infrarødt</dt><dd>Ser varme på kort hold uten å røpe deg. Sensoren følger skipet når det svinger.</dd>
+          <dt>Radar</dt><dd>Viser ekko av alt i nærheten, men kan høres. Lengre rekkevidde høres lenger unna. Hold inne på et ekko for å merke det.</dd>
+          <dt>Lytting</dt><dd>Viser retningen til en fremmed radar som en linje på kartet. Avstanden er ukjent.</dd>
+          <dt>Infrarødt</dt><dd>Ser varme på kort hold uten å røpe deg. Kartet viser retningen, ikke avstanden.</dd>
           <dt>Våpen</dt><dd>Velg retning og avstand for missiler. Kanonene skyter selv på kort hold når de har fri ild.</dd>
           <dt>Droner</dt><dd>Speider der du sender dem, og kommer hjem igjen.</dd>
           <dt>Jammer</dt><dd>Blinder radar og missiler i nærheten, men høres langt unna.</dd>

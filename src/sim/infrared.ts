@@ -1,5 +1,6 @@
 import { CONFIG } from './config';
-import { bearingTo, distance, normalizeCourse, turnBetween, type Point } from './geometry';
+import { bearingTo, distance, turnBetween, type Point } from './geometry';
+import { courseAt, offsetTo } from './vessel';
 import type { World, WorldEvent } from './world';
 
 /** En varmekilde i synsfeltet. Styrken antyder avstanden, men kilden er ukjent. */
@@ -16,15 +17,20 @@ interface Visible extends HeatSource {
 
 /** Sensoren sitter fast i skipet, så det er vinkelen fra baugen som huskes. */
 export function aimInfrared(world: World, course: number): void {
-  world.infrared.offset = Math.round(turnBetween(world.vessel.heading, course));
+  world.infrared.offset = offsetTo(world.vessel, course);
+}
+
+export function setInfrared(world: World, on: boolean): void {
+  world.infrared.on = on;
 }
 
 /** Kursen sensoren peker nå. Den dreier med når skipet svinger. */
 export function infraredCourse({ vessel, infrared }: World): number {
-  return normalizeCourse(vessel.heading + infrared.offset);
+  return courseAt(vessel, infrared.offset);
 }
 
 function visible(world: World): Visible[] {
+  if (!world.infrared.on) return [];
   const { depotRange, vesselRange, fieldOfView } = CONFIG.infrared;
   const { stranger } = world;
   const here = world.vessel.position;

@@ -17,15 +17,16 @@ Et mobilspill om å navigere og kjempe med luftskip, og senere kanskje en flåte
 - Fienden sender kryptert på en annen oppgitt frekvens. Etter hvert får spilleren en nøkkel som gjør det mulig å lese signalene.
 - Spillet har en menyknapp. Innholdet i menyen er forslag.
 - Spilleren velger kurs slik man gjør på et skip. Et trykk på kartet setter alltid kursen til skipet, uansett fane.
-- Missiler, droner og de andre systemene styres bare fra fanen sin.
+- Missiler, droner og de andre systemene styres når fanen deres er åpen. Alle verktøy som har en retning, kan rettes på kartet. At det gjøres ved å dra i siktet, så et kort trykk fortsatt setter kursen, er Claudes tolkning.
+- Panelet nederst er bare et kontrollpanel. Bildet fra radaren og infrarødt, og peilingene til andre radarer, vises på kartet når de er på.
 - Avstanden for missiler og droner settes med en skyver.
 - Dronene skal ha mye lengre rekkevidde enn de første 15 nm. Tallet 60 nm er forslag.
 - Kursen vises som en stripe på kartet.
-- Kartet skal vise verden ovenfra med kolonner og rader, og ellers så lite informasjon som mulig. Alt instrumentene måler, vises i fanene.
+- Kartet viser verden ovenfra med kolonner og rader. Ønsket om nesten ingen informasjon på kartet er erstattet av at instrumentene vises der.
 - Spilleren skal kunne lage markeringer på kartet, for eksempel ut fra radaren eller det dronene oppdager. Formene og betjeningen er forslag. At kursstripa blir stående, er Claudes tolkning.
 - Mens et instrument stilles inn, vises siktet på kartet, så spilleren ser hvor det peker. Det blir stående som en svak indikasjon så lenge fanen er åpen.
-- Radaren skal kjennes som en ekte radar, med rund skjerm, ekko som falmer og sektor. Den skal ikke ha støy, for det gjorde den vanskelig å lese.
-- Infrarødt skal følge skipet. Retningen spilleren har satt, er i forhold til baugen og dreier med når skipet svinger.
+- Radaren skal kjennes som en ekte radar, med stråle, ekko som falmer og sektor. Den skal ikke ha støy, for det gjorde den vanskelig å lese.
+- Infrarødt, missiler og droner skal følge skipet. Retningen spilleren har satt, er i forhold til baugen og dreier med når skipet svinger. Den er rett fram fra start. At radarsektoren gjør det samme, er forslag.
 - Skipet skal ha et våpen for kort hold. Kanonene skyter av seg selv når et skip kommer innenfor rekkevidde, og spilleren velger mellom å holde ilden og fri ild. Det fremmede skipet har også kanoner. Tallene er forslag.
 - Droner får sin egen fane. Hva dronene gjør, er ikke bestemt av Jakob ennå.
 - Spillet får jammer og kodede meldinger. Jammeren forstyrrer radar og missiler, men røper skipet. Spilleren samler nøkler for å lese fiendens radio. Detaljene er forslag.
@@ -39,6 +40,8 @@ Et mobilspill om å navigere og kjempe med luftskip, og senere kanskje en flåte
 - Vi bygger i små, spillbare steg og ikke utover milepælen.
 
 ## Fanene
+
+Panelene har bare betjening og korte statuslinjer. Skiva for retning i panelene har nord opp, som kartet, og buen viser vinkelen fra baugen.
 
 Kartet, tiden og statusen øverst er alltid synlige. Fanen bytter bare ut panelet under kartet. Alle er bygget. Radioen ligger øverst til høyre på kartet.
 
@@ -71,10 +74,17 @@ Ett luftskip på et åpent, tomt kart med tre skjulte depoter og ett fremmed ski
 - Egne droner, missiler og narremål vises også. Et missil mot spilleren vises når det er nær nok til å se.
 - Landskapet lages av frøet til kartet og er bare til å se på. Det gjør at spilleren ser at skipet flytter seg.
 - Kolonne A til X og rad 1 til 24 vises med tynne linjer, og navnene følger kanten av skjermen. Det er de samme rutene som radioen bruker.
-- Hver fane viser sitt eget svakt på kartet så lenge den er åpen. Radar, infrarødt, våpen og droner viser siktet, og Jammer viser hvor langt den virker. Våpen viser også rekkevidden til kanonene som en ring. Lytting viser den nyeste peilingen. Styring har kursstripa.
+- Instrumenter som er på, vises også når en annen fane er åpen:
+  - **Radar:** stråle, ekko og en tynn ring for rekkevidden.
+  - **Infrarødt:** en tynn sektor der sensoren ser, og en oransje stråle mot hver varmekilde. Strålen er alltid like lang, for avstanden er ukjent.
+  - **Lytting:** fiolette linjer fra stedet der hver peiling ble målt. Søkeren i et missil gir en rød linje.
+  - **Jammer:** en tynn ring for hvor langt den virker.
+- Den åpne fanen viser i tillegg siktet sitt, svakt fylt. Våpen viser også rekkevidden til kanonene som en ring. Styring har kursstripa.
+- Det runde håndtaket på siktet dras rundt skipet for å rette radarsektoren, infrarødt, missiler og droner. Avstanden velges fortsatt med skyveren. Et drag utenfor siktet flytter kartet.
+- Håndtaket ligger like langt fra skipet uansett zoom, og trekkes inn når radioen ellers ville dekket det. På de minste skjermene er det ikke plass til det ved siden av radioen, så der må retningen velges i panelet.
 - Mens spilleren stiller inn noe, og i fire sekunder etterpå, er siktet tydelig.
-- Når siktet lenger enn kartet viser, zoomer det ut til fanen byttes. Flytter eller zoomer spilleren kartet selv, blir det som det er.
-- Ellers er det ingen ringer eller linjer fra instrumentene på kartet. Meldinger kommer kort øverst.
+- Når radaren eller siktet rekker lenger enn kartet viser, zoomer det ut til fanen byttes. Flytter eller zoomer spilleren kartet selv, blir det som det er.
+- Meldinger kommer kort øverst.
 
 ### Menyen
 
@@ -85,18 +95,17 @@ Ett luftskip på et åpent, tomt kart med tre skjulte depoter og ett fremmed ski
 
 - En markering er spillerens eget notat. Den er ukjent (sirkel), depot (firkant) eller skip (trekant), står stille og påvirker ikke spillet. Spillet retter den ikke hvis den er feil.
 - **På kartet:** Hold inne for å sette en markering, eller for å velge en som står der. Knapper nederst på kartet endrer typen eller sletter den.
-- **Radar:** Et trykk på skjermen merker det nærmeste ekkoet der det var da strålen traff. Er det ingen ekko der, merkes stedet.
+- **Ekko:** Holder spilleren inne på et ekko, settes markeringen nøyaktig der ekkoet var.
 - **Droner:** «Merk» setter markeringer på alt dronene ser nå, med riktig type.
 - Er en markering fra en fane utenfor skjermen, zoomer kartet ut til den synes.
 
 ### Radar
 
-- Skjermen er rund, med skipet i midten og nord opp. Ringene ligger på 4 og 8 nm, og kanten er 12 nm.
 - Et ekko er en bue uten navn. Den lyser når strålen treffer, og falmer over tre runder. Et mål i fart etterlater derfor et spor.
-- Spillet sier ikke hva et ekko er, og setter det ikke på kartet av seg selv. Spilleren leser av retning og avstand, eller merker det.
+- Spillet sier ikke hva et ekko er, og setter ingen markering av seg selv.
 - Alle ekko kommer fra noe som er der. Det er ingen støy.
 - **Rekkevidden** velges med en skyver, fra 4 til 12 nm. Radaren høres dobbelt så langt unna som den ser, så kort rekkevidde er tryggere. Dette erstatter forsterkningen, som ikke kostet noe uten støy.
-- **Sektor** søker i 60° i stedet for rundt. Strålen kommer tilbake oftere, og et skip utenfor sektoren hører ikke radaren. Spilleren drar i skjermen for å rette den.
+- **Sektor** søker i 60° i stedet for rundt. Strålen kommer tilbake oftere, og et skip utenfor sektoren hører ikke radaren. Den rettes på kartet eller i panelet, og følger skipet.
 - Et missil gir ekko som alt annet, men spillet varsler når det første kommer.
 
 ### Jammer
@@ -127,14 +136,15 @@ Ett luftskip på et åpent, tomt kart med tre skjulte depoter og ett fremmed ski
 ### Infrarødt
 
 - Sensoren ser en sektor på 60°, og spilleren må selv velge hvor den peker.
-- Den sitter fast i skipet. Peker den 30° om babord, gjør den det også etter en sving. Skiva og kartet har fortsatt nord opp.
+- Den sitter fast i skipet. Peker den 30° om babord, gjør den det også etter en sving. Kartet har fortsatt nord opp.
 - Den viser retning og hvor sterk varmen er, men ikke avstand eller hva kilden er.
 - Et depot synes på 4 nm og et skip på 8 nm. Fra midten av en rute rekker det til hele ruta.
-- Den er alltid på og avslører ikke skipet.
+- Den er på fra start og avslører ikke skipet. Den kan slås av for å rydde kartet.
 
 ### Missiler
 
 - Skipet har to missiler fra start og får ett til for hvert depot det finner.
+- Siktet følger skipet, men et missil som er skutt, holder kursen det fikk.
 - Spilleren velger retning og hvor langt missilet flyr før det begynner å søke, fra 2 til 20 nm.
 - Etter det ser det 3 nm fram i en kjegle på 90°, og søker over en strekning på 3 nm. Finner det et skip, låser det på og treffer.
 - Radar gir både retning og avstand, mens en peilelinje bare gir retning. Da må spilleren gjette avstanden eller krysse linjer.
@@ -145,10 +155,10 @@ Ett luftskip på et åpent, tomt kart med tre skjulte depoter og ett fremmed ski
 
 Dette er Claudes forslag til hva dronene gjør.
 
-- Skipet har to droner. Spilleren velger retning og avstand, fra 2 til 60 nm.
+- Skipet har to droner. Spilleren velger retning og avstand, fra 2 til 60 nm. Siktet følger skipet til dronen er sendt.
 - En drone flyr i 60 knop, venter 10 minutter ved målet og flyr så hjem. En tur helt ut og hjem tar litt over to timer i spillet. Den kan kalles hjem før, og brukes igjen etterpå.
 - Den ser 3 nm rundt seg hele veien. Den kjenner igjen både depoter og skip, der radaren bare gir et ekko.
-- Et depot dronen ser, vises på kartet, og fanen gir retning og avstand. Skipet må selv fly dit for at det skal telle.
+- Et depot dronen ser, vises på kartet. Skipet må selv fly dit for at det skal telle.
 - Dronen sender ikke noe som kan høres. Kommer den nærmere enn 1,5 nm fra det fremmede skipet, blir den skutt ned, og skipet får retningen mot spilleren.
 
 ### Kanoner
@@ -164,7 +174,7 @@ Dette er Claudes forslag til hva dronene gjør.
 
 ### Trykk på kartet
 
-Et kort trykk setter kursen til skipet i alle faner. Å holde inne setter eller velger en markering. Retning og avstand for missiler og droner velges i fanen: retningen i skiva, og avstanden med en skyver. Skipet holder kursen videre og stopper ikke ved punktet.
+Et kort trykk setter kursen til skipet i alle faner. Å holde inne setter eller velger en markering. Et verktøy rettes ved å dra i siktet på kartet når fanen er åpen, eller i den lille skiva i panelet. «Rett fram» stiller det tilbake. Skipet holder kursen videre og stopper ikke ved punktet.
 
 ### Det fremmede skipet
 
@@ -206,12 +216,12 @@ Dette er valgt av Claude for å få steget spillbart. Alt kan endres.
 | En lampe i fanen lyser når radaren er på | Den skal ikke bli glemt når en annen fane vises |
 | Lyttingen er alltid på | Den avslører ikke skipet, så det er ikke noe å velge bort |
 | Den nyeste peilelinja oppdateres, og én linje blir stående hvert tiende minutt | Spilleren ser hvordan retningen endrer seg |
-| Lyttebildet viser linjene fra stedet der de ble målt | Linjene kan fortsatt krysses, nå uten kartet |
+| Peilelinjene begynner på stedet der de ble målt | Spilleren kan se på kartet hvor de krysser |
 | Spillet regner ikke ut hvor linjene krysser | Senderen flytter seg, og å tolke linjene er en del av spillet |
 | Å bli tatt igjen avslutter kartet | En enkel følge til kampen er på plass |
 | Rutene er 5 nm store, med kolonne A til X og rad 1 til 24 | Radioen trenger noe å vise til, og ruta er liten nok til å søke gjennom |
 | Et funnet depot slutter å sende og vises ikke i infrarødt | Bare det som er uløst, tar plass |
-| Feltet missilet søker i, vises i skiva i Våpen | Spilleren kan sammenligne med det radaren viste |
+| Feltet missilet søker i, vises på kartet i Våpen | Spilleren kan sammenligne med det radaren viste |
 | Et depot dronen har sett, er tomt i midten til skipet har vært der | Det skiller det som er sett, fra det som er funnet |
 | Tiden stopper når et missil oppdages | Et missil er framme på få sekunder, også ved 1× |
 | Et skadet skip er litt raskere enn det fremmede skipet under jakt | En skade skal være farlig, men ikke avgjøre kartet alene |
@@ -326,7 +336,7 @@ Det vi lærte: å krysse peilinger vant 94 % av 200 kart, mens å bare følge si
 
 ## Utseende
 
-Kartet er et dempet landskap sett ovenfra, med mørk petroleumsfarge rundt. Gult viser det som er valgt og ekko på radaren, og magenta er kursen, både på kartet og i panelene. I panelene er peilelinjer fiolette, varme oransje, fremmede skip og missiler røde, droner blå og jammeren oliven. Skriften er B612, som er laget for instrumentpaneler.
+Kartet er et dempet landskap sett ovenfra, med mørk petroleumsfarge rundt. Gult viser det som er valgt og ekko på radaren, og magenta er kursen, både på kartet og i panelene. Peilelinjer er fiolette, varme oransje, fremmede skip og missiler røde, droner blå og jammeren oliven. Skriften er B612, som er laget for instrumentpaneler.
 
 ## Åpne spørsmål
 

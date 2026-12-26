@@ -1,23 +1,18 @@
 import type { Point } from '../sim/geometry';
-import { DRAG_START } from './slide';
 
 /**
  * Gjør et rundt instrument til en velger: spilleren drar rundt midten eller bruker piltastene.
- * Vinkelen er i grader med klokka fra toppen. Med `onTap` dreier bare et drag, og et trykk gir
- * stedet på skiva i piksler fra midten.
+ * Vinkelen er i grader med klokka fra toppen.
  */
 export function attachDial(
   element: HTMLElement,
   onAngle: (degrees: number) => void,
   onStep: (steps: number) => void,
-  onTap?: (offset: Point) => void,
 ): void {
   // Uten dette tolker nettleseren draget som et sveip og svelger neste trykk på en knapp.
   element.addEventListener('touchstart', (e) => e.preventDefault(), { passive: false });
 
   let grabbed: number | null = null;
-  let start: Point = { x: 0, y: 0 };
-  let turning = false;
   const offset = (e: PointerEvent): Point => {
     const box = element.getBoundingClientRect();
     return {
@@ -35,23 +30,15 @@ export function attachDial(
     if (e.button !== 0 || grabbed !== null) return;
     grabbed = e.pointerId;
     element.setPointerCapture(e.pointerId);
-    start = offset(e);
-    turning = !onTap;
-    if (turning) turn(e);
+    turn(e);
   });
   element.addEventListener('pointermove', (e) => {
-    if (e.pointerId !== grabbed) return;
-    const { x, y } = offset(e);
-    if (Math.hypot(x - start.x, y - start.y) >= DRAG_START) turning = true;
-    if (turning) turn(e);
+    if (e.pointerId === grabbed) turn(e);
   });
   const release = (e: PointerEvent) => {
     if (e.pointerId === grabbed) grabbed = null;
   };
-  element.addEventListener('pointerup', (e) => {
-    if (e.pointerId === grabbed && !turning) onTap?.(start);
-    release(e);
-  });
+  element.addEventListener('pointerup', release);
   element.addEventListener('pointercancel', release);
   element.addEventListener('keydown', (e) => {
     const step = {

@@ -2,6 +2,7 @@ import { CONFIG } from './config';
 import { bearingTo, distance, normalizeCourse, pointAlong, turnBetween, type Point } from './geometry';
 import { randomNormal } from './random';
 import { returnFire } from './threats';
+import { courseAt, offsetTo } from './vessel';
 import { hunt, measureBearing, type World } from './world';
 
 export interface Radar {
@@ -14,8 +15,11 @@ export interface Radar {
 export interface OwnRadar extends Radar {
   /** Valgt rekkevidde i nautiske mil. Lenger gjør at radaren også høres lenger unna. */
   reach: number;
-  /** Med sektor går strålen fram og tilbake rundt `course` i stedet for rundt hele horisonten. */
-  sector: { on: boolean; course: number };
+  /**
+   * Med sektor går strålen fram og tilbake i stedet for rundt hele horisonten. Midten av sektoren
+   * ligger `offset` grader fra baugen, og positiv er styrbord.
+   */
+  sector: { on: boolean; offset: number };
   /** 1 med klokka og -1 mot. */
   direction: 1 | -1;
 }
@@ -36,7 +40,7 @@ export function createOwnRadar(): OwnRadar {
     on: false,
     beam: 0,
     reach: config.startReach,
-    sector: { on: false, course: 0 },
+    sector: { on: false, offset: 0 },
     direction: 1,
   };
 }
@@ -56,7 +60,12 @@ export function setReach(world: World, miles: number): void {
 
 /** Retter sektoren mot en kurs og slår den på. */
 export function aimSector(world: World, course: number): void {
-  world.radar.sector = { on: true, course: normalizeCourse(Math.round(course)) };
+  world.radar.sector = { on: true, offset: offsetTo(world.vessel, course) };
+}
+
+/** Kursen til midten av sektoren. */
+export function sectorCourse({ vessel, radar }: World): number {
+  return courseAt(vessel, radar.sector.offset);
 }
 
 export function setSector(world: World, on: boolean): void {
@@ -83,7 +92,7 @@ export function sweepOwnRadar(world: World): void {
   // Jammeren blinder skipets egen radar, men den kan fortsatt høres.
   if (!world.jammer.on) paintTargets(world);
   exposeShip(world);
-  turnBeam(radar);
+  turnBeam(world);
 }
 
 function paintTargets(world: World): void {
@@ -128,13 +137,15 @@ function exposeShip(world: World): void {
   returnFire(world, 'heard', course);
 }
 
-function turnBeam(radar: OwnRadar): void {
+function turnBeam(world: World): void {
+  const { radar } = world;
   radar.beam = normalizeCourse(radar.beam + config.degreesPerSecond * radar.direction);
   if (!radar.sector.on) return;
   const half = config.sectorWidth / 2;
-  const offset = turnBetween(radar.sector.course, radar.beam);
+  const course = sectorCourse(world);
+  const offset = turnBetween(course, radar.beam);
   if (Math.abs(offset) < half) return;
   const side = offset > 0 ? 1 : -1;
-  radar.beam = normalizeCourse(radar.sector.course + side * half);
+  radar.beam = normalizeCourse(course + side * half);
   radar.direction = side === 1 ? -1 : 1;
 }

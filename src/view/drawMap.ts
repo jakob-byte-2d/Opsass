@@ -7,9 +7,10 @@ import { knownThreats } from '../sim/threats';
 import { predictTrack, type Vessel } from '../sim/vessel';
 import { sights, type Sight, type World } from '../sim/world';
 import type { Camera } from './camera';
-import { drawAim, type Aim } from './drawAim';
+import { drawHandle, drawTools } from './drawTools';
 import { PALETTE } from './palette';
 import { drawTerrain } from './terrain';
+import type { Tool } from './tools';
 
 /** Stripa beregnes så langt fram, og fortsetter så rett fram ut av skjermen. */
 const PREDICT_SECONDS = 3600;
@@ -23,22 +24,25 @@ export interface MapView {
   camera: Camera;
   /** Markeringen spilleren holder på med. */
   selectedMark: number | null;
-  /** Instrumentet i fanen som er åpen. */
-  aim: Aim | null;
+  /** Verktøyet i fanen som er åpen. */
+  tool: Tool | null;
   /** Om spilleren stiller det inn akkurat nå. */
   isAiming: boolean;
+  showOldBearings: boolean;
+  /** Nederste venstre hjørne av radioen, som ligger oppå kartet. */
+  radioCorner: Point;
 }
 
 /**
- * Kartet er verden sett ovenfra med rutenett: landskapet, det spilleren kan se, kursstripa og egne
- * markeringer, og siktet til instrumentet i den åpne fanen. Det instrumentene måler, hører hjemme i
- * fanene. Returnerer true når landskapet trenger ett bilde til.
+ * Kartet er verden sett ovenfra med rutenett: landskapet, det spilleren kan se, kursstripa, egne
+ * markeringer, bildet fra instrumentene som er på, og siktet til verktøyet i den åpne fanen.
+ * Returnerer true når landskapet trenger ett bilde til.
  */
 export function drawMap(view: MapView, world: World): boolean {
   const { ctx, width, height, camera } = view;
   const isUnfinished = drawTerrain(ctx, width, height, camera, world.seed);
   drawGrid(view);
-  if (view.aim) drawAim(view, world, view.aim);
+  drawTools(view, world);
   drawCourse(view, world.vessel);
   for (const sight of sights(world)) drawSight(view, sight);
   for (const mark of world.marks) drawMark(view, mark);
@@ -47,6 +51,7 @@ export function drawMap(view: MapView, world: World): boolean {
   for (const salvo of world.salvos) drawSalvo(view, salvo);
   for (const { position, course } of world.missiles) drawDart(view, position, course);
   for (const { position } of knownThreats(world)) if (position) drawFlare(view, position);
+  drawHandle(view, world);
   drawHull(view, world.vessel.position, world.vessel.heading, PALETTE.ink);
   drawCellNames(view);
   return isUnfinished;

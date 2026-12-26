@@ -349,11 +349,6 @@ header {
   bottom: 74px;
 }
 
-#mark-scouted {
-  padding: 0 8px;
-  font-size: 14px;
-}
-
 .decoy {
   position: absolute;
   left: 50%;
@@ -430,8 +425,8 @@ dd.warning {
 /* Venstre instrument, høyre liste og en knapperad under. Tiden deler raden med panelet. */
 .panel {
   display: grid;
-  grid-template-columns: 188px minmax(0, 1fr);
-  grid-template-rows: 188px 44px;
+  grid-template-columns: 156px minmax(0, 1fr);
+  grid-template-rows: 156px 44px;
   gap: 10px 14px;
 }
 
@@ -448,11 +443,6 @@ dd.warning {
   position: absolute;
   right: 14px;
   bottom: 0;
-}
-
-.scope {
-  width: 188px;
-  height: 188px;
 }
 
 /* Lange lister ruller i stedet for å dekke knappene. */
@@ -476,21 +466,21 @@ dd.warning {
   color: var(--muted);
 }
 
-.readout ul {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  font-variant-numeric: tabular-nums;
+.readout button {
+  padding: 0 8px;
+  font-size: 14px;
+  white-space: nowrap;
 }
 
-.readout li {
-  padding: 1px 0;
+/* Paneler uten retning bruker hele bredden på teksten. */
+.panel.plain {
+  grid-template-columns: minmax(0, 1fr);
 }
 
-.readout b {
-  display: block;
-  font-size: 13px;
-  line-height: 1.2;
+#jammer-charge {
+  width: 100%;
+  height: 22px;
+  margin-bottom: 8px;
 }
 
 button:disabled {
@@ -505,13 +495,39 @@ button:disabled {
 }
 
 #jammer-toggle,
+#infrared-toggle,
 #bearings-toggle {
   min-width: 128px;
   padding: 0 10px;
 }
 
 .compass {
-  height: 188px;
+  height: 156px;
+}
+
+.compass {
+  --pointer: var(--course);
+}
+
+.compass.radar {
+  --pointer: var(--accent);
+}
+
+.compass.infrared {
+  --pointer: #ff8a4c;
+}
+
+.compass.weapons {
+  --pointer: #ff7a66;
+}
+
+.compass.drones {
+  --pointer: #5cc8ea;
+}
+
+.compass.unused .pointer,
+.compass.unused .turn {
+  opacity: 0.3;
 }
 
 .compass svg {
@@ -545,26 +561,26 @@ button:disabled {
 }
 
 .compass .pointer path {
-  stroke: var(--course);
+  stroke: var(--pointer);
   stroke-width: 5;
 }
 
 .compass .pointer circle {
-  fill: var(--course);
+  fill: var(--pointer);
   stroke: var(--deeper);
   stroke-width: 3;
 }
 
 .compass .turn {
   fill: none;
-  stroke: var(--course);
+  stroke: var(--pointer);
   stroke-width: 6;
   opacity: 0.6;
 }
 
 /* Hele feltet kan dras i. Sporet er kortere, så håndtaket får plass i begge ender. */
 .lever {
-  height: 188px;
+  height: 156px;
   padding: 22px 0;
   border-radius: 6px;
   background: var(--deeper);
@@ -649,7 +665,7 @@ button:disabled {
 
 /* Smal skyver ytterst til høyre, med teksten mellom den og skiva. */
 .panel.aiming {
-  grid-template-columns: 188px minmax(0, 1fr) 56px;
+  grid-template-columns: 156px minmax(0, 1fr) 56px;
 }
 
 .lever.value .track::before,
@@ -676,10 +692,6 @@ button:disabled {
 .time button {
   min-width: 44px;
   padding: 0;
-}
-
-.nudge [data-aim] {
-  min-width: 60px;
 }
 
 .nudge output {
@@ -746,13 +758,22 @@ button:disabled {
   }
 
   .panel {
-    grid-template-columns: 176px minmax(0, 1fr);
-    grid-template-rows: 176px 44px;
+    grid-template-columns: 140px minmax(0, 1fr);
+    grid-template-rows: 140px 44px;
     gap: 8px;
   }
 
   .panel.aiming {
-    grid-template-columns: 176px minmax(0, 1fr) 48px;
+    grid-template-columns: 140px minmax(0, 1fr) 48px;
+  }
+
+  .readout {
+    font-size: 13px;
+    line-height: 1.25;
+  }
+
+  .readout p {
+    margin-bottom: 4px;
   }
 
   .lever.value .track::before,
@@ -760,13 +781,11 @@ button:disabled {
     left: 18px;
   }
 
-  .compass,
-  .scope {
-    width: 176px;
-    height: 176px;
+  .compass {
+    height: 140px;
   }
 
   .lever {
-    height: 176px;
+    height: 140px;
   }
 }

@@ -67,3 +67,13 @@ function clamp(value: number, min: number, max: number): number {
 function approach(value: number, target: number, step: number): number {
   return value + clamp(target - value, -step, step);
 }
+
+/** Vinkelen fra baugen til en kurs, i hele grader. Positiv er styrbord. */
+export function offsetTo(vessel: Vessel, course: number): number {
+  return Math.round(turnBetween(vessel.heading, course));
+}
+
+/** Kursen til noe som peker `offset` grader fra baugen. Den dreier med når skipet svinger. */
+export function courseAt(vessel: Vessel, offset: number): number {
+  return normalizeCourse(vessel.heading + offset);
+}

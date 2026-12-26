@@ -1,25 +1,33 @@
 import '@fontsource/b612/latin-400.css';
 import '@fontsource/b612/latin-700.css';
 import './style.css';
-import { bearingTo, distance, type Point } from './sim/geometry';
-import { aimDrone, recallDrones, sendDrone, setDroneDistance } from './sim/drones';
+import { bearingTo, distance, pointAlong, type Point } from './sim/geometry';
+import { recallDrones, sendDrone, setDroneDistance } from './sim/drones';
 import { setFreeFire } from './sim/guns';
-import { aimInfrared, infraredCourse } from './sim/infrared';
+import { setInfrared } from './sim/infrared';
 import { setJammer } from './sim/jammer';
 import { addMark, removeMark, setMarkKind, type Mark, type MarkKind } from './sim/marks';
-import { aimMissile, launchMissile, setSeekDistance } from './sim/missiles';
-import { aimSector, echoPosition, setRadar, setReach, setSector } from './sim/radar';
+import { launchMissile, setSeekDistance } from './sim/missiles';
+import { echoPosition, setRadar, setReach, setSector } from './sim/radar';
 import { tuneRadio } from './sim/radio';
 import { dropDecoy } from './sim/threats';
 import { orderCourse, orderSpeed } from './sim/vessel';
 import { advanceWorld, createWorld, scouted } from './sim/world';
 import { Camera } from './view/camera';
 import { fitCanvas } from './view/canvas';
-import { aimOf, aimReach } from './view/drawAim';
 import { drawMap } from './view/drawMap';
+import { handlePoint } from './view/drawTools';
 import { Hud } from './view/hud';
-import { attachMapInput } from './view/input';
+import { attachMapInput, type Grab } from './view/input';
 import { attachMenu } from './view/menu';
+import {
+  isSteerable,
+  steerableCourse,
+  STEERING,
+  toolOf,
+  toolReach,
+  type Steerable,
+} from './view/tools';
 
 /** Sekunder i spillet per sekund på klokka ved 1×. */
 const TIME_FACTOR = 30;
@@ -27,10 +35,8 @@ const TIME_FACTOR = 30;
 const MAX_FRAME_SECONDS = 0.1;
 /** Trykk oppå skipet gir ingen tydelig retning. */
 const TAP_DEAD_ZONE = 20;
-/** Så nær et ekko, i nautiske mil, må et trykk på radaren være for å treffe det. */
-const ECHO_REACH = 1.2;
-/** Så nær en markering, i piksler, må fingeren være for å velge den. */
-const MARK_REACH = 26;
+/** Så nær en markering, et ekko eller et sikte, i piksler, må fingeren være for å treffe. */
+const FINGER_REACH = 26;
 
 /** Så lenge er siktet tydelig på kartet etter siste endring. */
 const AIM_MS = 4000;
@@ -92,11 +98,17 @@ function aims<T extends unknown[]>(action: (...args: T) => void): (...args: T) =
   });
 }
 
-/** Zoomer ut så hele siktet synes. Det varer til spilleren bytter fane eller flytter kartet. */
+/**
+ * Zoomer ut så siktet i den åpne fanen og radarbildet synes. Det varer til spilleren bytter fane
+ * eller flytter kartet.
+ */
 function showReach(): void {
-  const aim = aimOf(hud.openPanel);
-  const reach = aim && aimReach(aim, world);
-  if (reach !== null) camera.peek(world.vessel.position, reach);
+  const tool = toolOf(hud.openPanel);
+  const reach = Math.max(
+    (tool && toolReach(tool, world)) ?? 0,
+    world.radar.on ? world.radar.reach : 0,
+  );
+  if (reach > 0) camera.peek(world.vessel.position, reach);
 }
 
 function openTab(): void {
@@ -111,12 +123,15 @@ const hud = new Hud({
   onNudge: redraws((degrees) => orderCourse(world.vessel, world.vessel.orderedCourse + degrees)),
   onSpeed: redraws((knots) => orderSpeed(world.vessel, knots)),
   onTimeScale: redraws((scale) => (timeScale = scale)),
-  onRadar: redraws(() => setRadar(world, !world.radar.on)),
+  onRadar: redraws(() => {
+    setRadar(world, !world.radar.on);
+    if (camera.following) showReach();
+  }),
   onReach: aims((miles) => setReach(world, miles)),
   onSector: aims(() => setSector(world, !world.radar.sector.on)),
-  onSectorCourse: aims((degrees) => aimSector(world, degrees)),
-  onSectorCourseBy: aims((degrees) => aimSector(world, world.radar.sector.course + degrees)),
-  onMarkEcho: redraws(markEcho),
+  onAim: aims((tool, course) => STEERING[tool].aim(world, course)),
+  onAimAhead: aims((tool) => STEERING[tool].aim(world, world.vessel.heading)),
+  onInfrared: redraws(() => setInfrared(world, !world.infrared.on)),
   onMarkScouted: redraws(markScouted),
   onMarkKind: redraws((kind) => {
     if (selectedMark !== null) setMarkKind(world, selectedMark, kind);
@@ -129,15 +144,9 @@ const hud = new Hud({
   onToggleBearings: redraws(() => (showOldBearings = !showOldBearings)),
   onTune: redraws((frequency) => tuneRadio(world, frequency)),
   onMarkMessage: redraws((position, kind) => markPlace(position, kind)),
-  onAim: aims((degrees) => aimInfrared(world, degrees)),
-  onAimBy: aims((degrees) => aimInfrared(world, infraredCourse(world) + degrees)),
-  onMissileCourse: aims((degrees) => aimMissile(world, degrees)),
-  onMissileCourseBy: aims((degrees) => aimMissile(world, world.launcher.course + degrees)),
   onSeekDistance: aims((miles) => setSeekDistance(world, miles)),
   onLaunch: redraws(() => launchMissile(world)),
   onFreeFire: aims((on) => setFreeFire(world, on)),
-  onDroneCourse: aims((degrees) => aimDrone(world, degrees)),
-  onDroneCourseBy: aims((degrees) => aimDrone(world, world.hangar.course + degrees)),
   onDroneDistance: aims((miles) => setDroneDistance(world, miles)),
   onSendDrone: redraws(() => sendDrone(world)),
   onRecallDrones: redraws(() => recallDrones(world)),
@@ -147,40 +156,66 @@ const hud = new Hud({
   onTab: redraws(openTab),
 });
 
-/** Et trykk på kartet setter alltid kursen til skipet. Missiler og droner styres fra fanene. */
+/** Et trykk på kartet setter alltid kursen til skipet. Verktøy rettes ved å dra i siktet. */
 function steerTo(screen: Point): void {
   const vesselAt = camera.toScreen(world.vessel.position);
   if (Math.hypot(screen.x - vesselAt.x, screen.y - vesselAt.y) < TAP_DEAD_ZONE) return;
   orderCourse(world.vessel, bearingTo(world.vessel.position, camera.toWorld(screen)));
 }
 
-/** Å holde inne på kartet velger markeringen under fingeren, eller setter en ny. */
-function holdMap(screen: Point): void {
-  const near = world.marks.find((mark) => {
-    const at = camera.toScreen(mark.position);
-    return Math.hypot(at.x - screen.x, at.y - screen.y) < MARK_REACH;
-  });
-  selectedMark = (near ?? addMark(world, camera.toWorld(screen))).id;
+/** Avstanden mellom to steder på kartet, målt på skjermen. */
+function screenDistance(position: Point, screen: Point): number {
+  const at = camera.toScreen(position);
+  return Math.hypot(at.x - screen.x, at.y - screen.y);
 }
 
-/** Merker ekkoet nærmest trykket, eller selve stedet når ingen ekko er i nærheten. */
-function markEcho(offset: Point): void {
-  const { position } = world.vessel;
-  const point = { x: position.x + offset.x, y: position.y + offset.y };
-  let best: { position: Point; miles: number } | null = null;
-  // Det nyeste ekkoet vinner når flere ligger like nær.
-  for (const echo of world.echoes) {
-    const at = echoPosition(echo);
-    // På skjermen ligger ekkoet i forhold til der skipet var.
-    const drawn = {
-      x: position.x + at.x - echo.origin.x,
-      y: position.y + at.y - echo.origin.y,
-    };
-    const miles = distance(drawn, point);
-    if (miles < ECHO_REACH && miles <= (best?.miles ?? ECHO_REACH)) best = { position: at, miles };
-  }
-  selectAndReveal(addMark(world, best?.position ?? point));
+/** Å holde inne på kartet velger markeringen under fingeren, eller merker ekkoet eller stedet der. */
+function holdMap(screen: Point): void {
+  const near = world.marks.find((mark) => screenDistance(mark.position, screen) < FINGER_REACH);
+  selectedMark = (near ?? addMark(world, echoAt(screen) ?? camera.toWorld(screen))).id;
 }
+
+/** Ekkoet nærmest fingeren. Det nyeste vinner når flere ligger like nær. */
+function echoAt(screen: Point): Point | null {
+  let best: Point | null = null;
+  let nearest = FINGER_REACH;
+  for (const echo of world.echoes) {
+    const position = echoPosition(echo);
+    const away = screenDistance(position, screen);
+    if (away > nearest) continue;
+    nearest = away;
+    best = position;
+  }
+  return best;
+}
+
+/** Siktet i den åpne fanen kan gripes i håndtaket, eller hvor som helst på linja ut til det. */
+function grabAim(screen: Point): Grab | null {
+  const tool = toolOf(hud.openPanel);
+  const course = steerableCourse(tool, world);
+  if (tool === null || !isSteerable(tool) || course === null) return null;
+  const here = camera.toScreen(world.vessel.position);
+  const { clientWidth: width, clientHeight: height } = canvas;
+  const radioCorner = hud.radioCorner;
+  const handle = handlePoint({ width, height, camera, radioCorner }, world, course);
+  const reach = Math.hypot(handle.x - here.x, handle.y - here.y);
+  const out = Math.hypot(screen.x - here.x, screen.y - here.y);
+  const line = pointAlong(here, course, Math.min(out, reach));
+  if (out < TAP_DEAD_ZONE || Math.hypot(screen.x - line.x, screen.y - line.y) > FINGER_REACH) {
+    return null;
+  }
+  return {
+    onHandle: Math.hypot(screen.x - handle.x, screen.y - handle.y) <= FINGER_REACH,
+    turn: (at) => turnAim(tool, at),
+  };
+}
+
+const turnAim = aims((tool: Steerable, screen: Point) => {
+  const here = camera.toScreen(world.vessel.position);
+  // Helt inntil skipet er retningen for ustø til å bruke.
+  if (Math.hypot(screen.x - here.x, screen.y - here.y) < TAP_DEAD_ZONE) return;
+  STEERING[tool].aim(world, bearingTo(here, screen));
+});
 
 /** Merker det dronene ser nå. */
 function markScouted(): void {
@@ -226,8 +261,19 @@ function render(): void {
   if (camera.following) camera.center = world.vessel.position;
   follow.hidden = camera.following;
   const { clientWidth: width, clientHeight: height } = canvas;
-  const aim = aimOf(hud.openPanel);
-  const view = { ctx, width, height, camera, selectedMark, aim, isAiming };
+  const tool = toolOf(hud.openPanel);
+  const { radioCorner } = hud;
+  const view = {
+    ctx,
+    width,
+    height,
+    camera,
+    selectedMark,
+    tool,
+    isAiming,
+    showOldBearings,
+    radioCorner,
+  };
   const isUnfinished = drawMap(view, world);
   hud.update(world, { timeScale, showOldBearings, selectedMark });
   dirty = isUnfinished;
@@ -253,7 +299,7 @@ function frame(now: number): void {
   requestAnimationFrame(frame);
 }
 
-attachMapInput(canvas, camera, () => (dirty = true), redraws(steerTo), redraws(holdMap));
+attachMapInput(canvas, camera, () => (dirty = true), redraws(steerTo), redraws(holdMap), grabAim);
 attachMenu({
   onOpen: redraws(() => {
     resumeScale = timeScale;

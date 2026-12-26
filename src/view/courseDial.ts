@@ -10,11 +10,14 @@ function create(name: string, attributes: Record<string, string | number>): SVGE
   return element;
 }
 
-/** Kompassrosen er kursvelgeren: spilleren drar pekeren dit skipet skal. Nord er alltid opp. */
-export class Compass {
+/**
+ * Kompassrosa velger en retning: kursen til skipet, eller hvor et verktøy peker. Nord er alltid opp,
+ * og fargen på pekeren settes med `--pointer`.
+ */
+export class CourseDial {
   private readonly pointer = create('g', { class: 'pointer' });
   private readonly hull = create('path', { class: 'hull', d: 'M0-26C11-10 10 6 8 20H-8C-10 6-11-10 0-26z' });
-  /** Buen fra baugen til valgt kurs, altså det som gjenstår av svingen. */
+  /** Buen fra baugen til valgt retning. For skipet er det svingen som gjenstår. */
   private readonly turn = create('path', { class: 'turn' });
   private course = 0;
 
@@ -47,13 +50,13 @@ export class Compass {
     attachDial(dial, onCourse, (steps) => onCourse(this.course + steps));
   }
 
-  update(orderedCourse: number, heading: number): void {
-    this.course = orderedCourse;
-    this.pointer.setAttribute('transform', `rotate(${orderedCourse})`);
+  update(course: number, heading: number): void {
+    this.course = course;
+    this.pointer.setAttribute('transform', `rotate(${course})`);
     this.hull.setAttribute('transform', `rotate(${heading})`);
-    this.turn.setAttribute('d', arc(heading, turnBetween(heading, orderedCourse)));
-    this.dial.setAttribute('aria-valuenow', String(orderedCourse));
-    this.dial.setAttribute('aria-valuetext', formatCourse(orderedCourse));
+    this.turn.setAttribute('d', arc(heading, turnBetween(heading, course)));
+    this.dial.setAttribute('aria-valuenow', String(Math.round(course) % 360));
+    this.dial.setAttribute('aria-valuetext', formatCourse(course));
   }
 }
 

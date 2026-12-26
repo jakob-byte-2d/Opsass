@@ -1,12 +1,14 @@
 import { CONFIG } from './config';
 import { bearingTo, distance, normalizeCourse, pointAlong, turnBetween, type Point } from './geometry';
+import { courseAt, offsetTo } from './vessel';
 import { destroyStranger, hunt, type World, type WorldEvent } from './world';
 
 /** Innstillingene for neste skudd. */
 export interface Launcher {
   /** Missiler som er igjen. */
   stock: number;
-  course: number;
+  /** Vinkelen fra baugen. Positiv er styrbord. */
+  offset: number;
   /** Hvor langt missilet flyr før det begynner å søke. */
   seekFrom: number;
 }
@@ -22,7 +24,12 @@ export interface Missile {
 const config = CONFIG.missiles;
 
 export function aimMissile(world: World, course: number): void {
-  world.launcher.course = normalizeCourse(Math.round(course));
+  world.launcher.offset = offsetTo(world.vessel, course);
+}
+
+/** Kursen et missil får hvis det skytes nå. */
+export function launcherCourse({ vessel, launcher }: World): number {
+  return courseAt(vessel, launcher.offset);
 }
 
 export function setSeekDistance(world: World, miles: number): void {
@@ -40,7 +47,7 @@ export function launchMissile(world: World): void {
   launcher.stock -= 1;
   world.missiles.push({
     position: vessel.position,
-    course: launcher.course,
+    course: launcherCourse(world),
     seekFrom: launcher.seekFrom,
     travelled: 0,
     phase: 'cruising',

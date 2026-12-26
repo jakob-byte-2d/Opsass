@@ -1,5 +1,6 @@
 import { CONFIG } from './config';
-import { bearingTo, distance, normalizeCourse, pointAlong, type Point } from './geometry';
+import { bearingTo, distance, pointAlong, type Point } from './geometry';
+import { courseAt, offsetTo } from './vessel';
 import { hunt, see, type World, type WorldEvent } from './world';
 
 export interface Drone {
@@ -13,8 +14,8 @@ export interface Drone {
 export interface Hangar {
   /** Droner som er om bord. */
   ready: number;
-  /** Innstillingene for neste drone. */
-  course: number;
+  /** Innstillingene for neste drone. Vinkelen er fra baugen, og positiv er styrbord. */
+  offset: number;
   distance: number;
   out: Drone[];
 }
@@ -22,7 +23,12 @@ export interface Hangar {
 const config = CONFIG.drones;
 
 export function aimDrone(world: World, course: number): void {
-  world.hangar.course = normalizeCourse(Math.round(course));
+  world.hangar.offset = offsetTo(world.vessel, course);
+}
+
+/** Kursen en drone får hvis den sendes nå. */
+export function hangarCourse({ vessel, hangar }: World): number {
+  return courseAt(vessel, hangar.offset);
 }
 
 export function setDroneDistance(world: World, miles: number): void {
@@ -38,7 +44,7 @@ export function sendDrone(world: World): void {
   hangar.ready -= 1;
   hangar.out.push({
     position: vessel.position,
-    target: pointAlong(vessel.position, hangar.course, hangar.distance),
+    target: pointAlong(vessel.position, hangarCourse(world), hangar.distance),
     phase: 'out',
     waitUntil: 0,
   });

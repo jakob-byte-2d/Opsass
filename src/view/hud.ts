@@ -1,43 +1,28 @@
 import { CONFIG } from '../sim/config';
 import type { Point } from '../sim/geometry';
-import { heatSources, infraredCourse } from '../sim/infrared';
+import { heatSources } from '../sim/infrared';
 import { canJam } from '../sim/jammer';
 import { canLaunch } from '../sim/missiles';
 import type { MarkKind } from '../sim/marks';
 import { heardAt } from '../sim/radar';
 import { knownThreats } from '../sim/threats';
-import { allDepotsFound, scouted, sights, type Clue, type World, type WorldEvent } from '../sim/world';
-import { fitCanvas } from './canvas';
-import { Compass } from './compass';
-import { attachDial } from './dial';
+import { allDepotsFound, scouted, type Clue, type World, type WorldEvent } from '../sim/world';
+import { CourseDial } from './courseDial';
 import {
-  drawInfraredScope,
-  drawDroneScope,
-  drawLauncherScope,
-  drawJammerGauge,
-  drawListeningScope,
-  drawRadarScope,
-  scopeRadius,
-} from './drawScope';
-import {
-  formatAge,
   formatClock,
   formatCourse,
-  formatHeat,
   formatKnots,
   formatOffset,
-  formatPlace,
   formatShare,
 } from './format';
 import { SpeedLever } from './lever';
 import { RadioPanel } from './radioPanel';
 import { attachRepeat } from './repeat';
 import { Tabs } from './tabs';
+import { STEERING, type Steerable } from './tools';
 import { ValueSlider } from './valueSlider';
 
 const NOTICE_MS = 5000;
-/** Så mange peilinger får plass i lista. */
-const LISTED_BEARINGS = 3;
 /** Lampa lyser til to radarrunder er gått uten signal. */
 const SIGNAL_FRESH = (2 * 360) / CONFIG.radar.degreesPerSecond;
 
@@ -62,10 +47,10 @@ export interface HudActions {
   onReach: (miles: number) => void;
   /** Slår sektoren av eller på. */
   onSector: () => void;
-  onSectorCourse: (degrees: number) => void;
-  onSectorCourseBy: (degrees: number) => void;
-  /** Et trykk på radarskjermen, i nautiske mil fra skipet. */
-  onMarkEcho: (offset: Point) => void;
+  /** Retter et verktøy mot en kurs. */
+  onAim: (tool: Steerable, course: number) => void;
+  onAimAhead: (tool: Steerable) => void;
+  onInfrared: () => void;
   onMarkScouted: () => void;
   onMarkKind: (kind: MarkKind) => void;
   onMarkRemove: () => void;
@@ -74,16 +59,9 @@ export interface HudActions {
   onTune: (frequency: number) => void;
   /** Merker stedet en melding på radioen gjelder. */
   onMarkMessage: (position: Point, kind: MarkKind) => void;
-  onAim: (degrees: number) => void;
-  /** Dreier infrarødt fra der det peker nå. */
-  onAimBy: (degrees: number) => void;
-  onMissileCourse: (degrees: number) => void;
-  onMissileCourseBy: (degrees: number) => void;
   onSeekDistance: (miles: number) => void;
   onLaunch: () => void;
   onFreeFire: (on: boolean) => void;
-  onDroneCourse: (degrees: number) => void;
-  onDroneCourseBy: (degrees: number) => void;
   onDroneDistance: (miles: number) => void;
   onSendDrone: () => void;
   onRecallDrones: () => void;
@@ -108,45 +86,31 @@ export class Hud {
   private readonly radarSearch = byId('radar-search');
   private readonly sectorToggle = byId('sector-toggle');
   private readonly reachSlider: ValueSlider;
-  private readonly scope = byId<HTMLCanvasElement>('scope');
-  private readonly scopeCtx = this.scope.getContext('2d')!;
   private readonly listeningLamp = byId('listening-lamp');
   private readonly listeningStatus = byId('listening-status');
   private readonly bearingsToggle = byId('bearings-toggle');
-  private readonly bearingList = byId('bearings');
-  private readonly listeningScope = byId<HTMLCanvasElement>('listening-scope');
-  private readonly listeningCtx = this.listeningScope.getContext('2d')!;
   private readonly radio: RadioPanel;
   private readonly infraredLamp = byId('infrared-lamp');
   private readonly infraredStatus = byId('infrared-status');
-  private readonly infraredScope = byId<HTMLCanvasElement>('infrared-scope');
-  private readonly infraredCtx = this.infraredScope.getContext('2d')!;
-  private readonly heatList = byId('heat');
+  private readonly infraredToggle = byId('infrared-toggle');
   private readonly weaponsLamp = byId('weapons-lamp');
   private readonly launcherStatus = byId('launcher-status');
   private readonly launcherAim = byId('launcher-aim');
-  private readonly launcherScope = byId<HTMLCanvasElement>('launcher-scope');
-  private readonly launcherCtx = this.launcherScope.getContext('2d')!;
   private readonly launchButton = byId<HTMLButtonElement>('launch');
   private readonly gunStatus = byId('gun-status');
-  private readonly gunTarget = byId('gun-target');
   private readonly fireButtons = [
     ...document.querySelectorAll<HTMLButtonElement>('[data-fire]'),
   ];
   private readonly dronesLamp = byId('drones-lamp');
   private readonly droneStatus = byId('drone-status');
   private readonly droneAim = byId('drone-aim');
-  private readonly scoutedList = byId('scouted');
-  private readonly droneScope = byId<HTMLCanvasElement>('drone-scope');
-  private readonly droneCtx = this.droneScope.getContext('2d')!;
   private readonly sendButton = byId<HTMLButtonElement>('send-drone');
   private readonly recallButton = byId<HTMLButtonElement>('recall-drones');
   private readonly decoyButton = byId<HTMLButtonElement>('decoy');
   private readonly jammerLamp = byId('jammer-lamp');
   private readonly jammerStatus = byId('jammer-status');
   private readonly jammerEffect = byId('jammer-effect');
-  private readonly jammerScope = byId<HTMLCanvasElement>('jammer-scope');
-  private readonly jammerCtx = this.jammerScope.getContext('2d')!;
+  private readonly jammerCharge = byId<HTMLMeterElement>('jammer-charge');
   private readonly jammerToggle = byId<HTMLButtonElement>('jammer-toggle');
   private readonly hull = byId('hull');
   private readonly seekSlider: ValueSlider;
@@ -158,18 +122,30 @@ export class Hud {
   ];
   private readonly tabs: Tabs;
   private noticeTimer = 0;
-  private readonly compass: Compass;
+  private readonly compass: CourseDial;
+  /** Retningsvelgerne og knappene som retter verktøyet rett fram igjen. */
+  private readonly aims: Record<Steerable, { dial: CourseDial; ahead: HTMLElement }>;
   private readonly lever: SpeedLever;
   private readonly timeButtons = [...document.querySelectorAll<HTMLButtonElement>('[data-time]')];
 
   constructor(actions: HudActions) {
     this.tabs = new Tabs(byId('tabs'), actions.onTab);
     this.radio = new RadioPanel(actions.onTune, actions.onMarkMessage);
-    attachDial(this.launcherScope, actions.onMissileCourse, actions.onMissileCourseBy);
+    const aim = (tool: Steerable) => {
+      const ahead = byId(`${tool}-ahead`);
+      ahead.addEventListener('click', () => actions.onAimAhead(tool));
+      const dial = new CourseDial(byId(`${tool}-dial`), (course) => actions.onAim(tool, course));
+      return { dial, ahead };
+    };
+    this.aims = {
+      radar: aim('radar'),
+      infrared: aim('infrared'),
+      weapons: aim('weapons'),
+      drones: aim('drones'),
+    };
     for (const button of this.fireButtons) {
       button.addEventListener('click', () => actions.onFreeFire(button.dataset.fire === 'free'));
     }
-    attachDial(this.droneScope, actions.onDroneCourse, actions.onDroneCourseBy);
     this.sendButton.addEventListener('click', actions.onSendDrone);
     this.recallButton.addEventListener('click', actions.onRecallDrones);
     this.decoyButton.addEventListener('click', actions.onDecoy);
@@ -201,10 +177,6 @@ export class Hud {
       { min: minRange, max: range, step: 1, unit: 'nautiske mil' },
       actions.onReach,
     );
-    attachDial(this.scope, actions.onSectorCourse, actions.onSectorCourseBy, (offset) => {
-      const milesPerPixel = CONFIG.radar.range / scopeRadius(this.scope.clientWidth);
-      actions.onMarkEcho({ x: offset.x * milesPerPixel, y: offset.y * milesPerPixel });
-    });
     this.markScouted.addEventListener('click', actions.onMarkScouted);
     for (const button of this.markButtons) {
       button.addEventListener('click', () => actions.onMarkKind(button.dataset.mark as MarkKind));
@@ -213,14 +185,11 @@ export class Hud {
     byId('mark-close').addEventListener('click', actions.onMarkClose);
     this.sectorToggle.addEventListener('click', actions.onSector);
     this.launchButton.addEventListener('click', actions.onLaunch);
-    attachDial(this.infraredScope, actions.onAim, actions.onAimBy);
-    for (const button of document.querySelectorAll<HTMLButtonElement>('[data-aim]')) {
-      button.addEventListener('click', () => actions.onAimBy(Number(button.dataset.aim)));
-    }
+    this.infraredToggle.addEventListener('click', actions.onInfrared);
     this.radarToggle.addEventListener('click', actions.onRadar);
     this.bearingsToggle.addEventListener('click', actions.onToggleBearings);
     this.restart.addEventListener('click', actions.onRestart);
-    this.compass = new Compass(byId('compass'), actions.onCourse);
+    this.compass = new CourseDial(byId('compass'), actions.onCourse);
     for (const button of document.querySelectorAll<HTMLButtonElement>('[data-nudge]')) {
       attachRepeat(button, () => actions.onNudge(Number(button.dataset.nudge)));
     }
@@ -228,6 +197,12 @@ export class Hud {
     for (const button of this.timeButtons) {
       button.addEventListener('click', () => actions.onTimeScale(Number(button.dataset.time)));
     }
+  }
+
+  /** Hvor radioen ligger på kartet, så siktene kan holdes klar av den. */
+  get radioCorner(): Point {
+    const { offsetLeft, offsetTop, offsetHeight } = byId('radio');
+    return { x: offsetLeft, y: offsetTop + offsetHeight };
   }
 
   /** Id-en til panelet som er oppe. */
@@ -263,82 +238,62 @@ export class Hud {
     }
   }
 
+  /** Retningsvelgeren til et verktøy. Den er dempet når retningen ikke brukes. */
+  private updateAim(tool: Steerable, world: World, offset: number, inUse = true): void {
+    const { dial, ahead } = this.aims[tool];
+    dial.update(STEERING[tool].course(world), world.vessel.heading);
+    byId(`${tool}-dial`).classList.toggle('unused', !inUse);
+    ahead.hidden = offset === 0 || !inUse;
+  }
+
   private updateRadar(world: World): void {
     const { on, reach, sector } = world.radar;
     this.radarLamp.hidden = !on;
-    // Skjult panel har ingen størrelse, og trenger ikke tegnes.
-    if (this.scope.clientWidth === 0) return;
+    this.updateAim('radar', world, sector.offset, sector.on);
     this.radarToggle.textContent = on ? 'Slå av' : 'Slå på';
     press(this.radarToggle, on);
     press(this.sectorToggle, sector.on);
     this.reachSlider.update(reach);
-    this.scope.setAttribute('aria-valuenow', String(sector.course));
-    this.scope.setAttribute('aria-valuetext', formatCourse(sector.course));
     this.radarStatus.textContent = !on
       ? 'Av.'
       : world.jammer.on
         ? 'Blindet av jammeren.'
         : `På. Høres på ${heardAt(reach)} nm.`;
     this.radarSearch.textContent =
-      `Rekker ${reach} nm\n` +
-      (sector.on ? `Søker mot ${formatCourse(sector.course)}\n` : '') +
-      'Trykk for å merke';
-    fitCanvas(this.scope, this.scopeCtx);
-    drawRadarScope(this.scopeCtx, this.scope.clientWidth, world);
+      `Rekker ${reach} nm` + (sector.on ? `\n${sentence(formatOffset(sector.offset))}` : '');
   }
 
   private updateListening(world: World, showOldBearings: boolean): void {
-    const { bearings } = world;
-    const last = bearings.at(-1);
+    const last = world.bearings.at(-1);
     const hearing = last !== undefined && world.time - last.time <= SIGNAL_FRESH;
     this.listeningLamp.hidden = !hearing;
-    if (this.listeningScope.clientWidth === 0) return;
     this.listeningStatus.textContent = hearing
       ? 'Hører en fremmed radar. Avstanden er ukjent.'
       : 'Lytter. Ingen radar å høre nå.';
     this.bearingsToggle.textContent = showOldBearings ? 'Skjul gamle' : 'Vis gamle';
     press(this.bearingsToggle, showOldBearings);
-    this.bearingList.replaceChildren(
-      ...bearings
-        .slice(-LISTED_BEARINGS)
-        .reverse()
-        .map((b) => row(formatCourse(b.course), formatAge(world.time - b.time))),
-    );
-    fitCanvas(this.listeningScope, this.listeningCtx);
-    drawListeningScope(this.listeningCtx, this.listeningScope.clientWidth, world, showOldBearings);
   }
 
   private updateInfrared(world: World): void {
-    const sources = heatSources(world);
-    this.infraredLamp.hidden = sources.length === 0;
-    if (this.infraredScope.clientWidth === 0) return;
-    const course = infraredCourse(world);
-    this.infraredScope.setAttribute('aria-valuenow', String(Math.round(course)));
-    this.infraredScope.setAttribute('aria-valuetext', formatCourse(course));
-    this.infraredStatus.textContent =
-      `Ser mot ${formatCourse(course)}, ${formatOffset(world.infrared.offset)}.` + (sources.length === 0 ? ' Ingen varme.' : '');
-    this.heatList.replaceChildren(
-      ...sources.map((s) => row(formatCourse(s.course), formatHeat(s.strength))),
-    );
-    fitCanvas(this.infraredScope, this.infraredCtx);
-    drawInfraredScope(this.infraredCtx, this.infraredScope.clientWidth, world);
+    const { on, offset } = world.infrared;
+    this.infraredLamp.hidden = heatSources(world).length === 0;
+    this.updateAim('infrared', world, offset, on);
+    this.infraredToggle.textContent = on ? 'Slå av' : 'Slå på';
+    press(this.infraredToggle, on);
+    this.infraredStatus.textContent = on ? sentence(formatOffset(offset)) : 'Av.';
   }
 
   private updateLauncher(world: World): void {
-    const { stock, course, seekFrom } = world.launcher;
+    const { stock, offset, seekFrom } = world.launcher;
     const flying = world.missiles.length;
     this.weaponsLamp.hidden = flying === 0;
-    if (this.launcherScope.clientWidth === 0) return;
-    this.launcherScope.setAttribute('aria-valuenow', String(course));
-    this.launcherScope.setAttribute('aria-valuetext', formatCourse(course));
+    this.updateAim('weapons', world, offset);
     this.launcherStatus.textContent =
       `${stock} ${stock === 1 ? 'missil' : 'missiler'}` + (flying > 0 ? `, ${flying} i luften` : '');
-    this.launcherAim.textContent = `Retning ${formatCourse(course)}\nSøker fra ${seekFrom} nm`;
+    this.launcherAim.textContent = `${sentence(formatOffset(offset))}\nSøk: ${seekFrom} nm`;
     this.seekSlider.update(seekFrom);
     this.launchButton.disabled = !canLaunch(world);
     this.updateGuns(world);
-    fitCanvas(this.launcherScope, this.launcherCtx);
-    drawLauncherScope(this.launcherCtx, this.launcherScope.clientWidth, world);
   }
 
   /** Kanonene deler fane med missilene. */
@@ -347,40 +302,21 @@ export class Hud {
     this.gunStatus.textContent =
       `${stock} ${stock === 1 ? 'salve' : 'salver'}` +
       (stock > 0 && world.time < readyAt ? '. Lader.' : '');
-    this.gunTarget.replaceChildren(
-      ...sights(world)
-        .filter((s) => s.kind === 'vessel')
-        .map((s) => row(`Skip ${s.number}`, formatPlace(world.vessel.position, s.position))),
-    );
     for (const button of this.fireButtons) {
       press(button, (button.dataset.fire === 'free') === freeFire);
     }
   }
 
   private updateDrones(world: World): void {
-    const { ready, course, distance: miles, out } = world.hangar;
+    const { ready, offset, distance: miles, out } = world.hangar;
     this.dronesLamp.hidden = out.length === 0;
-    if (this.droneScope.clientWidth === 0) return;
-    this.droneScope.setAttribute('aria-valuenow', String(course));
-    this.droneScope.setAttribute('aria-valuetext', formatCourse(course));
+    this.updateAim('drones', world, offset);
     this.droneStatus.textContent = `${ready} klar` + (out.length > 0 ? `, ${out.length} ute` : '');
-    this.droneAim.textContent = `Retning ${formatCourse(course)}\nFlyr ${miles} nm ut`;
+    this.droneAim.textContent = `${sentence(formatOffset(offset))}\nFlyr ${miles} nm`;
     this.droneSlider.update(miles);
-    // Det dronene har sett, kan ligge langt utenfor skjermen.
-    const found = scouted(world);
-    this.scoutedList.replaceChildren(
-      ...found.map((s) =>
-        row(
-          s.kind === 'depot' ? `Depot ${s.number}` : `Skip ${s.number}`,
-          formatPlace(world.vessel.position, s.position),
-        ),
-      ),
-    );
-    this.markScouted.hidden = found.length === 0;
+    this.markScouted.hidden = scouted(world).length === 0;
     this.sendButton.disabled = ready === 0 || world.defeat !== null;
     this.recallButton.disabled = out.every((drone) => drone.phase === 'home');
-    fitCanvas(this.droneScope, this.droneCtx);
-    drawDroneScope(this.droneCtx, this.droneScope.clientWidth, world);
   }
 
   /** Narremålet ligger på kartet, så det er ett trykk unna uansett fane. */
@@ -398,7 +334,6 @@ export class Hud {
     const { on, charge } = world.jammer;
     const { range, exposureRange, runSeconds } = CONFIG.jammer;
     this.jammerLamp.hidden = !on;
-    if (this.jammerScope.clientWidth === 0) return;
     const left = Math.ceil((charge * runSeconds) / 60);
     this.jammerStatus.textContent = on
       ? `Støy på. Holder i ${left} min.`
@@ -408,8 +343,7 @@ export class Hud {
     this.jammerToggle.textContent = on ? 'Slå av jammer' : 'Slå på jammer';
     this.jammerToggle.disabled = !on && !canJam(world);
     press(this.jammerToggle, on);
-    fitCanvas(this.jammerScope, this.jammerCtx);
-    drawJammerGauge(this.jammerCtx, this.jammerScope.clientWidth, world);
+    this.jammerCharge.value = charge;
   }
 
   announce(event: WorldEvent, world: World): void {
@@ -468,7 +402,7 @@ function describe(event: Exclude<WorldEvent, { type: 'message' | 'intercepted' }
       return 'Skipet er reparert.';
     case 'scouted':
       return event.kind === 'depot'
-        ? `Dronen ser et depot. Retningen står i Droner. Fly dit for å finne det.`
+        ? 'Dronen ser et depot. Trykk «Merk» i Droner for å se hvor.'
         : 'Dronen ser et fremmed skip.';
     case 'droneHome':
       return 'Dronen er om bord igjen.';
@@ -485,12 +419,8 @@ function describe(event: Exclude<WorldEvent, { type: 'message' | 'intercepted' }
   }
 }
 
-function row(title: string, ...details: string[]): HTMLElement {
-  const item = document.createElement('li');
-  const name = document.createElement('b');
-  name.textContent = title;
-  item.append(name, details.filter(Boolean).join(', '));
-  return item;
+function sentence(text: string): string {
+  return text[0].toUpperCase() + text.slice(1);
 }
 
 function press(button: HTMLElement, pressed: boolean): void {

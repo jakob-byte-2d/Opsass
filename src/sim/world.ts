@@ -84,8 +84,8 @@ export interface World {
   /** Det spilleren har merket på kartet. */
   marks: Mark[];
   radio: Radio;
-  /** Vinkelen fra baugen til der sensoren peker. Positiv er styrbord. */
-  infrared: { offset: number };
+  /** Vinkelen er fra baugen til der sensoren peker. Positiv er styrbord. */
+  infrared: { on: boolean; offset: number };
   depots: Depot[];
   stranger: Stranger;
   coded: CodedStation;
@@ -167,14 +167,14 @@ export function createWorld(seed: number): World {
     marks: [],
     jammer: { on: false, charge: 1 },
     radio,
-    infrared: { offset: 0 },
+    infrared: { on: true, offset: 0 },
     depots,
     stranger,
     coded,
     bearings: [],
     launcher: {
       stock: CONFIG.missiles.startStock,
-      course: 0,
+      offset: 0,
       seekFrom: 10,
     },
     missiles: [],
@@ -182,7 +182,7 @@ export function createWorld(seed: number): World {
     salvos: [],
     hangar: {
       ready: CONFIG.drones.count,
-      course: 0,
+      offset: 0,
       distance: CONFIG.drones.startDistance,
       out: [],
     },
