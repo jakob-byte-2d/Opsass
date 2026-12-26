@@ -17,6 +17,17 @@ export const CONFIG = {
   /** Skipet demper svingen når det nærmer seg kursen. Høyere tall gir tidligere demping. */
   turnEaseSeconds: 12,
 
+  /** Full tank rekker omtrent 60 nm i full fart og 100 nm i halv. */
+  fuel: {
+    capacity: 100,
+    /** Forbruk per time uten fart. */
+    idlePerHour: 5.3,
+    /** Tillegg per time, ganget med farten i tredje potens. */
+    perCubicKnot: 0.0035,
+    /** Varsel når så mye av tanken er igjen. */
+    lowShare: 0.25,
+  },
+
   /** Avstander er i nautiske mil. */
   depots: {
     count: 3,
@@ -64,6 +75,29 @@ export const CONFIG = {
     bandwidth: 500,
     /** Tid mellom hver melding fra samme sender. */
     messageSeconds: 300,
+  },
+
+  /** De kodede meldingene til det fremmede skipet. */
+  codes: {
+    patrolSeconds: 600,
+    /** Under jakt melder det oftere. */
+    huntSeconds: 300,
+    /** Hvert nytt depot gir én nøkkel, til spilleren har alle. */
+    keys: 2,
+  },
+
+  /** Jammeren forstyrrer radar og missiler, men høres lenger unna enn radaren. */
+  jammer: {
+    range: 10,
+    exposureRange: 36,
+    /** Full lading varer så lenge, og tar så lang tid å få tilbake. */
+    runSeconds: 600,
+    chargeSeconds: 1800,
+    minCharge: 0.1,
+    /** Så ofte får det fremmede skipet en peiling på støyen. */
+    heardEvery: 120,
+    /** Så nær ser en søker skipet likevel. */
+    burnThrough: 1,
   },
 
   infrared: {

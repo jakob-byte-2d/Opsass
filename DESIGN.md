@@ -14,6 +14,7 @@ Et mobilspill om å navigere og kjempe med luftskip, og senere kanskje en flåte
 - Spilleren velger kurs slik man gjør på et skip. Retning kan også velges ved å trykke på kartet.
 - Kursen vises som en stripe på kartet.
 - Droner får sin egen fane. Hva dronene gjør, er ikke bestemt av Jakob ennå.
+- Spillet får drivstoff, så jammer, så kodede meldinger. Rekkevidden vises som en ring på kartet, og farten påvirker forbruket. Jammeren forstyrrer radar og missiler, men røper skipet. Spilleren samler nøkler for å lese fiendens radio. Detaljene er forslag.
 - Det finnes ingen byer. Kartet starter tomt, og spilleren skal etter hvert finne depoter og lignende ved å fange opp signaler underveis.
 - Navn, grafikk og verden er våre egne, og navnene er ikke valgt ennå. Koden bruker derfor nøytrale navn som `vessel`, `depot`, `signal` og `bearing`.
 - Mobil kommer først, med stående format og touch.
@@ -23,26 +24,49 @@ Et mobilspill om å navigere og kjempe med luftskip, og senere kanskje en flåte
 
 ## Fanene
 
-Kartet, tiden og statusen øverst er alltid synlige. Fanen bytter bare ut panelet under kartet. Alle sju er bygget.
+Kartet, tiden og statusen øverst er alltid synlige. Fanen bytter bare ut panelet under kartet. Alle åtte er bygget.
 
 | Fane | Hva den gjør | Status |
 | --- | --- | --- |
 | Styring | Kurs og fart | Bygget |
 | Radar | Ser langt, men avslører hvor skipet er mens den er på | Bygget |
 | Lytting | Fanger opp andres radar og gir retning, ikke avstand | Bygget |
-| Radio | Søk på frekvenser etter meldinger som gir spor til depoter | Bygget |
+| Radio | Søk på frekvenser etter spor til depoter og kodede meldinger fra det fremmede skipet | Bygget |
 | Infrarødt | Passivt søk på kort hold, som ikke avslører skipet | Bygget |
 | Missiler | Kamp på avstand | Bygget |
 | Droner | Speiding foran skipet, uten å sende signaler | Bygget som forslag |
+| Jammer | Forstyrrer radar og missiler, men høres langt unna | Bygget |
 
-## Nå: sju faner og et fremmed skip
+## Nå: åtte faner og et fremmed skip
 
-Ett luftskip på et åpent, tomt kart med tre skjulte depoter og ett fremmed skip. Spilleren kan finne depotene stille, med radio og så infrarødt, eller raskt med radar, som kan høres. Kartet er vunnet når alle tre depotene er funnet, og tapt hvis det fremmede skipet tar igjen spilleren eller skyter ned skipet.
+Ett luftskip på et åpent, tomt kart med tre skjulte depoter og ett fremmed skip. Spilleren kan finne depotene stille, med radio og så infrarødt, eller raskt med radar, som kan høres. Kartet er vunnet når alle tre depotene er funnet, og tapt hvis det fremmede skipet tar igjen spilleren, skyter ned skipet eller tanken går tom.
+
+### Drivstoff
+
+- Forbruket stiger bratt med farten. Full tank rekker 60 nm i full fart (20 knop), 100 nm i halv og 99 nm i sakte. Et skip som ligger stille, bruker også litt.
+- Ringen på kartet viser hvor langt skipet kommer med farten som er valgt. Med stoppet skip viser den halv fart. Knappene for fart viser rekkevidden for hvert trinn.
+- Et depot fyller tanken hver gang skipet er der.
+- Ved 25 % kommer et varsel. Er tanken tom, er kartet tapt.
+
+### Jammer
+
+- Mens den er på, ser ikke den fremmede radaren skipet, og søkerne i missilene mister det. Det gjelder innen 10 nm.
+- Et missil som ikke ser skipet, flyr rett fram, men finner det likevel på 1 nm. Skipet må derfor fly på tvers for å slippe unna.
+- Den blinder også egen radar.
+- Den høres på 36 nm, lenger enn radaren, og gir det fremmede skipet en peiling hvert andre minutt.
+- Full lading varer i 10 minutter og tar 30 minutter å få tilbake.
+
+### Kodede meldinger
+
+- Det fremmede skipet sender på sin egen frekvens, hvert tiende minutt under patrulje og hvert femte under jakt. Meldingen har to deler: ruta det er i, og ruta det skal til.
+- Hver av de to første depotene gir en nøkkel. Den første leser hvor skipet er, og den andre hvor det skal.
+- Uten nøkkel vises bare koden. Den flytter kolonne og rad like mye hele spillet, så en spiller som ser skipet på radaren samtidig, kan knekke den selv.
+- Radioen tar bare én frekvens om gangen. Spilleren velger derfor mellom å lete etter depoter og å følge skipet.
 
 ### Radio
 
 - Hvert depot sender på sin egen frekvens mellom 3 og 9 MHz. Signalet blir sterkere når spilleren nærmer seg frekvensen.
-- På rett frekvens kommer det en melding hvert femte minutt. Annenhver melding gir kolonnen og annenhver raden i rutenettet på kartet.
+- På rett frekvens for et depot kommer det en melding hvert femte minutt. Annenhver melding gir kolonnen og annenhver raden i rutenettet på kartet.
 - Én melding gir et bånd på kartet. To gir ruta der depotet ligger, og kartet zoomer ut så den synes.
 - Radioen står på frekvensen mens spilleren bruker andre faner, og kan høres over hele kartet.
 
@@ -145,6 +169,32 @@ Tallene ligger i `src/sim/config.ts`.
 
 ### Det vi vet om balansen
 
+Målt på 100 kart etter at drivstoff og jammer kom.
+
+En stille spiller som aldri brukte radar og vek unna varmekilder, men ikke fulgte med på tanken:
+
+| Vanlig fart | Tom tank | Tatt eller skutt ned | Vant | Tid |
+| --- | --- | --- | --- | --- |
+| Full | 31 % | 13 % | 56 % | 5,6 timer |
+| Halv | 18 % | 11 % | 71 % | 7,8 timer |
+
+Uten drivstoff vant den 87 %. Farten er altså blitt et valg som betyr noe. En spiller som følger med på tanken, bør klare seg bedre.
+
+En spiller som fløy rett mot depotene i full fart, med radaren alltid på:
+
+| Svar på missiler | Skader per kart | Skutt ned | Tatt igjen | Vant |
+| --- | --- | --- | --- | --- |
+| Svinger unna | 0,84 | 40 % | 23 % | 37 % |
+| Svinger unna med jammer | 0,29 | 2 % | 47 % | 51 % |
+| Svinger unna med narremål | 0,30 | 3 % | 41 % | 56 % |
+| Begge deler | 0,08 | 0 % | 42 % | 58 % |
+
+Med egen radar av ble den tatt igjen på 60 % av kartene med jammer, mot 41 % uten. Jammeren er altså et godt forsvar mot missiler, men den røper hvor skipet er.
+
+De kodede meldingene er ikke målt.
+
+#### Før drivstoff og jammer
+
 Målt på 100 kart etter at det fremmede skipet begynte å skyte, med en automatisk spiller som fløy rett mot depotene i full fart og ikke flyktet fra skipet:
 
 | Egen radar | Forsvar mot missiler | Skutt ned | Tatt igjen | Vant |
@@ -196,12 +246,14 @@ Det vi lærte: å krysse peilinger vant 94 % av 200 kart, mens å bare følge si
 
 ## Utseende
 
-Kart i hvitt med mørk petroleumsfarge rundt. Gult viser det som er valgt, og magenta er kursen, både på kartet og i panelene. Radaren har mørk oker på kartet og gult i radarbildet. Peilelinjer er fiolette, spor fra radioen er grønne, varme er oransje, og fremmede skip og missiler er røde. Droner er blå. Skriften er B612, som er laget for instrumentpaneler.
+Kart i hvitt med mørk petroleumsfarge rundt. Gult viser det som er valgt, og magenta er kursen, både på kartet og i panelene. Radaren har mørk oker på kartet og gult i radarbildet. Peilelinjer er fiolette, spor fra radioen er grønne, varme er oransje, og fremmede skip og missiler er røde. Droner er blå, jammeren er oliven, og rekkevidden er en stiplet mørk ring. Skriften er B612, som er laget for instrumentpaneler.
 
 ## Åpne spørsmål
 
 - Hvor fort skal et luftskip gå? 20 knop er arvet fra steget da det var et skip på sjøen.
 - Hva skal dronene gjøre? Nå speider de. De kan også angripe, eller lure det fremmede skipet bort.
+- Er 60 nm i full fart passe på en full tank?
+- Er det for lett å følge skipet når koden først kan leses?
 - Er tre narremål og ett treff med skade passe vanskelig?
 - Hvor tregt skal skipet svare på ny kurs og fart?
 - Skal skipet kunne gå bakover?

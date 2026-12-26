@@ -11,6 +11,11 @@ export function formatFrequency(kHz: number): string {
   return (kHz / 1000).toFixed(1).replace('.', ',');
 }
 
+/** En andel som prosent. Rundes opp, så 0 % betyr helt tom. */
+export function formatShare(share: number): string {
+  return `${Math.ceil(share * 100)} %`;
+}
+
 export function formatHeat(strength: number): string {
   if (strength > 0.66) return 'sterk varme';
   return strength > 0.33 ? 'middels varme' : 'svak varme';

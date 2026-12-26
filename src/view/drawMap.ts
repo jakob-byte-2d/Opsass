@@ -1,13 +1,15 @@
 import { CONFIG } from '../sim/config';
 import { pointAlong, type Point } from '../sim/geometry';
-import { cellCorner, columnName, rowName } from '../sim/grid';
+import { intercept } from '../sim/codes';
+import { rangeAt } from '../sim/fuel';
+import { cellCorner, columnName, rowName, type Cell } from '../sim/grid';
 import { heatSources } from '../sim/infrared';
 import { radioClues } from '../sim/radio';
 import { knownThreats } from '../sim/threats';
 import { predictTrack, type Vessel } from '../sim/vessel';
 import { contacts, type World } from '../sim/world';
 import type { Camera } from './camera';
-import { contactName, formatFrequency } from './format';
+import { contactName, formatAge, formatFrequency, formatMiles } from './format';
 import { PALETTE } from './palette';
 
 const FONT = 'B612, system-ui, sans-serif';
@@ -35,9 +37,16 @@ export function drawMap(view: MapView, world: World, wake: readonly Point[]): vo
   const { vessel } = world;
   drawGrid(view);
   drawClues(view, world);
+  drawIntercept(view, world);
   drawCellNames(view);
   if (view.showInfrared) drawInfraredField(view, world);
-  if (world.radar.on) drawRadarRings(view, vessel);
+  drawRange(view, world);
+  if (world.radar.on) {
+    drawReach(view, vessel, CONFIG.radar, PALETTE.radar);
+  }
+  if (world.jammer.on) {
+    drawReach(view, vessel, CONFIG.jammer, PALETTE.jammer);
+  }
   drawWake(view, vessel, wake);
   if (vessel.orderedSpeed > 0) drawCourse(view, vessel);
   else drawIdleCourse(view, vessel);
@@ -84,7 +93,9 @@ function drawCellNames({ ctx, width, height, camera }: MapView): void {
   ctx.font = `13px ${FONT}`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  for (let i = 0; i < cells; i++) {
+  // Langt ute er det ikke plass til alle navnene.
+  const every = Math.ceil(24 / size);
+  for (let i = 0; i < cells; i += every) {
     const corner = camera.toScreen(cellCorner({ column: i, row: i }));
     const x = corner.x + size / 2;
     const y = corner.y + size / 2;
@@ -115,6 +126,53 @@ function drawClues({ ctx, width, height, camera }: MapView, world: World): void 
     ctx.textBaseline = 'bottom';
     ctx.fillText(formatFrequency(frequency), x, y - 3);
   }
+}
+
+/** Så langt drivstoffet rekker med farten som er valgt. Uten fart vises halv fart. */
+function drawRange({ ctx, camera }: MapView, world: World): void {
+  const p = camera.toScreen(world.vessel.position);
+  const miles = rangeAt(world, world.vessel.orderedSpeed || CONFIG.speeds[1].knots);
+  if (miles < 1) return;
+  const radius = miles * camera.scale;
+  ctx.strokeStyle = ctx.fillStyle = PALETTE.ink;
+  ctx.lineWidth = 1.5;
+  ctx.setLineDash([10, 4]);
+  ctx.beginPath();
+  ctx.arc(p.x, p.y, radius, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.font = `700 12px ${FONT}`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'bottom';
+  ctx.fillText(`Rekkevidde ${formatMiles(miles)}`, p.x, p.y + radius - 4);
+}
+
+/** Den siste meldingen spilleren kan lese: hvor skipet var, og hvor det skulle. */
+function drawIntercept({ ctx, camera }: MapView, world: World): void {
+  const message = intercept(world);
+  if (!message?.position) return;
+  const size = CONFIG.grid.cellSize * camera.scale;
+  const corner = (cell: Cell) => camera.toScreen(cellCorner(cell));
+  const from = corner(message.position);
+  ctx.strokeStyle = ctx.fillStyle = PALETTE.danger;
+  ctx.globalAlpha = 0.1;
+  ctx.fillRect(from.x, from.y, size, size);
+  ctx.globalAlpha = 1;
+  ctx.lineWidth = 2;
+  ctx.strokeRect(from.x, from.y, size, size);
+  ctx.font = `700 12px ${FONT}`;
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'bottom';
+  ctx.fillText(`Skip, ${formatAge(world.time - message.time)}`, from.x, from.y - 3);
+  if (!message.target) return;
+  const to = corner(message.target);
+  ctx.setLineDash([5, 5]);
+  ctx.strokeRect(to.x, to.y, size, size);
+  ctx.beginPath();
+  ctx.moveTo(from.x + size / 2, from.y + size / 2);
+  ctx.lineTo(to.x + size / 2, to.y + size / 2);
+  ctx.stroke();
+  ctx.setLineDash([]);
 }
 
 /** Ytre bue er for skip, indre bue for depoter, som er kaldere. */
@@ -358,10 +416,14 @@ function drawIdleCourse(view: MapView, vessel: Vessel): void {
 }
 
 /** Indre ring er det radaren ser. Ytre ring er hvor langt unna den kan høres. */
-function drawRadarRings({ ctx, camera }: MapView, vessel: Vessel): void {
+function drawReach(
+  { ctx, camera }: MapView,
+  vessel: Vessel,
+  { range, exposureRange }: { range: number; exposureRange: number },
+  color: string,
+): void {
   const p = camera.toScreen(vessel.position);
-  const { range, exposureRange } = CONFIG.radar;
-  ctx.strokeStyle = PALETTE.radar;
+  ctx.strokeStyle = color;
   ctx.lineWidth = 2;
   ctx.beginPath();
   ctx.arc(p.x, p.y, range * camera.scale, 0, Math.PI * 2);

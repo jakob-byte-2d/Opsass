@@ -1,9 +1,10 @@
 import { CONFIG } from '../sim/config';
 import { bearingTo, distance, pointAlong, type Point } from '../sim/geometry';
+import { intercept } from '../sim/codes';
 import { heatSources } from '../sim/infrared';
 import { radioClues, radioStrength } from '../sim/radio';
 import { contacts, type World } from '../sim/world';
-import { formatFrequency } from './format';
+import { formatFrequency, formatShare } from './format';
 import { PALETTE } from './palette';
 
 const RINGS = 3;
@@ -123,6 +124,12 @@ export function drawRadioDial(ctx: CanvasRenderingContext2D, size: number, world
     circle(ctx, 4, at);
     ctx.fill();
   }
+  const message = intercept(world);
+  if (message) {
+    ctx.fillStyle = PALETTE.dangerOnDark;
+    circle(ctx, 4, pointAlong(O, frequencyToAngle(message.frequency), radius - 5));
+    ctx.fill();
+  }
   ctx.strokeStyle = PALETTE.beam;
   ctx.lineWidth = 4;
   ray(ctx, frequencyToAngle(frequency), radius - 32, radius - 4);
@@ -197,6 +204,29 @@ export function drawAimScope(
   ctx.fillStyle = PALETTE.beam;
   circle(ctx, 8, pointAlong(O, course, radius - 11));
   ctx.fill();
+  ctx.restore();
+}
+
+/** Ladingen som en bue rundt skiva. */
+export function drawJammerGauge(ctx: CanvasRenderingContext2D, size: number, world: World): void {
+  const radius = beginScope(ctx, size);
+  const { on, charge } = world.jammer;
+  ctx.lineWidth = 14;
+  ctx.strokeStyle = PALETTE.scopeLine;
+  circle(ctx, radius - 16);
+  ctx.stroke();
+  ctx.strokeStyle = on ? PALETTE.beam : PALETTE.jammerOnDark;
+  ctx.beginPath();
+  ctx.arc(0, 0, radius - 16, toRadians(0), toRadians(360 * charge));
+  ctx.stroke();
+  ctx.fillStyle = PALETTE.text;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.font = '700 26px B612, system-ui, sans-serif';
+  ctx.fillText(formatShare(charge), 0, -8);
+  ctx.fillStyle = PALETTE.scopeText;
+  ctx.font = '13px B612, system-ui, sans-serif';
+  ctx.fillText('lading', 0, 14);
   ctx.restore();
 }
 

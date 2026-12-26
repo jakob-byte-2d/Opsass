@@ -16,6 +16,8 @@ export const PALETTE = {
   heatOnDark: '#ff8a4c',
   drone: '#0a6b8a',
   droneOnDark: '#5cc8ea',
+  jammer: '#5f6b00',
+  jammerOnDark: '#d3e05a',
   danger: '#c62f1d',
   dangerOnDark: '#ff7a66',
   scope: '#062a32',

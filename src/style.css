@@ -62,7 +62,7 @@ button:focus-visible,
 
 .status {
   display: grid;
-  grid-template-columns: 1fr 1.2fr 1fr auto;
+  grid-template-columns: 1fr 1.25fr 1fr 1.1fr auto;
   gap: 8px;
   margin: 0;
   padding: calc(8px + env(safe-area-inset-top)) 14px 8px;
@@ -77,7 +77,8 @@ button:focus-visible,
   min-width: 4ch;
   margin: 0;
   font-variant-numeric: tabular-nums;
-  font-size: 20px;
+  font-size: 18px;
+  white-space: nowrap;
 }
 
 .map {
@@ -137,7 +138,7 @@ button:focus-visible,
   transform: translateX(-50%);
 }
 
-#hull.damaged {
+dd.warning {
   color: #ff9c84;
 }
 
@@ -160,11 +161,16 @@ button:focus-visible,
 .tabs button {
   position: relative;
   flex: 1 1 auto;
-  padding: 0 3px;
+  padding: 0 1px;
   border-radius: 0;
   background: none;
   color: var(--muted);
-  font-size: 13px;
+  font-size: 12px;
+}
+
+.tabs abbr {
+  display: none;
+  text-decoration: none;
 }
 
 .tabs button[aria-selected='true'] {
@@ -281,6 +287,7 @@ button:disabled {
   font-weight: 700;
 }
 
+#jammer-toggle,
 #radar-toggle,
 #bearings-toggle {
   min-width: 128px;
@@ -350,6 +357,12 @@ button:disabled {
   font-size: 13px;
 }
 
+.speeds .range {
+  min-width: 5ch;
+  opacity: 0.8;
+  text-align: right;
+}
+
 .nudge,
 .time {
   display: flex;
@@ -382,11 +395,28 @@ button:disabled {
   fill: currentColor;
 }
 
-/* Sju faner får bare plass med mindre skrift på de smaleste telefonene. */
+/* Åtte faner får bare plass med mindre skrift på de smaleste telefonene. */
 @media (max-width: 379px) {
   .tabs button {
-    padding: 0 1px;
-    font-size: 11.5px;
+    font-size: 11px;
+  }
+
+  .tabs .long,
+  .speeds .knots {
+    display: none;
+  }
+
+  .tabs abbr {
+    display: inline;
+  }
+
+  .status {
+    gap: 4px;
+    padding-inline: 10px;
+  }
+
+  .status dd {
+    font-size: 16px;
   }
 
   .nudge .wide {
@@ -412,7 +442,7 @@ button:disabled {
     gap: 0;
   }
 
-  .speeds span {
+  .speeds .knots {
     display: none;
   }
 }

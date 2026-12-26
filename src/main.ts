@@ -3,9 +3,12 @@ import '@fontsource/b612/latin-700.css';
 import './style.css';
 import { CONFIG } from './sim/config';
 import { bearingTo, distance, type Point } from './sim/geometry';
-import { cellCorner } from './sim/grid';
+import { intercept } from './sim/codes';
+import { rangeAt } from './sim/fuel';
+import { cellCorner, type Cell } from './sim/grid';
 import { aimDrone, aimDroneAt, recallDrones, sendDrone, setDroneDistance } from './sim/drones';
 import { aimInfrared } from './sim/infrared';
+import { setJammer } from './sim/jammer';
 import { aimMissile, aimMissileAt, launchMissile, setSeekDistance } from './sim/missiles';
 import { radioClues, tuneRadio } from './sim/radio';
 import { dropDecoy } from './sim/threats';
@@ -35,6 +38,7 @@ let world = createWorld(seedFromUrl() ?? randomSeed());
 let wake: Point[] = [];
 let timeScale = 1;
 let showBearings = true;
+let interceptShown = false;
 let pending = 0;
 let dirty = true;
 
@@ -51,6 +55,7 @@ function randomSeed(): number {
 function restart(): void {
   world = createWorld(randomSeed());
   wake = [];
+  interceptShown = false;
   pending = 0;
   timeScale = 1;
   camera.following = true;
@@ -91,6 +96,10 @@ const hud = new Hud({
   onSendDrone: redraws(() => sendDrone(world)),
   onRecallDrones: redraws(() => recallDrones(world)),
   onDecoy: redraws(() => dropDecoy(world)),
+  onJammer: redraws(() => {
+    setJammer(world, !world.jammer.on);
+    if (world.jammer.on && camera.following) camera.fit(CONFIG.jammer.range);
+  }),
   onRestart: redraws(restart),
   onTab: redraws(() => {
     if (!camera.following) return;
@@ -126,7 +135,13 @@ function advance(seconds: number): void {
       // Et missil er framme på noen sekunder, så spilleren får tid til å velge.
       if (event.type === 'incoming') paused = true;
       if (event.type === 'message') showClue(event.frequency);
-      if (event.type === 'sighted') timeScale = Math.min(timeScale, 1);
+      if (event.type === 'intercepted') showIntercept();
+      if (event.type === 'lowFuel' && camera.following) {
+        camera.fit(rangeAt(world, world.vessel.orderedSpeed));
+      }
+      if (event.type === 'sighted' || event.type === 'lowFuel') {
+        timeScale = Math.min(timeScale, 1);
+      }
     }
     if (world.defeat || paused) timeScale = 0;
     if (paused) pending = 0;
@@ -140,8 +155,21 @@ function advance(seconds: number): void {
 /** Når ruta til et depot er kjent, zoomer kartet ut så spilleren ser hvor den er. */
 function showClue(frequency: number): void {
   const clue = radioClues(world).find((c) => c.frequency === frequency);
-  if (!camera.following || !clue || clue.column === null || clue.row === null) return;
-  const corner = cellCorner({ column: clue.column, row: clue.row });
+  if (!clue || clue.column === null || clue.row === null) return;
+  fitCell({ column: clue.column, row: clue.row });
+}
+
+/** Bare den første lesbare meldingen flytter kartet, for det kommer mange. */
+function showIntercept(): void {
+  const position = intercept(world)?.position;
+  if (!position || interceptShown) return;
+  interceptShown = true;
+  fitCell(position);
+}
+
+function fitCell(cell: Cell): void {
+  if (!camera.following) return;
+  const corner = cellCorner(cell);
   camera.fit(distance(world.vessel.position, corner) + CONFIG.grid.cellSize);
 }
 

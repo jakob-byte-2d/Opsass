@@ -49,9 +49,9 @@ function activeDepots(world: World) {
 
 /** Fra 0 (bare støy) til 1 (midt på en sender). */
 export function radioStrength(world: World): number {
-  const gaps = activeDepots(world).map((d) =>
-    Math.abs(d.station.frequency - world.radio.frequency),
-  );
+  const senders = activeDepots(world).map((d) => d.station.frequency);
+  if (!world.stranger.destroyed) senders.push(world.coded.frequency);
+  const gaps = senders.map((frequency) => Math.abs(frequency - world.radio.frequency));
   return Math.max(0, 1 - Math.min(...gaps, bandwidth) / bandwidth);
 }
 

@@ -14,6 +14,7 @@
       <dl class="status">
         <div><dt>Kurs nå</dt><dd id="heading"></dd></div>
         <div><dt>Fart nå</dt><dd id="speed"></dd></div>
+        <div><dt>Tank</dt><dd id="fuel"></dd></div>
         <div><dt>Skrog</dt><dd id="hull"></dd></div>
         <div><dt>Tid</dt><dd id="clock"></dd></div>
       </dl>
@@ -40,13 +41,16 @@
             Radio<i id="radio-lamp" class="lamp" hidden></i>
           </button>
           <button role="tab" id="tab-infrared" aria-controls="panel-infrared">
-            Infrarødt<i id="infrared-lamp" class="lamp" hidden></i>
+            <span class="long">Infrarødt</span><abbr title="Infrarødt">IR</abbr><i id="infrared-lamp" class="lamp" hidden></i>
           </button>
           <button role="tab" id="tab-missiles" aria-controls="panel-missiles">
             Missiler<i id="missiles-lamp" class="lamp" hidden></i>
           </button>
           <button role="tab" id="tab-drones" aria-controls="panel-drones">
             Droner<i id="drones-lamp" class="lamp" hidden></i>
+          </button>
+          <button role="tab" id="tab-jammer" aria-controls="panel-jammer">
+            Jammer<i id="jammer-lamp" class="lamp" hidden></i>
           </button>
         </div>
         <div class="deck">
@@ -168,6 +172,16 @@
             <div class="action nudge">
               <button id="send-drone" class="wide">Send ut</button>
               <button id="recall-drones" class="wide">Kall hjem</button>
+            </div>
+          </div>
+          <div id="panel-jammer" class="panel" role="tabpanel" aria-labelledby="tab-jammer" hidden>
+            <canvas id="jammer-scope" class="scope" role="img" aria-label="Lading i jammeren"></canvas>
+            <div class="readout">
+              <p id="jammer-status"></p>
+              <p id="jammer-effect"></p>
+            </div>
+            <div class="action">
+              <button id="jammer-toggle"></button>
             </div>
           </div>
           <div class="time" role="group" aria-label="Tidshastighet">

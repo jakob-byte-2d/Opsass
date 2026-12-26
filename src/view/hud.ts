@@ -1,6 +1,9 @@
 import { CONFIG } from '../sim/config';
+import { intercept, type Intercept } from '../sim/codes';
+import { fuelShare, isFuelLow, rangeAt } from '../sim/fuel';
 import { bearingTo, distance } from '../sim/geometry';
 import { heatSources } from '../sim/infrared';
+import { canJam } from '../sim/jammer';
 import { canLaunch } from '../sim/missiles';
 import { radioClues, radioStrength } from '../sim/radio';
 import { knownThreats } from '../sim/threats';
@@ -12,6 +15,7 @@ import {
   angleToFrequency,
   drawInfraredScope,
   drawAimScope,
+  drawJammerGauge,
   drawListeningScope,
   drawRadarScope,
   drawRadioDial,
@@ -26,6 +30,7 @@ import {
   formatHeat,
   formatKnots,
   formatMiles,
+  formatShare,
 } from './format';
 import { PALETTE } from './palette';
 import { Tabs } from './tabs';
@@ -70,6 +75,7 @@ export interface HudActions {
   onSendDrone: () => void;
   onRecallDrones: () => void;
   onDecoy: () => void;
+  onJammer: () => void;
   onRestart: () => void;
   /** Et panel er byttet, og må tegnes. */
   onTab: () => void;
@@ -119,6 +125,13 @@ export class Hud {
   private readonly sendButton = byId<HTMLButtonElement>('send-drone');
   private readonly recallButton = byId<HTMLButtonElement>('recall-drones');
   private readonly decoyButton = byId<HTMLButtonElement>('decoy');
+  private readonly jammerLamp = byId('jammer-lamp');
+  private readonly jammerStatus = byId('jammer-status');
+  private readonly jammerEffect = byId('jammer-effect');
+  private readonly jammerScope = byId<HTMLCanvasElement>('jammer-scope');
+  private readonly jammerCtx = this.jammerScope.getContext('2d')!;
+  private readonly jammerToggle = byId<HTMLButtonElement>('jammer-toggle');
+  private readonly fuel = byId('fuel');
   private readonly hull = byId('hull');
   private readonly tabs: Tabs;
   private noticeTimer = 0;
@@ -138,6 +151,7 @@ export class Hud {
     this.sendButton.addEventListener('click', actions.onSendDrone);
     this.recallButton.addEventListener('click', actions.onRecallDrones);
     this.decoyButton.addEventListener('click', actions.onDecoy);
+    this.jammerToggle.addEventListener('click', actions.onJammer);
     for (const button of document.querySelectorAll<HTMLButtonElement>('[data-drone]')) {
       button.addEventListener('click', () =>
         actions.onDroneDistanceBy(Number(button.dataset.drone)),
@@ -164,9 +178,11 @@ export class Hud {
     this.speedButtons = CONFIG.speeds.map(({ name, knots }) => {
       const button = document.createElement('button');
       const value = document.createElement('span');
-      value.textContent = `${knots} kn`;
+      const range = document.createElement('span');
+      value.className = 'knots';
+      range.className = 'range';
       button.dataset.knots = String(knots);
-      button.append(name, value);
+      button.append(name, value, range);
       button.addEventListener('click', () => actions.onSpeed(knots));
       return button;
     });
@@ -197,14 +213,17 @@ export class Hud {
     this.updateLauncher(world);
     this.updateDrones(world);
     this.updateDefence(world);
+    this.updateJammer(world);
+    this.fuel.textContent = formatShare(fuelShare(world));
+    this.fuel.classList.toggle('warning', isFuelLow(world));
     for (const button of this.speedButtons) {
       // Et skadet skip når ikke full fart, så knappen viser det skipet klarer.
       const knots = Math.min(Number(button.dataset.knots), vessel.maxSpeed);
       press(button, knots === vessel.orderedSpeed);
-      const label = `${knots} kn`;
-      if (button.lastElementChild!.textContent !== label) {
-        button.lastElementChild!.textContent = label;
-      }
+      const [value, range] = button.children;
+      setText(value, `${knots} kn`);
+      // Rekkevidden viser hva farten koster.
+      setText(range, knots === 0 ? '' : `${Math.round(rangeAt(world, knots))} nm`);
     }
     for (const button of this.timeButtons) {
       press(button, Number(button.dataset.time) === timeScale);
@@ -268,10 +287,12 @@ export class Hud {
     if (strength === 1) this.radioStatus.textContent = 'Klart signal. Vent på meldingen.';
     else if (strength > 0) this.radioStatus.textContent = 'Svakt signal. Senderen er nær.';
     else this.radioStatus.textContent = 'Bare støy. Drei for å søke.';
+    const message = intercept(world);
     this.clueList.replaceChildren(
       ...radioClues(world).map((clue) =>
         row(`${formatFrequency(clue.frequency)} MHz`, `Depot i ${formatCell(clue.column, clue.row)}`),
       ),
+      ...(message ? [row(`${formatFrequency(message.frequency)} MHz`, readIntercept(message))] : []),
     );
     fitCanvas(this.radioDial, this.radioCtx);
     drawRadioDial(this.radioCtx, this.radioDial.clientWidth, world);
@@ -334,11 +355,29 @@ export class Hud {
   private updateDefence(world: World): void {
     const { stock } = world.decoys;
     this.hull.textContent = world.damaged ? 'Skadet' : 'Helt';
-    this.hull.classList.toggle('damaged', world.damaged);
+    this.hull.classList.toggle('warning', world.damaged);
     this.decoyButton.hidden = knownThreats(world).length === 0 || world.defeat !== null;
     this.decoyButton.disabled = stock === 0;
     this.decoyButton.textContent =
       stock === 0 ? 'Ingen narremål igjen' : `Slipp narremål (${stock} igjen)`;
+  }
+
+  private updateJammer(world: World): void {
+    const { on, charge } = world.jammer;
+    const { range, exposureRange, runSeconds } = CONFIG.jammer;
+    this.jammerLamp.hidden = !on;
+    if (this.jammerScope.clientWidth === 0) return;
+    const left = Math.ceil((charge * runSeconds) / 60);
+    this.jammerStatus.textContent = on
+      ? `Støy på. Holder i ${left} min.`
+      : `Av. Rekker til ${left} min.`;
+    this.jammerEffect.textContent =
+      `Blinder radar og missiler innen ${range} nm, også egen radar. Høres på ${exposureRange} nm.`;
+    this.jammerToggle.textContent = on ? 'Slå av jammer' : 'Slå på jammer';
+    this.jammerToggle.disabled = !on && !canJam(world);
+    press(this.jammerToggle, on);
+    fitCanvas(this.jammerScope, this.jammerCtx);
+    drawJammerGauge(this.jammerCtx, this.jammerScope.clientWidth, world);
   }
 
   announce(event: WorldEvent, world: World): void {
@@ -346,7 +385,7 @@ export class Hud {
     this.notice.hidden = false;
     clearTimeout(this.noticeTimer);
     // Når spillet er over, blir forklaringen stående.
-    if (event.type === 'caught' || event.type === 'shotDown') return;
+    if (world.defeat) return;
     this.noticeTimer = window.setTimeout(() => this.clearNotice(), NOTICE_MS);
   }
 
@@ -355,12 +394,19 @@ export class Hud {
   }
 }
 
-const CAUGHT_BY: Record<Clue | 'shot', string> = {
+/** Den siste kodede meldingen, så langt nøklene rekker. */
+function readIntercept({ cipher, position, target }: Intercept): string {
+  if (!position) return `Kode: ${cipher}`;
+  const from = `Skip i ${formatCell(position.column, position.row)}`;
+  return target ? `${from}, skal til ${formatCell(target.column, target.row)}` : from;
+}
+
+const CAUGHT_BY: Record<Clue, string> = {
   heard: 'Det hørte radaren din.',
   seen: 'Det fikk øye på deg.',
   missile: 'Det fulgte missilet tilbake til deg.',
   drone: 'Det fant dronen din først.',
-  shot: '',
+  jammer: 'Det hørte jammeren din.',
 };
 
 function describe(event: WorldEvent, world: World): string {
@@ -374,15 +420,30 @@ function describe(event: WorldEvent, world: World): string {
     case 'discovered':
       return event.remaining === 0
         ? 'Alle depotene er funnet.'
-        : `Depot ${event.number} er funnet og ga deg et missil. ${event.remaining} igjen.`;
+        : `Depot ${event.number} er funnet. Du fikk full tank, ett missil og en kodenøkkel. ${event.remaining} igjen.`;
     case 'message':
       return `Melding på ${formatFrequency(event.frequency)} MHz: depot i ${formatCell(event.column, event.row)}`;
     case 'heat':
       return `Varmekilde i retning ${formatCourse(event.course)}`;
     case 'caught':
-      return `Et fremmed skip tok deg igjen. ${CAUGHT_BY[world.defeat ?? 'shot']}`;
+      return `Et fremmed skip tok deg igjen. ${CAUGHT_BY[world.defeat as Clue]}`;
     case 'shotDown':
       return 'Skipet ditt er skutt ned.';
+    case 'lowFuel':
+      return 'Lite drivstoff. Ringen på kartet viser hvor langt du kommer.';
+    case 'outOfFuel':
+      return 'Tanken er tom, og skipet driver.';
+    case 'refueled':
+      return 'Tanken er full.';
+    case 'jammerEmpty':
+      return 'Jammeren er tom og lader.';
+    case 'intercepted': {
+      const message = intercept(world);
+      if (!message) return '';
+      return message.position
+        ? `Kodet melding: ${readIntercept(message)}`
+        : 'Kodet melding fra et fremmed skip. Et depot kan gi deg nøkkelen.';
+    }
     case 'incoming':
       return `Missil på vei fra ${formatCourse(event.course)}. Tiden står stille mens du velger.`;
     case 'evaded':
@@ -414,6 +475,11 @@ function row(title: string, ...details: string[]): HTMLElement {
   name.textContent = title;
   item.append(name, details.filter(Boolean).join(', '));
   return item;
+}
+
+/** Endrer bare teksten når den er ny, så knappen ikke tegnes om i hvert bilde. */
+function setText(element: Element, text: string): void {
+  if (element.textContent !== text) element.textContent = text;
 }
 
 function press(button: HTMLElement, pressed: boolean): void {

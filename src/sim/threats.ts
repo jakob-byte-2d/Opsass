@@ -1,5 +1,6 @@
 import { CONFIG } from './config';
 import { bearingTo, distance, normalizeCourse, pointAlong, turnBetween, type Point } from './geometry';
+import { isJammed } from './jammer';
 import { random, randomBetween } from './random';
 import { damageVessel, type World, type WorldEvent } from './world';
 
@@ -81,11 +82,11 @@ export function advanceThreats(world: World, events: WorldEvent[]): void {
   }
 }
 
-function canSee(threat: Threat, target: Point): boolean {
+function canSee(threat: Threat, target: Point, range: number = config.seekerRange): boolean {
   const angle = turnBetween(threat.course, bearingTo(threat.position, target));
   return (
     Math.abs(angle) <= config.seekerField / 2 &&
-    distance(threat.position, target) <= config.seekerRange
+    distance(threat.position, target) <= range
   );
 }
 
@@ -103,7 +104,14 @@ function fly(world: World, threat: Threat, events: WorldEvent[]): boolean {
         break;
       }
     }
-    if (threat.phase === 'seeking' && canSee(threat, ship)) threat.phase = 'locked';
+    if (!threat.fooledBy) {
+      // Under jamming mister søkeren skipet, og missilet flyr rett fram til det er nær nok.
+      const range = isJammed(world, threat.position)
+        ? CONFIG.jammer.burnThrough
+        : config.seekerRange;
+      if (canSee(threat, ship, range)) threat.phase = 'locked';
+      else if (isJammed(world, threat.position)) threat.phase = 'seeking';
+    }
   }
 
   const target = threat.fooledBy ?? ship;
@@ -134,7 +142,7 @@ function knowledge(world: World, threat: Threat): KnownThreat | null {
   const miles = distance(here, threat.position);
   const seen =
     miles <= config.sightRange ||
-    (world.radar.on && miles <= CONFIG.radar.range) ||
+    (world.radar.on && !world.jammer.on && miles <= CONFIG.radar.range) ||
     world.hangar.out.some(
       (d) => distance(d.position, threat.position) <= CONFIG.drones.sightRange,
     );
