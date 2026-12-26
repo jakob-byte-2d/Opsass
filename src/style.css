@@ -62,7 +62,7 @@ button:focus-visible,
 
 .status {
   display: grid;
-  grid-template-columns: 1fr 1.25fr 1fr 1.1fr auto;
+  grid-template-columns: 1fr 1.2fr 1fr auto;
   gap: 8px;
   margin: 0;
   padding: calc(8px + env(safe-area-inset-top)) 14px 8px;
@@ -77,7 +77,7 @@ button:focus-visible,
   min-width: 4ch;
   margin: 0;
   font-variant-numeric: tabular-nums;
-  font-size: 18px;
+  font-size: 20px;
   white-space: nowrap;
 }
 
@@ -339,28 +339,96 @@ button:disabled {
   stroke-width: 3;
 }
 
-.speeds {
-  display: grid;
-  gap: 4px;
+.compass .turn {
+  fill: none;
+  stroke: var(--course);
+  stroke-width: 6;
+  opacity: 0.6;
 }
 
-.speeds button {
+/* Hele feltet kan dras i. Sporet er kortere, så håndtaket får plass i begge ender. */
+.lever {
+  height: 188px;
+  padding: 22px 0;
+  border-radius: 6px;
+  background: var(--deeper);
+}
+
+.lever .track {
+  position: relative;
+  height: 100%;
+}
+
+.lever .track::before,
+.lever .actual,
+.lever .blocked {
+  position: absolute;
+  left: 14px;
+  width: 12px;
+  border-radius: 3px;
+}
+
+.lever .track::before {
+  inset-block: 0;
+  background: var(--raised);
+  content: '';
+}
+
+.lever .actual {
+  bottom: 0;
+  background: var(--muted);
+}
+
+.lever .blocked {
+  top: 0;
+  background: repeating-linear-gradient(45deg, #ff9c84 0 3px, var(--deeper) 3px 6px);
+}
+
+.lever .mark {
+  position: absolute;
+  right: 12px;
+  left: 36px;
   display: flex;
-  align-items: center;
+  align-items: baseline;
   justify-content: space-between;
-  gap: 4px;
-  padding: 0 10px;
-  white-space: nowrap;
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 20px;
+  transform: translateY(50%);
 }
 
-.speeds span {
+.lever small {
   font-size: 13px;
 }
 
-.speeds .range {
-  min-width: 5ch;
-  opacity: 0.8;
+.lever .handle {
+  position: absolute;
+  right: 6px;
+  left: 6px;
+  height: 36px;
+  border-radius: 6px;
+  background: var(--accent);
+  color: var(--deeper);
+  line-height: 36px;
   text-align: right;
+  transform: translateY(50%);
+}
+
+.lever .handle b {
+  padding-right: 6px;
+  font-size: 15px;
+}
+
+/* Navnet på det valgte trinnet ligger oppå håndtaket. */
+.lever .mark.chosen {
+  z-index: 1;
+  color: var(--deeper);
+  font-weight: 700;
+}
+
+.lever .mark.chosen small,
+.lever .mark.covered {
+  visibility: hidden;
 }
 
 .nudge,
@@ -401,22 +469,12 @@ button:disabled {
     font-size: 11px;
   }
 
-  .tabs .long,
-  .speeds .knots {
+  .tabs .long {
     display: none;
   }
 
   .tabs abbr {
     display: inline;
-  }
-
-  .status {
-    gap: 4px;
-    padding-inline: 10px;
-  }
-
-  .status dd {
-    font-size: 16px;
   }
 
   .nudge .wide {
@@ -438,11 +496,7 @@ button:disabled {
     height: 176px;
   }
 
-  .speeds {
-    gap: 0;
-  }
-
-  .speeds .knots {
-    display: none;
+  .lever {
+    height: 176px;
   }
 }

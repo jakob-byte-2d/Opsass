@@ -14,7 +14,9 @@ Et mobilspill om å navigere og kjempe med luftskip, og senere kanskje en flåte
 - Spilleren velger kurs slik man gjør på et skip. Retning kan også velges ved å trykke på kartet.
 - Kursen vises som en stripe på kartet.
 - Droner får sin egen fane. Hva dronene gjør, er ikke bestemt av Jakob ennå.
-- Spillet får drivstoff, så jammer, så kodede meldinger. Rekkevidden vises som en ring på kartet, og farten påvirker forbruket. Jammeren forstyrrer radar og missiler, men røper skipet. Spilleren samler nøkler for å lese fiendens radio. Detaljene er forslag.
+- Spillet får jammer og kodede meldinger. Jammeren forstyrrer radar og missiler, men røper skipet. Spilleren samler nøkler for å lese fiendens radio. Detaljene er forslag.
+- Drivstoff er droppet inntil videre.
+- Systemene skal finpusses ett om gangen. Styring og fart er først.
 - Det finnes ingen byer. Kartet starter tomt, og spilleren skal etter hvert finne depoter og lignende ved å fange opp signaler underveis.
 - Navn, grafikk og verden er våre egne, og navnene er ikke valgt ennå. Koden bruker derfor nøytrale navn som `vessel`, `depot`, `signal` og `bearing`.
 - Mobil kommer først, med stående format og touch.
@@ -39,14 +41,15 @@ Kartet, tiden og statusen øverst er alltid synlige. Fanen bytter bare ut panele
 
 ## Nå: åtte faner og et fremmed skip
 
-Ett luftskip på et åpent, tomt kart med tre skjulte depoter og ett fremmed skip. Spilleren kan finne depotene stille, med radio og så infrarødt, eller raskt med radar, som kan høres. Kartet er vunnet når alle tre depotene er funnet, og tapt hvis det fremmede skipet tar igjen spilleren, skyter ned skipet eller tanken går tom.
+Ett luftskip på et åpent, tomt kart med tre skjulte depoter og ett fremmed skip. Spilleren kan finne depotene stille, med radio og så infrarødt, eller raskt med radar, som kan høres. Kartet er vunnet når alle tre depotene er funnet, og tapt hvis det fremmede skipet tar igjen spilleren eller skyter ned skipet.
 
-### Drivstoff
+### Styring
 
-- Forbruket stiger bratt med farten. Full tank rekker 60 nm i full fart (20 knop), 100 nm i halv og 99 nm i sakte. Et skip som ligger stille, bruker også litt.
-- Ringen på kartet viser hvor langt skipet kommer med farten som er valgt. Med stoppet skip viser den halv fart. Knappene for fart viser rekkevidden for hvert trinn.
-- Et depot fyller tanken hver gang skipet er der.
-- Ved 25 % kommer et varsel. Er tanken tom, er kartet tapt.
+- Kursen velges i kompasset eller ved å trykke på kartet. En bue i kompasset viser hvor mye av svingen som gjenstår, og til hvilken side.
+- −1 og +1 finjusterer kursen, og går videre så lenge de holdes inne.
+- Farten velges med en spak. Et trykk velger nærmeste trinn: stopp (0), sakte (6), halv (13) eller full (20 knop). Et drag velger enhver hel knop.
+- Håndtaket viser farten som er valgt, og søylen ved siden av viser farten skipet har nå.
+- Er skipet skadet, er den delen av spaken det ikke når, skravert.
 
 ### Jammer
 
@@ -125,8 +128,10 @@ Dette er valgt av Claude for å få steget spillbart. Alt kan endres.
 
 | Valg | Hvorfor |
 | --- | --- |
-| Kursen velges ved å dra i et kompass, med −1 og +1 for finjustering | Raskt med tommelen, men likevel nøyaktig |
-| Farten har fire trinn: stopp, sakte (6), halv (13) og full (20 knop) | Ligner en maskintelegraf og er lett å treffe |
+| Kursen velges ved å dra i et kompass, med −1 og +1 for finjustering, som kan holdes inne | Raskt med tommelen, men likevel nøyaktig |
+| Farten velges med en spak med fire trinn, og kan dras til enhver hel knop | Ligner en maskintelegraf, er lett å treffe og gir mer kontroll ved behov |
+| Spaken viser både valgt og faktisk fart | Skipet svarer tregt, og spilleren ser at det er på vei |
+| Kompasset viser hvor mye av svingen som gjenstår | Spilleren ser at ordren er mottatt, og hvilken vei skipet svinger |
 | Skipet svinger og endrer fart gradvis | Det skal kjennes tungt som et skip, og spilleren må tenke litt fram |
 | Uten fart svinger ikke skipet | Styringen virker bare når skipet beveger seg |
 | Stripa viser den faktiske veien, også svingen | Spilleren ser hvor skipet kommer til å gå |
@@ -169,16 +174,7 @@ Tallene ligger i `src/sim/config.ts`.
 
 ### Det vi vet om balansen
 
-Målt på 100 kart etter at drivstoff og jammer kom.
-
-En stille spiller som aldri brukte radar og vek unna varmekilder, men ikke fulgte med på tanken:
-
-| Vanlig fart | Tom tank | Tatt eller skutt ned | Vant | Tid |
-| --- | --- | --- | --- | --- |
-| Full | 31 % | 13 % | 56 % | 5,6 timer |
-| Halv | 18 % | 11 % | 71 % | 7,8 timer |
-
-Uten drivstoff vant den 87 %. Farten er altså blitt et valg som betyr noe. En spiller som følger med på tanken, bør klare seg bedre.
+Målt på 100 kart etter at jammeren kom. Drivstoff var med, men tanken gikk aldri tom i denne målingen.
 
 En spiller som fløy rett mot depotene i full fart, med radaren alltid på:
 
@@ -193,7 +189,7 @@ Med egen radar av ble den tatt igjen på 60 % av kartene med jammer, mot 41 % ut
 
 De kodede meldingene er ikke målt.
 
-#### Før drivstoff og jammer
+#### Før jammeren
 
 Målt på 100 kart etter at det fremmede skipet begynte å skyte, med en automatisk spiller som fløy rett mot depotene i full fart og ikke flyktet fra skipet:
 
@@ -242,17 +238,18 @@ Den første spilleren visste hvor depotene lå, så tallene er best til å samme
 
 Første utgave hadde også drivstoff og peilelinjer. Koden ligger i commit `d84c3b4` i PR 1. Peilelinjene er tilbake i ny form i fanen Lytting.
 
+Drivstoff kom tilbake i commit `34da5f5`, med en ring for rekkevidden, forbruk som steg med farten, og påfyll på depotene. Jakob droppet det inntil videre. En stille spiller som ikke fulgte med på tanken, gikk tom på 31 % av 100 kart i full fart og 18 % i halv.
+
 Det vi lærte: å krysse peilinger vant 94 % av 200 kart, mens å bare følge siste signal vant 92 %. Krysspeiling må lønne seg mer hvis den skal være kjernen i spillet.
 
 ## Utseende
 
-Kart i hvitt med mørk petroleumsfarge rundt. Gult viser det som er valgt, og magenta er kursen, både på kartet og i panelene. Radaren har mørk oker på kartet og gult i radarbildet. Peilelinjer er fiolette, spor fra radioen er grønne, varme er oransje, og fremmede skip og missiler er røde. Droner er blå, jammeren er oliven, og rekkevidden er en stiplet mørk ring. Skriften er B612, som er laget for instrumentpaneler.
+Kart i hvitt med mørk petroleumsfarge rundt. Gult viser det som er valgt, og magenta er kursen, både på kartet og i panelene. Radaren har mørk oker på kartet og gult i radarbildet. Peilelinjer er fiolette, spor fra radioen er grønne, varme er oransje, og fremmede skip og missiler er røde. Droner er blå, jammeren er oliven. Skriften er B612, som er laget for instrumentpaneler.
 
 ## Åpne spørsmål
 
 - Hvor fort skal et luftskip gå? 20 knop er arvet fra steget da det var et skip på sjøen.
 - Hva skal dronene gjøre? Nå speider de. De kan også angripe, eller lure det fremmede skipet bort.
-- Er 60 nm i full fart passe på en full tank?
 - Er det for lett å følge skipet når koden først kan leses?
 - Er tre narremål og ett treff med skade passe vanskelig?
 - Hvor tregt skal skipet svare på ny kurs og fart?

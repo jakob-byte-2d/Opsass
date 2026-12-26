@@ -17,17 +17,6 @@ export const CONFIG = {
   /** Skipet demper svingen når det nærmer seg kursen. Høyere tall gir tidligere demping. */
   turnEaseSeconds: 12,
 
-  /** Full tank rekker omtrent 60 nm i full fart og 100 nm i halv. */
-  fuel: {
-    capacity: 100,
-    /** Forbruk per time uten fart. */
-    idlePerHour: 5.3,
-    /** Tillegg per time, ganget med farten i tredje potens. */
-    perCubicKnot: 0.0035,
-    /** Varsel når så mye av tanken er igjen. */
-    lowShare: 0.25,
-  },
-
   /** Avstander er i nautiske mil. */
   depots: {
     count: 3,

@@ -2,8 +2,8 @@ import type { Point } from '../sim/geometry';
 
 /** Så mange nautiske mil vises på skjermens korteste side før spilleren zoomer. */
 const DEFAULT_SPAN = 9;
-/** Langt nok ut til å se hele rekkevidden med full tank. */
-const MIN_ZOOM = 0.04;
+/** Langt nok ut til å se hele rutenettet. */
+const MIN_ZOOM = 0.07;
 const MAX_ZOOM = 5;
 
 /** Oversetter mellom kartet (nautiske mil) og skjermen (CSS-piksler). */

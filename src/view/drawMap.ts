@@ -1,7 +1,6 @@
 import { CONFIG } from '../sim/config';
 import { pointAlong, type Point } from '../sim/geometry';
 import { intercept } from '../sim/codes';
-import { rangeAt } from '../sim/fuel';
 import { cellCorner, columnName, rowName, type Cell } from '../sim/grid';
 import { heatSources } from '../sim/infrared';
 import { radioClues } from '../sim/radio';
@@ -9,7 +8,7 @@ import { knownThreats } from '../sim/threats';
 import { predictTrack, type Vessel } from '../sim/vessel';
 import { contacts, type World } from '../sim/world';
 import type { Camera } from './camera';
-import { contactName, formatAge, formatFrequency, formatMiles } from './format';
+import { contactName, formatAge, formatFrequency } from './format';
 import { PALETTE } from './palette';
 
 const FONT = 'B612, system-ui, sans-serif';
@@ -40,7 +39,6 @@ export function drawMap(view: MapView, world: World, wake: readonly Point[]): vo
   drawIntercept(view, world);
   drawCellNames(view);
   if (view.showInfrared) drawInfraredField(view, world);
-  drawRange(view, world);
   if (world.radar.on) {
     drawReach(view, vessel, CONFIG.radar, PALETTE.radar);
   }
@@ -126,25 +124,6 @@ function drawClues({ ctx, width, height, camera }: MapView, world: World): void 
     ctx.textBaseline = 'bottom';
     ctx.fillText(formatFrequency(frequency), x, y - 3);
   }
-}
-
-/** Så langt drivstoffet rekker med farten som er valgt. Uten fart vises halv fart. */
-function drawRange({ ctx, camera }: MapView, world: World): void {
-  const p = camera.toScreen(world.vessel.position);
-  const miles = rangeAt(world, world.vessel.orderedSpeed || CONFIG.speeds[1].knots);
-  if (miles < 1) return;
-  const radius = miles * camera.scale;
-  ctx.strokeStyle = ctx.fillStyle = PALETTE.ink;
-  ctx.lineWidth = 1.5;
-  ctx.setLineDash([10, 4]);
-  ctx.beginPath();
-  ctx.arc(p.x, p.y, radius, 0, Math.PI * 2);
-  ctx.stroke();
-  ctx.setLineDash([]);
-  ctx.font = `700 12px ${FONT}`;
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'bottom';
-  ctx.fillText(`Rekkevidde ${formatMiles(miles)}`, p.x, p.y + radius - 4);
 }
 
 /** Den siste meldingen spilleren kan lese: hvor skipet var, og hvor det skulle. */

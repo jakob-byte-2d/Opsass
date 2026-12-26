@@ -1,3 +1,4 @@
+import { turnBetween } from '../sim/geometry';
 import { attachDial } from './dial';
 import { formatCourse } from './format';
 
@@ -13,6 +14,8 @@ function create(name: string, attributes: Record<string, string | number>): SVGE
 export class Compass {
   private readonly pointer = create('g', { class: 'pointer' });
   private readonly hull = create('path', { class: 'hull', d: 'M0-26C11-10 10 6 8 20H-8C-10 6-11-10 0-26z' });
+  /** Buen fra baugen til valgt kurs, altså det som gjenstår av svingen. */
+  private readonly turn = create('path', { class: 'turn' });
   private course = 0;
 
   constructor(
@@ -38,7 +41,7 @@ export class Compass {
       svg.append(text);
     });
     this.pointer.append(create('path', { d: 'M0-34V-80' }), create('circle', { cy: -80, r: 13 }));
-    svg.append(this.hull, this.pointer);
+    svg.append(this.turn, this.hull, this.pointer);
     dial.append(svg);
 
     attachDial(dial, onCourse, (steps) => onCourse(this.course + steps));
@@ -48,7 +51,17 @@ export class Compass {
     this.course = orderedCourse;
     this.pointer.setAttribute('transform', `rotate(${orderedCourse})`);
     this.hull.setAttribute('transform', `rotate(${heading})`);
+    this.turn.setAttribute('d', arc(heading, turnBetween(heading, orderedCourse)));
     this.dial.setAttribute('aria-valuenow', String(orderedCourse));
     this.dial.setAttribute('aria-valuetext', formatCourse(orderedCourse));
   }
+}
+
+function arc(from: number, degrees: number): string {
+  const radius = 48;
+  const at = (course: number) => {
+    const angle = (course * Math.PI) / 180;
+    return `${Math.sin(angle) * radius} ${-Math.cos(angle) * radius}`;
+  };
+  return `M${at(from)}A${radius} ${radius} 0 0 ${degrees > 0 ? 1 : 0} ${at(from + degrees)}`;
 }

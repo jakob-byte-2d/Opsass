@@ -1,6 +1,5 @@
 import { CONFIG } from '../sim/config';
 import { intercept, type Intercept } from '../sim/codes';
-import { fuelShare, isFuelLow, rangeAt } from '../sim/fuel';
 import { bearingTo, distance } from '../sim/geometry';
 import { heatSources } from '../sim/infrared';
 import { canJam } from '../sim/jammer';
@@ -30,9 +29,10 @@ import {
   formatHeat,
   formatKnots,
   formatMiles,
-  formatShare,
 } from './format';
+import { SpeedLever } from './lever';
 import { PALETTE } from './palette';
+import { attachRepeat } from './repeat';
 import { Tabs } from './tabs';
 
 const NOTICE_MS = 5000;
@@ -131,12 +131,11 @@ export class Hud {
   private readonly jammerScope = byId<HTMLCanvasElement>('jammer-scope');
   private readonly jammerCtx = this.jammerScope.getContext('2d')!;
   private readonly jammerToggle = byId<HTMLButtonElement>('jammer-toggle');
-  private readonly fuel = byId('fuel');
   private readonly hull = byId('hull');
   private readonly tabs: Tabs;
   private noticeTimer = 0;
   private readonly compass: Compass;
-  private readonly speedButtons: HTMLButtonElement[];
+  private readonly lever: SpeedLever;
   private readonly timeButtons = [...document.querySelectorAll<HTMLButtonElement>('[data-time]')];
 
   constructor(actions: HudActions) {
@@ -173,20 +172,9 @@ export class Hud {
     this.restart.addEventListener('click', actions.onRestart);
     this.compass = new Compass(byId('compass'), actions.onCourse);
     for (const button of document.querySelectorAll<HTMLButtonElement>('[data-nudge]')) {
-      button.addEventListener('click', () => actions.onNudge(Number(button.dataset.nudge)));
+      attachRepeat(button, () => actions.onNudge(Number(button.dataset.nudge)));
     }
-    this.speedButtons = CONFIG.speeds.map(({ name, knots }) => {
-      const button = document.createElement('button');
-      const value = document.createElement('span');
-      const range = document.createElement('span');
-      value.className = 'knots';
-      range.className = 'range';
-      button.dataset.knots = String(knots);
-      button.append(name, value, range);
-      button.addEventListener('click', () => actions.onSpeed(knots));
-      return button;
-    });
-    byId('speeds').append(...this.speedButtons);
+    this.lever = new SpeedLever(byId('lever'), actions.onSpeed);
     for (const button of this.timeButtons) {
       button.addEventListener('click', () => actions.onTimeScale(Number(button.dataset.time)));
     }
@@ -214,17 +202,7 @@ export class Hud {
     this.updateDrones(world);
     this.updateDefence(world);
     this.updateJammer(world);
-    this.fuel.textContent = formatShare(fuelShare(world));
-    this.fuel.classList.toggle('warning', isFuelLow(world));
-    for (const button of this.speedButtons) {
-      // Et skadet skip når ikke full fart, så knappen viser det skipet klarer.
-      const knots = Math.min(Number(button.dataset.knots), vessel.maxSpeed);
-      press(button, knots === vessel.orderedSpeed);
-      const [value, range] = button.children;
-      setText(value, `${knots} kn`);
-      // Rekkevidden viser hva farten koster.
-      setText(range, knots === 0 ? '' : `${Math.round(rangeAt(world, knots))} nm`);
-    }
+    this.lever.update(vessel);
     for (const button of this.timeButtons) {
       press(button, Number(button.dataset.time) === timeScale);
     }
@@ -420,7 +398,7 @@ function describe(event: WorldEvent, world: World): string {
     case 'discovered':
       return event.remaining === 0
         ? 'Alle depotene er funnet.'
-        : `Depot ${event.number} er funnet. Du fikk full tank, ett missil og en kodenøkkel. ${event.remaining} igjen.`;
+        : `Depot ${event.number} er funnet. Du fikk ett missil og en kodenøkkel. ${event.remaining} igjen.`;
     case 'message':
       return `Melding på ${formatFrequency(event.frequency)} MHz: depot i ${formatCell(event.column, event.row)}`;
     case 'heat':
@@ -429,12 +407,6 @@ function describe(event: WorldEvent, world: World): string {
       return `Et fremmed skip tok deg igjen. ${CAUGHT_BY[world.defeat as Clue]}`;
     case 'shotDown':
       return 'Skipet ditt er skutt ned.';
-    case 'lowFuel':
-      return 'Lite drivstoff. Ringen på kartet viser hvor langt du kommer.';
-    case 'outOfFuel':
-      return 'Tanken er tom, og skipet driver.';
-    case 'refueled':
-      return 'Tanken er full.';
     case 'jammerEmpty':
       return 'Jammeren er tom og lader.';
     case 'intercepted': {
@@ -475,11 +447,6 @@ function row(title: string, ...details: string[]): HTMLElement {
   name.textContent = title;
   item.append(name, details.filter(Boolean).join(', '));
   return item;
-}
-
-/** Endrer bare teksten når den er ny, så knappen ikke tegnes om i hvert bilde. */
-function setText(element: Element, text: string): void {
-  if (element.textContent !== text) element.textContent = text;
 }
 
 function press(button: HTMLElement, pressed: boolean): void {

@@ -9,7 +9,6 @@ import {
 } from './geometry';
 import { addKey, createCodedStation, receiveCoded, type CodedStation } from './codes';
 import { advanceDrones, type Hangar } from './drones';
-import { burnFuel, fuelShare, refuel } from './fuel';
 import { watchHeat } from './infrared';
 import { advanceJammer, isJammed, type Jammer } from './jammer';
 import { advanceMissiles, type Launcher, type Missile } from './missiles';
@@ -17,9 +16,6 @@ import { createStations, receiveRadio, type Station } from './radio';
 import { random, randomBetween, randomNormal, type RandomSource } from './random';
 import { advanceThreats, returnFire, type Decoy, type Threat } from './threats';
 import { advanceSecond, createVessel, orderCourse, orderSpeed, type Vessel } from './vessel';
-
-/** Påfyll varsles bare når tanken var merkbart brukt. */
-const REFUEL_NOTICE = 0.95;
 
 /** Det spilleren vet om noe på kartet. */
 export interface Track {
@@ -82,8 +78,6 @@ export interface World {
   /** Sekunder siden start. */
   time: number;
   vessel: Vessel;
-  /** Drivstoff igjen, opptil `CONFIG.fuel.capacity`. */
-  fuel: number;
   radar: Radar;
   jammer: Jammer;
   radio: { frequency: number };
@@ -100,8 +94,8 @@ export interface World {
   threats: Threat[];
   decoys: { stock: number; burning: Decoy[] };
   damaged: boolean;
-  /** Satt når spillet er tapt: sporet som førte til at skipet ble tatt igjen, eller en annen grunn. */
-  defeat: Clue | 'shot' | 'fuel' | null;
+  /** Satt når spillet er tapt: sporet som førte til at skipet ble tatt igjen, eller skutt ned. */
+  defeat: Clue | 'shot' | null;
 }
 
 /** Visningen skal bruke dette, aldri `depots` eller `stranger`. */
@@ -133,9 +127,6 @@ export type WorldEvent =
   | { type: 'damaged' }
   | { type: 'repaired' }
   | { type: 'shotDown' }
-  | { type: 'lowFuel' }
-  | { type: 'outOfFuel' }
-  | { type: 'refueled' }
   | { type: 'jammerEmpty' }
   /** En kodet melding. Innholdet hentes fra `intercept()`. */
   | { type: 'intercepted' }
@@ -162,7 +153,6 @@ export function createWorld(seed: number): World {
     rngState: source.rngState,
     time: 0,
     vessel,
-    fuel: CONFIG.fuel.capacity,
     radar: { on: false, beam: 0 },
     jammer: { on: false, charge: 1 },
     radio: { frequency: CONFIG.radio.minFrequency },
@@ -277,8 +267,6 @@ export function advanceWorld(world: World): WorldEvent[] {
   if (world.defeat) return events;
   world.time += 1;
   advanceSecond(world.vessel);
-  burnFuel(world, events);
-  if (world.defeat) return events;
   advanceStranger(world);
   advanceJammer(world, events);
   advanceMissiles(world, events);
@@ -445,8 +433,7 @@ function lookOut(world: World, events: WorldEvent[]): void {
       addKey(world);
       const remaining = world.depots.filter((d) => !d.found).length;
       events.push({ type: 'discovered', number: track.number!, remaining });
-    } else if (fuelShare(world) < REFUEL_NOTICE) events.push({ type: 'refueled' });
-    refuel(world);
+    }
     if (world.damaged) {
       world.damaged = false;
       world.vessel.maxSpeed = CONFIG.fullSpeed;

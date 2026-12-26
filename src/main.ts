@@ -4,7 +4,6 @@ import './style.css';
 import { CONFIG } from './sim/config';
 import { bearingTo, distance, type Point } from './sim/geometry';
 import { intercept } from './sim/codes';
-import { rangeAt } from './sim/fuel';
 import { cellCorner, type Cell } from './sim/grid';
 import { aimDrone, aimDroneAt, recallDrones, sendDrone, setDroneDistance } from './sim/drones';
 import { aimInfrared } from './sim/infrared';
@@ -136,12 +135,7 @@ function advance(seconds: number): void {
       if (event.type === 'incoming') paused = true;
       if (event.type === 'message') showClue(event.frequency);
       if (event.type === 'intercepted') showIntercept();
-      if (event.type === 'lowFuel' && camera.following) {
-        camera.fit(rangeAt(world, world.vessel.orderedSpeed));
-      }
-      if (event.type === 'sighted' || event.type === 'lowFuel') {
-        timeScale = Math.min(timeScale, 1);
-      }
+      if (event.type === 'sighted') timeScale = Math.min(timeScale, 1);
     }
     if (world.defeat || paused) timeScale = 0;
     if (paused) pending = 0;
