@@ -24,14 +24,12 @@ const HEAT_WIDTH = 12;
 
 const COLORS: Record<Tool, string> = {
   radar: PALETTE.radar,
-  listening: PALETTE.bearing,
   infrared: PALETTE.heat,
-  weapons: PALETTE.danger,
-  drones: PALETTE.drone,
-  jammer: PALETTE.jammer,
+  missile: PALETTE.danger,
+  drone: PALETTE.drone,
 };
 
-/** Siktet i den åpne fanen, og det instrumentet i den fanen viser akkurat nå. */
+/** Siktet til det valgte verktøyet, og det sensoren viser akkurat nå. */
 export function drawTools(view: MapView, world: World): void {
   const { tool } = view;
   if (tool === null) return;
@@ -40,7 +38,8 @@ export function drawTools(view: MapView, world: World): void {
     drawBeam(view, world);
     drawEchoes(view, world);
   } else if (tool === 'infrared') drawHeat(view, world);
-  else if (tool === 'listening') drawBearings(view, world);
+  // Lyttingen går av seg selv, og vises sammen med begge sensorene.
+  if (tool === 'radar' || tool === 'infrared') drawBearings(view, world);
 }
 
 /** Det verktøyet dekker eller sikter på. */
@@ -55,9 +54,6 @@ function drawCoverage({ ctx, camera, isAiming }: MapView, world: World, tool: To
   if (tool === 'radar') {
     traceRadar(ctx, here, world, scale);
     shade(ctx, strength);
-  } else if (tool === 'jammer') {
-    circle(ctx, CONFIG.jammer.range * scale, here);
-    shade(ctx, strength);
   } else if (tool === 'infrared') {
     const { vesselRange, depotRange, fieldOfView } = CONFIG.infrared;
     const course = infraredCourse(world);
@@ -66,21 +62,23 @@ function drawCoverage({ ctx, camera, isAiming }: MapView, world: World, tool: To
     shade(ctx, strength);
     wedge(ctx, here, depotRange * scale, course, fieldOfView);
     ctx.stroke();
-  } else if (tool === 'weapons') {
+  } else if (tool === 'missile') {
     const course = launcherCourse(world);
     const { seekFrom } = world.launcher;
     ray(ctx, course, 0, seekFrom * scale, here);
     traceSeekField(ctx, here, course, seekFrom, scale);
     shade(ctx, strength);
-    // Kanonene dekker en ring rundt skipet.
-    ctx.strokeStyle = ctx.fillStyle = PALETTE.ink;
-    circle(ctx, CONFIG.guns.range * scale, here);
-    shade(ctx, strength);
-  } else if (tool === 'drones') {
+  } else {
     const course = hangarCourse(world);
     const { distance } = world.hangar;
     ray(ctx, course, 0, distance * scale, here);
     circle(ctx, CONFIG.drones.sightRange * scale, pointAlong(here, course, distance * scale));
+    shade(ctx, strength);
+  }
+  if (tool === 'missile' || tool === 'drone') {
+    // Kanonene dekker en ring rundt skipet, og hører til begge valgene i Våpen.
+    ctx.strokeStyle = ctx.fillStyle = PALETTE.ink;
+    circle(ctx, CONFIG.guns.range * scale, here);
     shade(ctx, strength);
   }
   ctx.globalAlpha = 1;
@@ -156,12 +154,11 @@ function drawHeat({ ctx, camera }: MapView, world: World): void {
 }
 
 /** En peiling gir bare retning, og gjelder fra der skipet var da den ble målt. */
-function drawBearings({ ctx, camera, showOldBearings }: MapView, world: World): void {
+function drawBearings({ ctx, camera }: MapView, world: World): void {
   const length = CONFIG.radar.exposureRange * camera.scale;
   ctx.strokeStyle = PALETTE.bearing;
   world.bearings.forEach(({ origin, course, time }, i) => {
     const newest = i === world.bearings.length - 1;
-    if (!newest && !showOldBearings) return;
     ctx.globalAlpha = 1 - 0.75 * ((world.time - time) / CONFIG.listening.keepSeconds);
     ctx.lineWidth = newest ? 4 : 1.5;
     ray(ctx, course, 0, length, camera.toScreen(origin));

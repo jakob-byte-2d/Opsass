@@ -24,11 +24,10 @@ export interface MapView {
   camera: Camera;
   /** Markeringen spilleren holder på med. */
   selectedMark: number | null;
-  /** Verktøyet i fanen som er åpen. */
+  /** Verktøyet som er valgt i den åpne fanen. */
   tool: Tool | null;
   /** Om spilleren stiller det inn akkurat nå. */
   isAiming: boolean;
-  showOldBearings: boolean;
 }
 
 /**
@@ -178,6 +177,8 @@ function drawCourse({ ctx, camera }: MapView, vessel: Vessel): void {
   const track = idle
     ? [vessel.position]
     : predictTrack(vessel, PREDICT_SECONDS, PREDICT_INTERVAL);
+  // Svak nok til å ligge under det sensorene viser.
+  ctx.globalAlpha = 0.6;
   ctx.strokeStyle = PALETTE.course;
   ctx.lineWidth = idle ? 3 : 4;
   ctx.lineJoin = 'round';
@@ -189,6 +190,7 @@ function drawCourse({ ctx, camera }: MapView, vessel: Vessel): void {
   }
   ctx.stroke();
   ctx.setLineDash([]);
+  ctx.globalAlpha = 1;
 }
 
 function drawSight(view: MapView, { kind, position, heading, visited }: Sight): void {

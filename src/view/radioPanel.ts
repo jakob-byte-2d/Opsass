@@ -5,7 +5,6 @@ import type { MarkKind } from '../sim/marks';
 import { operationLog, operationMessage, radioStrength, type RadioMessage } from '../sim/radio';
 import type { Point } from '../sim/geometry';
 import type { World } from '../sim/world';
-import { attachDialog, openDialog } from './dialog';
 import { formatAge, formatCell, formatFrequency } from './format';
 
 /** Så nær en oppgitt frekvens, i kHz, hopper skyveren til den. Ellers er den vrien å treffe. */
@@ -22,23 +21,26 @@ interface Entry {
 interface RadioActions {
   onTune: (frequency: number) => void;
   onMark: (position: Point, kind: MarkKind) => void;
-  onLogOpen: () => void;
-  onLogClose: () => void;
+  /** Spilleren trykker på radiolinja i en annen fane. */
+  onOpen: () => void;
 }
 
-/** Hele radioen. Den ligger øverst i kontrollpanelet uansett fane. */
+/** Radioen: fanen med skyver og logg, og linja som står i de andre fanene. */
 export class RadioPanel {
-  private readonly root = document.querySelector<HTMLElement>('#radio')!;
-  private readonly frequency = this.find('.frequency');
-  private readonly bars = [...this.find('.bars').children];
-  private readonly slider = this.find<HTMLInputElement>('input');
-  private readonly operation = this.find('.operation');
-  private readonly enemy = this.find('.enemy');
-  private readonly message = this.find<HTMLButtonElement>('.message');
-  private readonly text = this.find('.text');
+  private readonly root = document.querySelector<HTMLElement>('#panel-radio')!;
+  private readonly frequency = this.root.querySelector('.frequency')!;
+  private readonly bars = [...this.root.querySelector('.bars')!.children];
+  private readonly slider = this.root.querySelector('input')!;
+  private readonly status = this.root.querySelector('.reception')!;
+  private readonly log = this.root.querySelector('.log')!;
+  private readonly line = document.querySelector<HTMLButtonElement>('#radio-line')!;
+  private readonly lineText = this.line.querySelector('.text')!;
+  /** De to oppgitte frekvensene står både i fanen og på linja. */
+  private readonly operation = [...document.querySelectorAll<HTMLElement>('.operation')];
+  private readonly enemy = [...document.querySelectorAll<HTMLElement>('.enemy')];
+  private readonly rows: { button: HTMLButtonElement; title: Element; age: Element }[] = [];
   private given: number[] = [];
-  private readonly log: HTMLDialogElement;
-  private world: World | null = null;
+  private entries: Entry[] = [];
   private flashTimer = 0;
 
   constructor(private readonly actions: RadioActions) {
@@ -48,13 +50,10 @@ export class RadioPanel {
       const value = Number(this.slider.value);
       actions.onTune(this.given.find((other) => Math.abs(other - value) <= SNAP) ?? value);
     });
-    this.log = attachDialog('log', actions.onLogClose);
-    document.querySelector('#log-close')!.addEventListener('click', () => this.log.close());
-    this.message.addEventListener('click', () => this.openLog());
+    this.line.addEventListener('click', actions.onOpen);
   }
 
   update(world: World): void {
-    this.world = world;
     const { frequency, operation } = world.radio;
     const enemy = world.coded.frequency;
     this.given = [operation, enemy];
@@ -63,66 +62,79 @@ export class RadioPanel {
     this.slider.setAttribute('aria-valuetext', `${formatFrequency(frequency)} MHz`);
     const lit = Math.round(radioStrength(world) * this.bars.length);
     this.bars.forEach((bar, i) => bar.classList.toggle('lit', i < lit));
-    for (const [element, own] of [[this.operation, operation], [this.enemy, enemy]] as const) {
-      element.lastElementChild!.textContent = formatFrequency(own);
-      element.classList.toggle('tuned', own === frequency);
-      const { minFrequency, maxFrequency } = CONFIG.radio;
-      const share = (own - minFrequency) / (maxFrequency - minFrequency);
-      this.root.style.setProperty(`--${element.classList[0]}`, String(share));
-    }
+    this.showGiven('operation', this.operation, operation, frequency);
+    this.showGiven('enemy', this.enemy, enemy, frequency);
 
-    this.text.textContent = latest(world);
-    this.message.disabled = entries(world).length === 0;
+    const { message, status } = latest(world);
+    this.lineText.textContent = message
+      ? `${message.text}, ${formatAge(world.time - message.time)}`
+      : status;
+    this.status.textContent = message ? `Siste for ${formatAge(world.time - message.time)}.` : status;
+    this.entries = entries(world);
+    this.showLog(world);
   }
 
   /** En ny melding lyser opp, så den ikke trenger å dekke kartet. */
   flash(): void {
-    this.message.classList.add('new');
+    const flashing = [this.line, this.log];
+    for (const element of flashing) element.classList.add('new');
     clearTimeout(this.flashTimer);
-    this.flashTimer = window.setTimeout(() => this.message.classList.remove('new'), FLASH_MS);
+    this.flashTimer = window.setTimeout(() => {
+      for (const element of flashing) element.classList.remove('new');
+    }, FLASH_MS);
   }
 
-  /** Loggen med alt spilleren har hørt. Et trykk på en melding viser stedet på kartet. */
-  private openLog(): void {
-    const { world } = this;
-    if (!world) return;
-    this.log.querySelector('ul')!.replaceChildren(
-      ...entries(world).map(({ text, time, spot }) => {
-        const [item, button] = [document.createElement('li'), document.createElement('button')];
-        const [title, age] = [document.createElement('b'), document.createElement('span')];
-        title.textContent = text;
-        age.textContent = formatAge(world.time - time);
-        button.append(title, age);
-        button.disabled = spot === null;
-        button.addEventListener('click', () => {
-          this.log.close();
-          if (spot) this.actions.onMark(spot.position, spot.kind);
-        });
-        item.append(button);
-        return item;
-      }),
-    );
-    this.actions.onLogOpen();
-    openDialog(this.log);
+  private showGiven(name: string, elements: HTMLElement[], own: number, frequency: number): void {
+    const { minFrequency, maxFrequency } = CONFIG.radio;
+    const share = (own - minFrequency) / (maxFrequency - minFrequency);
+    this.root.style.setProperty(`--${name}`, String(share));
+    for (const element of elements) {
+      element.lastElementChild!.textContent = formatFrequency(own);
+      element.classList.toggle('tuned', own === frequency);
+    }
   }
 
-  private find<T extends HTMLElement>(selector: string): T {
-    return this.root.querySelector<T>(selector)!;
+  /** Radene gjenbrukes, så et trykk ikke går tapt når alderen på en melding endres. */
+  private showLog(world: World): void {
+    while (this.rows.length < this.entries.length) this.addRow(this.rows.length);
+    this.rows.forEach(({ button, title, age }, i) => {
+      const entry = this.entries[i];
+      button.hidden = !entry;
+      if (!entry) return;
+      title.textContent = entry.text;
+      age.textContent = formatAge(world.time - entry.time);
+      button.disabled = entry.spot === null;
+    });
+  }
+
+  /** Et trykk på en melding viser stedet på kartet. */
+  private addRow(index: number): void {
+    const [button, title, age] = [
+      document.createElement('button'),
+      document.createElement('b'),
+      document.createElement('span'),
+    ];
+    button.append(title, age);
+    button.addEventListener('click', () => {
+      const spot = this.entries[index]?.spot;
+      if (spot) this.actions.onMark(spot.position, spot.kind);
+    });
+    this.log.append(button);
+    this.rows.push({ button, title, age });
   }
 }
 
-/** Meldingen som hører til frekvensen spilleren lytter på. */
-function latest(world: World): string {
+/** Den siste meldingen på frekvensen spilleren lytter på, og hva radioen gjør nå. */
+function latest(world: World): { message: Entry | null; status: string } {
   const { frequency, operation } = world.radio;
-  const write = ({ text, time }: Entry) => `${text}, ${formatAge(world.time - time)}`;
   if (frequency === operation) {
     const message = operationMessage(world);
-    return message ? write(fromOperation(message)) : 'Venter på melding.';
+    return { message: message && fromOperation(message), status: 'Venter på melding.' };
   }
-  if (frequency !== world.coded.frequency) return 'Bare støy.';
-  if (world.stranger.destroyed) return 'Fienden er stille.';
+  if (frequency !== world.coded.frequency) return { message: null, status: 'Bare støy.' };
+  if (world.stranger.destroyed) return { message: null, status: 'Fienden er stille.' };
   const message = intercept(world);
-  return message ? write(fromEnemy(message)) : 'Venter på signal.';
+  return { message: message && fromEnemy(message), status: 'Venter på signal.' };
 }
 
 /** Meldingene fra begge frekvensene, nyeste først. */

@@ -87,20 +87,6 @@ export const CONFIG = {
     keys: 2,
   },
 
-  /** Jammeren forstyrrer radar og missiler, men høres lenger unna enn radaren. */
-  jammer: {
-    range: 10,
-    exposureRange: 36,
-    /** Full lading varer så lenge, og tar så lang tid å få tilbake. */
-    runSeconds: 600,
-    chargeSeconds: 1800,
-    minCharge: 0.1,
-    /** Så ofte får det fremmede skipet en peiling på støyen. */
-    heardEvery: 120,
-    /** Så nær ser en søker skipet likevel. */
-    burnThrough: 1,
-  },
-
   infrared: {
     /** Et skip er varmere enn et depot, og synes lenger unna. */
     depotRange: 4,

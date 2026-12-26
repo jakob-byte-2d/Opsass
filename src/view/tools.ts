@@ -5,22 +5,8 @@ import { aimMissile, launcherCourse } from '../sim/missiles';
 import { aimSector, sectorCourse } from '../sim/radar';
 import type { World } from '../sim/world';
 
-/** Instrumentene som har noe å vise på kartet. */
-export type Tool = 'radar' | 'listening' | 'infrared' | 'weapons' | 'drones' | 'jammer';
-
-/** Verktøyet som hører til hvert panel. Styring har kursstripa. */
-const PANELS: Record<string, Tool | undefined> = {
-  'panel-radar': 'radar',
-  'panel-listening': 'listening',
-  'panel-infrared': 'infrared',
-  'panel-weapons': 'weapons',
-  'panel-drones': 'drones',
-  'panel-jammer': 'jammer',
-};
-
-export function toolOf(panel: string): Tool | null {
-  return PANELS[panel] ?? null;
-}
+/** Det spilleren har valgt i Sensorer og Våpen. Hvert verktøy har sitt eget bilde på kartet. */
+export type Tool = 'radar' | 'infrared' | 'missile' | 'drone';
 
 /** Et verktøy spilleren kan peke med. Retningen sitter fast i skipet, og starter rett fram. */
 interface Steering {
@@ -28,31 +14,27 @@ interface Steering {
   aim: (world: World, course: number) => void;
 }
 
-export const STEERING = {
+export const STEERING: Record<Tool, Steering> = {
   radar: { course: sectorCourse, aim: aimSector },
   infrared: { course: infraredCourse, aim: aimInfrared },
-  weapons: { course: launcherCourse, aim: aimMissile },
-  drones: { course: hangarCourse, aim: aimDrone },
-} satisfies Partial<Record<Tool, Steering>>;
+  missile: { course: launcherCourse, aim: aimMissile },
+  drone: { course: hangarCourse, aim: aimDrone },
+};
 
-export type Steerable = keyof typeof STEERING;
-
-/** I disse fanene retter et trykk på kartet verktøyet. I de andre setter det kursen til skipet. */
-const TAP_AIMED: readonly Tool[] = ['infrared', 'weapons', 'drones'] satisfies Steerable[];
+/** Et trykk på kartet retter disse. Med de andre, og i Radio, setter det kursen til skipet. */
+const TAP_AIMED: readonly Tool[] = ['infrared', 'missile', 'drone'];
 
 /** Verktøyet et trykk på kartet retter, eller null når trykket gjelder skipet. */
-export function tapTarget(tool: Tool | null): Steerable | null {
-  return tool !== null && TAP_AIMED.includes(tool) ? (tool as Steerable) : null;
+export function tapTarget(tool: Tool | null): Tool | null {
+  return tool !== null && TAP_AIMED.includes(tool) ? tool : null;
 }
 
-/** Så langt fra skipet når verktøyet, i nautiske mil. Null når det ikke har noen fast avstand. */
-export function toolReach(tool: Tool, world: World): number | null {
+/** Så langt fra skipet når verktøyet, i nautiske mil. */
+export function toolReach(tool: Tool, world: World): number {
   const { radar, launcher, hangar } = world;
-  const { infrared, missiles, drones, jammer } = CONFIG;
-  if (tool === 'listening') return null;
+  const { infrared, missiles, drones } = CONFIG;
   if (tool === 'radar') return radar.reach;
   if (tool === 'infrared') return infrared.vesselRange;
-  if (tool === 'weapons') return launcher.seekFrom + missiles.seekLength + missiles.seekerRange;
-  if (tool === 'jammer') return jammer.range;
+  if (tool === 'missile') return launcher.seekFrom + missiles.seekLength + missiles.seekerRange;
   return hangar.distance + drones.sightRange;
 }

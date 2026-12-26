@@ -89,8 +89,7 @@ export function sweepOwnRadar(world: World): void {
   const { radar } = world;
   world.echoes = world.echoes.filter((e) => world.time - e.time < config.echoSeconds);
   if (!radar.on) return;
-  // Jammeren blinder skipets egen radar, men den kan fortsatt høres.
-  if (!world.jammer.on) paintTargets(world);
+  paintTargets(world);
   exposeShip(world);
   turnBeam(world);
 }

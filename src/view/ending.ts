@@ -8,7 +8,6 @@ const CAUGHT_BY: Record<Clue, string> = {
   seen: 'Det fikk øye på deg.',
   missile: 'Det fulgte missilet tilbake til deg.',
   drone: 'Det fant dronen din først.',
-  jammer: 'Det hørte jammeren din.',
 };
 
 /** Sluttskjermen for seier og tap. Lukkes den, kan spilleren fortsatt se på kartet. */

@@ -4,7 +4,6 @@ import './style.css';
 import { bearingTo, distance, type Point } from './sim/geometry';
 import { recallDrones, sendDrone, setDroneDistance } from './sim/drones';
 import { setFreeFire } from './sim/guns';
-import { setJammer } from './sim/jammer';
 import { addMark, removeMark, setMarkKind, type Mark, type MarkKind } from './sim/marks';
 import { launchMissile, setSeekDistance } from './sim/missiles';
 import { echoPosition, setRadar, setReach, setSector } from './sim/radar';
@@ -19,7 +18,7 @@ import { Ending } from './view/ending';
 import { Hud } from './view/hud';
 import { attachMapInput } from './view/input';
 import { attachMenu } from './view/menu';
-import { STEERING, tapTarget, toolOf, toolReach, type Steerable } from './view/tools';
+import { STEERING, tapTarget, toolReach, type Tool } from './view/tools';
 
 /** Sekunder i spillet per sekund på klokka ved 1×. */
 const TIME_FACTOR = 30;
@@ -40,9 +39,8 @@ const camera = new Camera();
 
 let world = createWorld(seedFromUrl() ?? randomSeed());
 let timeScale = 1;
-/** Farten tiden hadde da menyen eller loggen ble åpnet. */
+/** Farten tiden hadde da menyen ble åpnet. */
 let resumeScale = 1;
-let showOldBearings = true;
 let selectedMark: number | null = null;
 let isAiming = false;
 let aimedAt = 0;
@@ -50,6 +48,7 @@ let aimedAt = 0;
 let holding = false;
 let pending = 0;
 let dirty = true;
+let isReady = false;
 
 /** `?seed=123` gir samme kart hver gang, til feilsøking. */
 function seedFromUrl(): number | null {
@@ -72,7 +71,7 @@ function restart(): void {
   hud.clearNotice();
 }
 
-/** Spillet venter mens menyen eller loggen er åpen, og går så videre i samme fart. */
+/** Spillet venter mens menyen er åpen, og går så videre i samme fart. */
 function standStill(): void {
   resumeScale = timeScale;
   timeScale = 0;
@@ -109,9 +108,7 @@ function reaches<T extends unknown[]>(action: (...args: T) => void): (...args: T
 
 /** Zoomer ut så hele siktet synes. Det varer til spilleren bytter fane eller flytter kartet. */
 function showReach(): void {
-  const tool = toolOf(hud.openPanel);
-  const reach = tool && toolReach(tool, world);
-  if (reach !== null) camera.peek(world.vessel.position, reach);
+  if (hud.tool) camera.peek(world.vessel.position, toolReach(hud.tool, world));
 }
 
 function openTab(): void {
@@ -123,7 +120,6 @@ function openTab(): void {
 
 const hud = new Hud({
   onCourse: redraws((degrees) => orderCourse(world.vessel, degrees)),
-  onNudge: redraws((degrees) => orderCourse(world.vessel, world.vessel.orderedCourse + degrees)),
   onSpeed: redraws((knots) => orderSpeed(world.vessel, knots)),
   onTimeScale: redraws((scale) => (timeScale = scale)),
   onRadar: redraws(() => setRadar(world, !world.radar.on)),
@@ -140,7 +136,6 @@ const hud = new Hud({
     selectedMark = null;
   }),
   onMarkClose: redraws(() => (selectedMark = null)),
-  onToggleBearings: redraws(() => (showOldBearings = !showOldBearings)),
   onTune: redraws((frequency) => tuneRadio(world, frequency)),
   onMarkMessage: redraws((position, kind) => markPlace(position, kind)),
   onSeekDistance: reaches((miles) => setSeekDistance(world, miles)),
@@ -150,25 +145,22 @@ const hud = new Hud({
   onSendDrone: redraws(() => sendDrone(world)),
   onRecallDrones: redraws(() => recallDrones(world)),
   onDecoy: redraws(() => dropDecoy(world)),
-  onJammer: redraws(() => setJammer(world, !world.jammer.on)),
-  onLogOpen: redraws(standStill),
-  onLogClose: redraws(moveOn),
   onRestart: redraws(restart),
   onTab: redraws(openTab),
 });
 const ending = new Ending(redraws(restart));
 
-/** Et trykk på kartet retter verktøyet i den åpne fanen. I faner uten et slikt gjelder det skipet. */
+/** Et trykk på kartet retter verktøyet som er valgt. Med radaren og i Radio gjelder det skipet. */
 function tapMap(screen: Point): void {
   const here = camera.toScreen(world.vessel.position);
   if (Math.hypot(screen.x - here.x, screen.y - here.y) < TAP_DEAD_ZONE) return;
   const course = bearingTo(here, screen);
-  const tool = tapTarget(toolOf(hud.openPanel));
+  const tool = tapTarget(hud.tool);
   if (tool) aimTool(tool, course);
   else orderCourse(world.vessel, course);
 }
 
-const aimTool = aims((tool: Steerable, course: number) => STEERING[tool].aim(world, course));
+const aimTool = aims((tool: Tool, course: number) => STEERING[tool].aim(world, course));
 
 /** Avstanden mellom to steder på kartet, målt på skjermen. */
 function screenDistance(position: Point, screen: Point): number {
@@ -243,16 +235,19 @@ function render(): void {
   if (camera.following) camera.center = world.vessel.position;
   follow.hidden = camera.following;
   const { clientWidth: width, clientHeight: height } = canvas;
-  const tool = toolOf(hud.openPanel);
-  const view = { ctx, width, height, camera, selectedMark, tool, isAiming, showOldBearings };
+  const { tool } = hud;
+  const view = { ctx, width, height, camera, selectedMark, tool, isAiming };
   const isUnfinished = drawMap(view, world);
-  hud.update(world, { timeScale, showOldBearings, selectedMark });
+  hud.update(world, { timeScale, selectedMark });
   dirty = isUnfinished;
 }
 
 function resize(): void {
   fitCanvas(canvas, ctx);
   camera.resize(canvas.clientWidth, canvas.clientHeight);
+  // Den første fanen viser rekkevidden sin fra start.
+  if (!isReady) openTab();
+  isReady = true;
   // Endret størrelse tømmer lerretet, så det tegnes straks for å unngå blink.
   render();
 }

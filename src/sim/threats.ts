@@ -1,6 +1,5 @@
 import { CONFIG } from './config';
 import { bearingTo, distance, normalizeCourse, pointAlong, turnBetween, type Point } from './geometry';
-import { isJammed } from './jammer';
 import { random, randomBetween } from './random';
 import { damageVessel, isOver, type World, type WorldEvent } from './world';
 
@@ -91,11 +90,11 @@ export function advanceThreats(world: World, events: WorldEvent[]): void {
   }
 }
 
-function canSee(threat: Threat, target: Point, range: number = config.seekerRange): boolean {
+function canSee(threat: Threat, target: Point): boolean {
   const angle = turnBetween(threat.course, bearingTo(threat.position, target));
   return (
     Math.abs(angle) <= config.seekerField / 2 &&
-    distance(threat.position, target) <= range
+    distance(threat.position, target) <= config.seekerRange
   );
 }
 
@@ -113,14 +112,7 @@ function fly(world: World, threat: Threat, events: WorldEvent[]): boolean {
         break;
       }
     }
-    if (!threat.fooledBy) {
-      // Under jamming mister søkeren skipet, og missilet flyr rett fram til det er nær nok.
-      const range = isJammed(world, threat.position)
-        ? CONFIG.jammer.burnThrough
-        : config.seekerRange;
-      if (canSee(threat, ship, range)) threat.phase = 'locked';
-      else if (isJammed(world, threat.position)) threat.phase = 'seeking';
-    }
+    if (!threat.fooledBy && canSee(threat, ship)) threat.phase = 'locked';
   }
 
   const target = threat.fooledBy ?? ship;

@@ -10,7 +10,6 @@ import { addKey, createCodedStation, receiveCoded, type CodedStation } from './c
 import { advanceDrones, type Hangar } from './drones';
 import { advanceGuns, createGuns, type Battery, type Guns, type Salvo } from './guns';
 import { watchHeat } from './infrared';
-import { advanceJammer, isJammed, type Jammer } from './jammer';
 import { clearSeenMarks, type Mark } from './marks';
 import { advanceMissiles, type Launcher, type Missile } from './missiles';
 import {
@@ -43,7 +42,7 @@ export interface Depot {
 }
 
 /** Sporet som fikk det fremmede skipet til å jakte. */
-export type Clue = 'heard' | 'seen' | 'missile' | 'drone' | 'jammer';
+export type Clue = 'heard' | 'seen' | 'missile' | 'drone';
 
 export interface Stranger {
   vessel: Vessel;
@@ -80,7 +79,6 @@ export interface World {
   radar: OwnRadar;
   /** Det som lyser på radarskjermen, eldste først. */
   echoes: Echo[];
-  jammer: Jammer;
   /** Det som er merket på kartet, av spilleren eller radioen. */
   marks: Mark[];
   radio: Radio;
@@ -139,7 +137,6 @@ export type WorldEvent =
   | { type: 'struck'; hits: number }
   | { type: 'repaired' }
   | { type: 'shotDown' }
-  | { type: 'jammerEmpty' }
   /** En kodet melding. Innholdet hentes fra `intercept()`. */
   | { type: 'intercepted' }
   | { type: 'caught' };
@@ -165,7 +162,6 @@ export function createWorld(seed: number): World {
     radar: createOwnRadar(),
     echoes: [],
     marks: [],
-    jammer: { on: false, charge: 1 },
     radio,
     infrared: { offset: 0 },
     depots,
@@ -295,7 +291,6 @@ export function advanceWorld(world: World): WorldEvent[] {
   world.time += 1;
   advanceSecond(world.vessel);
   advanceStranger(world);
-  advanceJammer(world, events);
   advanceMissiles(world, events);
   advanceDrones(world, events);
   advanceThreats(world, events);
@@ -359,7 +354,7 @@ function sweepStrangerRadar(world: World, events: WorldEvent[]): void {
     }
     if (previous && last && last.time - previous.time < logSeconds) bearings.pop();
     bearings.push(bearing);
-    if (miles <= CONFIG.stranger.radarRange && !isJammed(world, there)) {
+    if (miles <= CONFIG.stranger.radarRange) {
       hunt(world, 'seen', here);
       returnFire(world, 'seen', bearingTo(there, here));
     }
