@@ -15,6 +15,7 @@ function worldWithStranger(miles: number, seed = 1): World {
   stranger.vessel.speed = 0;
   stranger.vessel.maxSpeed = 0;
   stranger.stock = 0;
+  stranger.guns.stock = 0;
   return world;
 }
 
@@ -80,6 +81,35 @@ describe('kanonene', () => {
     const { stock } = world.guns;
     run(world, 120);
     expect(world.guns.stock).toBe(stock);
+  });
+
+  test('det fremmede skipet skyter tilbake, og skroget tåler ikke alt', () => {
+    const world = worldWithStranger(0.9);
+    world.guns.stock = 0;
+    world.stranger.guns.stock = 8;
+    const events: string[] = [];
+    let before = world.hull;
+    while (!world.defeat && world.time < 400) {
+      events.push(...run(world, 1).map((e) => e.type));
+      expect(world.hull).toBeLessThanOrEqual(before);
+      before = world.hull;
+    }
+    expect(events).toContain('struck');
+    expect(events.filter((type) => type === 'damaged')).toHaveLength(1);
+    expect(events.at(-1)).toBe('shotDown');
+    expect(world.defeat).toBe('shot');
+  });
+
+  test('det fremmede skipet skyter også når spilleren holder ilden, men bare innen rekkevidde', () => {
+    const shots = (miles: number) => {
+      const world = worldWithStranger(miles);
+      setFreeFire(world, false);
+      world.stranger.guns.stock = 8;
+      run(world, 40);
+      return 8 - world.stranger.guns.stock;
+    };
+    expect(shots(2)).toBe(2);
+    expect(shots(guns.range + 0.3)).toBe(0);
   });
 
   test('et depot gir flere salver', () => {

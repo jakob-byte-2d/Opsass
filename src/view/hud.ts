@@ -35,6 +35,7 @@ import {
   formatKnots,
   formatOffset,
   formatPlace,
+  formatShare,
 } from './format';
 import { SpeedLever } from './lever';
 import { attachRepeat } from './repeat';
@@ -451,7 +452,7 @@ export class Hud {
   /** Narremålet ligger på kartet, så det er ett trykk unna uansett fane. */
   private updateDefence(world: World): void {
     const { stock } = world.decoys;
-    this.hull.textContent = world.damaged ? 'Skadet' : 'Helt';
+    this.hull.textContent = formatShare(world.hull / CONFIG.hull.full);
     this.hull.classList.toggle('warning', world.damaged);
     this.decoyButton.hidden = knownThreats(world).length === 0 || world.defeat !== null;
     this.decoyButton.disabled = stock === 0;
@@ -537,8 +538,10 @@ function describe(event: WorldEvent, world: World): string {
       return `Missil på vei fra ${formatCourse(event.course)}. Tiden står stille mens du velger.`;
     case 'evaded':
       return 'Missilet bommet på deg.';
+    case 'struck':
+      return `Skipet ditt er truffet av ${event.hits} ${event.hits === 1 ? 'granat' : 'granater'}.${world.damaged ? ` Det går høyst ${CONFIG.threats.damagedSpeed} knop.` : ''}`;
     case 'damaged':
-      return `Skipet er truffet og går høyst ${CONFIG.threats.damagedSpeed} knop. Et depot reparerer det.`;
+      return `Skipet er skadet og går høyst ${CONFIG.threats.damagedSpeed} knop. Et nytt depot reparerer det.`;
     case 'repaired':
       return 'Skipet er reparert.';
     case 'scouted':

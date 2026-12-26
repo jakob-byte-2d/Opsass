@@ -1,20 +1,24 @@
 import { CONFIG } from './config';
 import { bearingTo, distance, normalizeCourse, pointAlong, type Point } from './geometry';
 import { randomNormal } from './random';
-import { destroyStranger, type World, type WorldEvent } from './world';
+import { damageVessel, destroyStranger, type World, type WorldEvent } from './world';
 
-/** Kanonene er til kort hold. De sikter og skyter selv når de har lov. */
-export interface Guns {
-  /** Fri ild. Ellers holder de ilden. */
-  freeFire: boolean;
+/** Kanonene er til kort hold. De sikter og skyter selv. Begge skipene har dem. */
+export interface Battery {
   /** Salver som er igjen. */
   stock: number;
   /** Når kanonene er ladd igjen. */
   readyAt: number;
-  salvos: Salvo[];
+}
+
+export interface Guns extends Battery {
+  /** Fri ild. Ellers holder de ilden. */
+  freeFire: boolean;
 }
 
 export interface Salvo {
+  /** Om det er spilleren som har skutt. */
+  own: boolean;
   origin: Point;
   /** Retningen til hver granat som fortsatt er i luften. */
   courses: number[];
@@ -25,7 +29,7 @@ export interface Salvo {
 const config = CONFIG.guns;
 
 export function createGuns(): Guns {
-  return { freeFire: true, stock: config.startStock, readyAt: 0, salvos: [] };
+  return { freeFire: true, stock: config.startStock, readyAt: 0 };
 }
 
 export function setFreeFire(world: World, on: boolean): void {
@@ -33,27 +37,25 @@ export function setFreeFire(world: World, on: boolean): void {
 }
 
 export function advanceGuns(world: World, events: WorldEvent[]): void {
-  const { guns } = world;
-  if (guns.freeFire && guns.stock > 0 && world.time >= guns.readyAt && hasTarget(world)) fire(world);
-  guns.salvos = guns.salvos.filter((salvo) => fly(world, salvo, events));
+  const { vessel, stranger, guns } = world;
+  const inRange = distance(vessel.position, stranger.vessel.position) <= config.range;
+  // Kanonene skyter bare på et skip som er sett, ikke på noe den som skyter ikke vet om.
+  if (inRange && !stranger.destroyed) {
+    if (guns.freeFire && stranger.track.number !== null) fire(world, guns, true);
+    if (stranger.hunt) fire(world, stranger.guns, false);
+  }
+  world.salvos = world.salvos.filter((salvo) => fly(world, salvo, events));
 }
 
-/** Kanonene skyter bare på et skip som er sett, ikke på noe spilleren ikke vet om. */
-function hasTarget({ vessel, stranger }: World): boolean {
-  return (
-    !stranger.destroyed &&
-    stranger.track.number !== null &&
-    distance(vessel.position, stranger.vessel.position) <= config.range
-  );
-}
-
-function fire(world: World): void {
-  const { guns, stranger } = world;
-  const origin = world.vessel.position;
-  const course = bearingTo(origin, stranger.vessel.position);
-  guns.stock -= 1;
-  guns.readyAt = world.time + config.reloadSeconds;
-  guns.salvos.push({
+function fire(world: World, battery: Battery, own: boolean): void {
+  if (battery.stock === 0 || world.time < battery.readyAt) return;
+  const ends = [world.vessel.position, world.stranger.vessel.position];
+  const [origin, target] = own ? ends : ends.reverse();
+  const course = bearingTo(origin, target);
+  battery.stock -= 1;
+  battery.readyAt = world.time + config.reloadSeconds;
+  world.salvos.push({
+    own,
     origin,
     courses: Array.from({ length: config.shells }, () =>
       normalizeCourse(course + randomNormal(world) * config.spread),
@@ -65,10 +67,10 @@ function fire(world: World): void {
 
 /** Flytter en salve ett sekund, og sier om den fortsatt er i luften. */
 function fly(world: World, salvo: Salvo, events: WorldEvent[]): boolean {
-  const { stranger } = world;
+  const { stranger, vessel } = world;
   const step = config.speed / 3600;
-  if (!stranger.destroyed) {
-    const target = stranger.vessel.position;
+  if (!salvo.own || !stranger.destroyed) {
+    const target = salvo.own ? stranger.vessel.position : vessel.position;
     const flying = salvo.courses.filter((course) => {
       const from = pointAlong(salvo.origin, course, salvo.travelled);
       return missBy(from, course, step, target) > config.hitRange;
@@ -76,16 +78,21 @@ function fly(world: World, salvo: Salvo, events: WorldEvent[]): boolean {
     const hits = salvo.courses.length - flying.length;
     salvo.courses = flying;
     salvo.hits += hits;
-    stranger.hull -= hits;
-    if (stranger.hull <= 0) {
-      destroyStranger(world);
-      events.push({ type: 'hit' });
-      return false;
+    if (!salvo.own) damageVessel(world, hits, events);
+    else {
+      stranger.hull -= hits;
+      if (stranger.hull <= 0) {
+        destroyStranger(world);
+        events.push({ type: 'hit' });
+        return false;
+      }
     }
   }
+  if (world.defeat) return false;
   salvo.travelled += step;
   if (salvo.travelled < config.range && salvo.courses.length > 0) return true;
-  events.push({ type: 'salvo', hits: salvo.hits });
+  if (salvo.own) events.push({ type: 'salvo', hits: salvo.hits });
+  else if (salvo.hits > 0) events.push({ type: 'struck', hits: salvo.hits });
   return false;
 }
 

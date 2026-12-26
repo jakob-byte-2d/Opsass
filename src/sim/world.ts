@@ -8,7 +8,7 @@ import {
 } from './geometry';
 import { addKey, createCodedStation, receiveCoded, type CodedStation } from './codes';
 import { advanceDrones, type Hangar } from './drones';
-import { advanceGuns, createGuns, type Guns } from './guns';
+import { advanceGuns, createGuns, type Battery, type Guns, type Salvo } from './guns';
 import { watchHeat } from './infrared';
 import { advanceJammer, isJammed, type Jammer } from './jammer';
 import type { Mark } from './marks';
@@ -58,6 +58,7 @@ export interface Stranger {
   reloadedAt: number;
   /** Granater det fortsatt tåler. */
   hull: number;
+  guns: Battery;
   destroyed: boolean;
   track: Track;
 }
@@ -93,9 +94,14 @@ export interface World {
   launcher: Launcher;
   missiles: Missile[];
   guns: Guns;
+  /** Granater i luften fra begge skipene. */
+  salvos: Salvo[];
   hangar: Hangar;
   threats: Threat[];
   decoys: { stock: number; burning: Decoy[] };
+  /** Det skroget fortsatt tåler. */
+  hull: number;
+  /** Et skadet skip går saktere. */
   damaged: boolean;
   /** Satt når spillet er tapt: sporet som førte til at skipet ble tatt igjen, eller skutt ned. */
   defeat: Clue | 'shot' | null;
@@ -128,6 +134,8 @@ export type WorldEvent =
   | { type: 'incoming'; course: number }
   | { type: 'evaded' }
   | { type: 'damaged' }
+  /** En salve fra det fremmede skipet traff med så mange granater. */
+  | { type: 'struck'; hits: number }
   | { type: 'repaired' }
   | { type: 'shotDown' }
   | { type: 'jammerEmpty' }
@@ -173,6 +181,7 @@ export function createWorld(seed: number): World {
     },
     missiles: [],
     guns: createGuns(),
+    salvos: [],
     hangar: {
       ready: CONFIG.drones.count,
       course: 0,
@@ -181,6 +190,7 @@ export function createWorld(seed: number): World {
     },
     threats: [],
     decoys: { stock: CONFIG.threats.decoys, burning: [] },
+    hull: CONFIG.hull.full,
     damaged: false,
     defeat: null,
   };
@@ -234,6 +244,7 @@ function createStranger(source: RandomSource, start: Point, depots: Point[]): St
     stock: CONFIG.threats.stock,
     reloadedAt: 0,
     hull: CONFIG.stranger.hull,
+    guns: { stock: CONFIG.stranger.salvos, readyAt: 0 },
     destroyed: false,
     track: unknownTrack(),
   };
@@ -372,15 +383,17 @@ export function hunt(world: World, clue: Clue, target: Point): void {
   stranger.target = target;
 }
 
-/** Første treff skader skipet, og det neste skyter det ned. Et depot kan reparere. */
-export function damageVessel(world: World, events: WorldEvent[]): void {
+/** Tar `points` av skroget. Er det halve borte, går skipet saktere, og uten skrog er det skutt ned. */
+export function damageVessel(world: World, points: number, events: WorldEvent[]): void {
   // Et vunnet kart kan ikke tapes.
-  if (allDepotsFound(world)) return;
-  if (world.damaged) {
+  if (points === 0 || world.defeat || allDepotsFound(world)) return;
+  world.hull = Math.max(0, world.hull - points);
+  if (world.hull === 0) {
     world.defeat = 'shot';
     events.push({ type: 'shotDown' });
     return;
   }
+  if (world.damaged || world.hull > CONFIG.hull.damagedAt) return;
   world.damaged = true;
   world.vessel.maxSpeed = CONFIG.threats.damagedSpeed;
   orderSpeed(world.vessel, world.vessel.orderedSpeed);
@@ -408,11 +421,13 @@ function lookOut(world: World, events: WorldEvent[]): void {
       addKey(world);
       const remaining = world.depots.filter((d) => !d.found).length;
       events.push({ type: 'discovered', number: track.number!, remaining });
-    }
-    if (world.damaged) {
-      world.damaged = false;
-      world.vessel.maxSpeed = CONFIG.fullSpeed;
-      events.push({ type: 'repaired' });
+      // Bare et nytt depot reparerer, så det ikke går an å ligge ved et gammelt under ild.
+      if (world.hull < CONFIG.hull.full) {
+        world.hull = CONFIG.hull.full;
+        world.damaged = false;
+        world.vessel.maxSpeed = CONFIG.fullSpeed;
+        events.push({ type: 'repaired' });
+      }
     }
   }
 

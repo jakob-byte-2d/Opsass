@@ -21,7 +21,7 @@ Et mobilspill om å navigere og kjempe med luftskip, og senere kanskje en flåte
 - Mens et instrument stilles inn, vises siktet på kartet, så spilleren ser hvor det peker. Det blir stående som en svak indikasjon så lenge fanen er åpen.
 - Radaren skal kjennes som en ekte radar, med rund skjerm, ekko som falmer og sektor. Den skal ikke ha støy, for det gjorde den vanskelig å lese.
 - Infrarødt skal følge skipet. Retningen spilleren har satt, er i forhold til baugen og dreier med når skipet svinger.
-- Skipet skal ha et våpen for kort hold. Kanonene skyter av seg selv når et skip kommer innenfor rekkevidde, og spilleren velger mellom å holde ilden og fri ild. Tallene er forslag.
+- Skipet skal ha et våpen for kort hold. Kanonene skyter av seg selv når et skip kommer innenfor rekkevidde, og spilleren velger mellom å holde ilden og fri ild. Det fremmede skipet har også kanoner. Tallene er forslag.
 - Droner får sin egen fane. Hva dronene gjør, er ikke bestemt av Jakob ennå.
 - Spillet får jammer og kodede meldinger. Jammeren forstyrrer radar og missiler, men røper skipet. Spilleren samler nøkler for å lese fiendens radio. Detaljene er forslag.
 - Drivstoff er droppet inntil videre.
@@ -146,7 +146,9 @@ Dette er Claudes forslag til hva dronene gjør.
 - En salve er fem granater som flyr rett fram og sprer seg. Kort hold gir flere treff, så det kan lønne seg å vente.
 - Det tar 30 sekunder i spillet å lade, som er ett sekund på klokka ved 1×.
 - Skipet har 8 salver, og hvert depot gir 3 til. Det fremmede skipet tåler 10 granater, mens ett missil er nok.
-- Det fremmede skipet har ikke kanoner. Det skyter bare missiler, og tar spilleren igjen på 0,7 nm.
+- Det fremmede skipet har de samme kanonene, men 6 salver, og får ikke flere. Det skyter når det er innen 3 nm, også når spilleren holder ilden. Det tar fortsatt spilleren igjen på 0,7 nm.
+- Skroget vises i prosent. En granat tar 10 %, og et missil 50 %. På 50 % eller mindre er skipet skadet og går høyst 15 knop, og på 0 % er det skutt ned.
+- Egne granater er gule på kartet, og fiendens er røde.
 
 ### Trykk på kartet
 
@@ -169,7 +171,7 @@ Dette er også Claudes forslag.
 - Vet det bare retningen, gjetter det avstanden, og kan bomme.
 - Et missil flyr i 80 knop. Spilleren får vite om det når det gir ekko på radaren, er nær en drone eller er 2 nm unna, eller når søkeren høres. Infrarødt viser det bare som en varmekilde. Da stopper tiden, så det går an å velge.
 - Forsvaret er tre narremål. Knappen ligger på kartet i alle faner så lenge et missil er på vei. Narremålet blir liggende og brenne i 3 minutter, og missilet velger det i 8 av 10 tilfeller. Skipet må likevel 0,3 nm unna, ellers tar det skade av eksplosjonen.
-- Første treff gir skade, og skipet går høyst 15 knop. Et treff til skyter det ned. Et nytt depot reparerer skipet.
+- Et missil tar halve skroget, så to treff skyter ned skipet. Et nytt depot reparerer alt. Et depot som alt er funnet, gjør det ikke.
 
 ### Forslag som er bygget inn
 
@@ -226,7 +228,17 @@ Kanonene er målt med fri ild mot et skip som kom rett mot en spiller som lå st
 | 4° (valgt) | 36 % |
 | 5° | 18 % |
 
-En spiller som ligger stille, taper altså oftest. Under flukt varer skuddvekslingen lenger: En spiller som fløy rett mot depotene med radaren på full rekkevidde, brukte narremål og aldri vek unna, vant 81 % av 100 kart med fri ild og 15 % med hold ild. Å bli tatt igjen falt fra 66 % til 0 %. Skipet som jakter, er altså mye mindre farlig enn før, og kanoner på det kan rette opp balansen.
+Tabellen er fra før det fremmede skipet fikk kanoner. Med kanoner på begge ødela spilleren som lå stille, det andre skipet på 42 % av 200 kart. De andre gangene ble spilleren tatt igjen eller skutt ned.
+
+På hele kart fløy en automatisk spiller mot depotene med radaren på full rekkevidde og brukte narremål. Målt på 100 kart:
+
+| Spiller | Vant | Skutt ned | Tatt igjen |
+| --- | --- | --- | --- |
+| Viker aldri, fri ild | 35 % | 64 % | 1 % |
+| Viker aldri, hold ild | 9 % | 62 % | 29 % |
+| Snur når skipet er nærmere enn 5 nm | 67 % | 28 % | 0 % |
+
+På de siste 5 % av kartene kom spilleren som snudde, aldri fram. Før det fremmede skipet fikk kanoner, vant den som aldri vek, 72 % med fri ild. Nå lønner det seg altså å vike, og kanonene er en nødløsning.
 
 Tallene videre er fra før kanonene og før radaren ble endret.
 
@@ -311,7 +323,6 @@ Kartet er et dempet landskap sett ovenfra, med mørk petroleumsfarge rundt. Gult
 - Hvor tregt skal skipet svare på ny kurs og fart?
 - Skal skipet kunne gå bakover?
 - Skal kursstripa bli på kartet?
-- Skal det fremmede skipet også ha kanoner?
 
 ## Ikke bygget ennå
 

@@ -210,6 +210,7 @@ describe('det fremmede skipet', () => {
     const world = worldWith();
     placeStranger(world, 90, 12, false);
     world.stranger.stock = 0;
+    world.stranger.guns.stock = 0;
     setFreeFire(world, false);
     setRadar(world, true);
     const events = run(world, 2 * 3600);

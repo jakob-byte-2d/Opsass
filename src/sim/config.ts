@@ -125,6 +125,15 @@ export const CONFIG = {
     hitRange: 0.3,
   },
 
+  /** Skroget til spilleren. En granat tar ett poeng. */
+  hull: {
+    full: 10,
+    /** Ett missil skader skipet, og to skyter det ned. */
+    missile: 5,
+    /** Fra hit og ned er skipet skadet og går saktere. */
+    damagedAt: 5,
+  },
+
   /** Kortdistansevåpenet. Det når like langt som skipet kan se et annet skip. */
   guns: {
     startStock: 8,
@@ -205,5 +214,7 @@ export const CONFIG = {
     catchRange: 0.7,
     /** Så mange granater tåler det. Ett missil er nok. */
     hull: 10,
+    /** Færre salver enn spilleren, så en skuddveksling kan vinnes. */
+    salvos: 6,
   },
 } as const;

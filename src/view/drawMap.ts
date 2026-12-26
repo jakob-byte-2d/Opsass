@@ -44,7 +44,7 @@ export function drawMap(view: MapView, world: World): boolean {
   for (const mark of world.marks) drawMark(view, mark);
   for (const { position } of world.decoys.burning) drawFlare(view, position);
   for (const { position } of world.hangar.out) drawDrone(view, position);
-  for (const salvo of world.guns.salvos) drawSalvo(view, salvo);
+  for (const salvo of world.salvos) drawSalvo(view, salvo);
   for (const { position, course } of world.missiles) drawDart(view, position, course);
   for (const { position } of knownThreats(world)) if (position) drawFlare(view, position);
   drawHull(view, world.vessel.position, world.vessel.heading, PALETTE.ink);
@@ -220,12 +220,12 @@ function drawDart({ ctx, camera }: MapView, position: Point, course: number): vo
 }
 
 /** Granatene som korte streker, så de synes selv om de er raske. */
-function drawSalvo({ ctx, camera }: MapView, { origin, courses, travelled }: Salvo): void {
+function drawSalvo({ ctx, camera }: MapView, { own, origin, courses, travelled }: Salvo): void {
   ctx.lineCap = 'round';
   for (const course of courses) {
     const from = camera.toScreen(pointAlong(origin, course, Math.max(0, travelled - 0.3)));
     const to = camera.toScreen(pointAlong(origin, course, travelled));
-    for (const [color, width] of [[PALETTE.ink, 5], [PALETTE.beam, 2.5]] as const) {
+    for (const [color, width] of [[PALETTE.ink, 5], [own ? PALETTE.beam : PALETTE.dangerOnDark, 2.5]] as const) {
       ctx.strokeStyle = color;
       ctx.lineWidth = width;
       ctx.beginPath();

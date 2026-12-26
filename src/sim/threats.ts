@@ -133,7 +133,7 @@ function fly(world: World, threat: Threat, events: WorldEvent[]): boolean {
 
   if (threat.phase === 'locked' && distance(threat.position, target) <= config.hitRange) {
     // Et narremål hjelper ikke hvis skipet fortsatt er like ved.
-    if (distance(target, ship) <= config.blastRange) damageVessel(world, events);
+    if (distance(target, ship) <= config.blastRange) damageVessel(world, CONFIG.hull.missile, events);
     else events.push({ type: 'evaded' });
     return false;
   }
