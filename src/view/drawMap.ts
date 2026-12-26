@@ -7,7 +7,7 @@ import { knownThreats } from '../sim/threats';
 import { predictTrack, type Vessel } from '../sim/vessel';
 import { sights, type Sight, type World } from '../sim/world';
 import type { Camera } from './camera';
-import { drawHandle, drawTools } from './drawTools';
+import { drawTools } from './drawTools';
 import { PALETTE } from './palette';
 import { drawTerrain } from './terrain';
 import type { Tool } from './tools';
@@ -29,13 +29,11 @@ export interface MapView {
   /** Om spilleren stiller det inn akkurat nå. */
   isAiming: boolean;
   showOldBearings: boolean;
-  /** Nederste venstre hjørne av radioen, som ligger oppå kartet. */
-  radioCorner: Point;
 }
 
 /**
  * Kartet er verden sett ovenfra med rutenett: landskapet, det spilleren kan se, kursstripa, egne
- * markeringer, bildet fra instrumentene som er på, og siktet til verktøyet i den åpne fanen.
+ * markeringer, og siktet og bildet til verktøyet i den åpne fanen.
  * Returnerer true når landskapet trenger ett bilde til.
  */
 export function drawMap(view: MapView, world: World): boolean {
@@ -51,7 +49,6 @@ export function drawMap(view: MapView, world: World): boolean {
   for (const salvo of world.salvos) drawSalvo(view, salvo);
   for (const { position, course } of world.missiles) drawDart(view, position, course);
   for (const { position } of knownThreats(world)) if (position) drawFlare(view, position);
-  drawHandle(view, world);
   drawHull(view, world.vessel.position, world.vessel.heading, PALETTE.ink);
   drawCellNames(view);
   return isUnfinished;

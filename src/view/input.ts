@@ -6,25 +6,13 @@ const DRAG_SLOP = 10;
 /** Så lenge må fingeren ligge stille for å holde inne. */
 const HOLD_MS = 450;
 
-/** Et sikte som er grepet på kartet. */
-export interface Grab {
-  /** Fingeren ligger på selve håndtaket, og et langt trykk skal ikke bety noe annet. */
-  onHandle: boolean;
-  turn: (screen: Point) => void;
-}
-
-/**
- * Et kort eller langt trykk velger et punkt, én finger flytter kartet, og to fingre zoomer. Et drag
- * som begynner på et sikte, dreier siktet i stedet.
- */
+/** Et kort eller langt trykk velger et punkt, én finger flytter kartet, og to fingre zoomer. */
 export function attachMapInput(
   canvas: HTMLCanvasElement,
   camera: Camera,
   onChange: () => void,
   onTap: (screen: Point) => void,
   onHold: (screen: Point) => void,
-  /** Siktet under fingeren, eller null når det ikke ligger noe der. */
-  grabAt: (screen: Point) => Grab | null,
 ): void {
   const pointers = new Map<number, Point>();
   let start: Point = { x: 0, y: 0 };
@@ -32,7 +20,6 @@ export function attachMapInput(
   /** Bare én finger som ikke har flyttet seg, teller som et trykk. */
   let isTap = false;
   let holdTimer = 0;
-  let grab: Grab | null = null;
 
   // Uten dette tolker nettleseren draget som et sveip og svelger neste trykk på en knapp.
   canvas.addEventListener('touchstart', (e) => e.preventDefault(), { passive: false });
@@ -58,12 +45,10 @@ export function attachMapInput(
     dragging = false;
     isTap = pointers.size === 1;
     clearTimeout(holdTimer);
-    grab = isTap ? grabAt(start) : null;
-    if (!isTap || grab?.onHandle) return;
+    if (!isTap) return;
     holdTimer = window.setTimeout(() => {
       if (!isTap) return;
       isTap = false;
-      grab = null;
       onHold(start);
     }, HOLD_MS);
   });
@@ -76,13 +61,8 @@ export function attachMapInput(
       dragging = true;
     }
     isTap = false;
-    clearTimeout(holdTimer);
     const before = grip();
     pointers.set(e.pointerId, point);
-    if (grab) {
-      grab.turn(point);
-      return;
-    }
     const after = grip();
     if (before.spread > 0 && after.spread > 0) {
       camera.zoomAt(after.center, after.spread / before.spread);
@@ -100,7 +80,6 @@ export function attachMapInput(
   const release = (e: PointerEvent) => {
     clearTimeout(holdTimer);
     pointers.delete(e.pointerId);
-    grab = null;
     // Fingeren som blir igjen etter zoom, må flyttes litt før den drar kartet.
     dragging = false;
     const [rest] = pointers.values();

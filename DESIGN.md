@@ -16,9 +16,9 @@ Et mobilspill om å navigere og kjempe med luftskip, og senere kanskje en flåte
 - Operasjonsfrekvensen er alltid oppgitt. Der får spilleren meldinger om depoter og observasjoner av fienden.
 - Fienden sender kryptert på en annen oppgitt frekvens. Etter hvert får spilleren en nøkkel som gjør det mulig å lese signalene.
 - Spillet har en menyknapp. Innholdet i menyen er forslag.
-- Spilleren velger kurs slik man gjør på et skip. Et trykk på kartet setter alltid kursen til skipet, uansett fane.
-- Missiler, droner og de andre systemene styres når fanen deres er åpen. Alle verktøy som har en retning, kan rettes på kartet. At det gjøres ved å dra i siktet, så et kort trykk fortsatt setter kursen, er Claudes tolkning.
-- Panelet nederst er bare et kontrollpanel. Bildet fra radaren og infrarødt, og peilingene til andre radarer, vises på kartet når de er på.
+- Spilleren velger kurs slik man gjør på et skip. Et trykk på kartet setter kursen i faner man navigerer fra, som Styring, Radar og Lytting. Dette erstatter regelen om at et trykk alltid setter kursen.
+- Missiler, droner og de andre systemene styres når fanen deres er åpen. Retningen til for eksempel et missil settes ved å trykke på kartet, ikke ved å dra i en knapp på siktet. At det samme gjelder Droner og Infrarødt, og at Jammer setter kursen, er Claudes tolkning.
+- Panelet nederst er bare et kontrollpanel. Bildet fra radaren og infrarødt, og peilingene til andre radarer, vises på kartet, men bare mens fanen de hører til er åpen.
 - Avstanden for missiler og droner settes med en skyver.
 - Dronene skal ha mye lengre rekkevidde enn de første 15 nm. Tallet 60 nm er forslag.
 - Kursen vises som en stripe på kartet.
@@ -74,16 +74,17 @@ Ett luftskip på et åpent, tomt kart med tre skjulte depoter og ett fremmed ski
 - Egne droner, missiler og narremål vises også. Et missil mot spilleren vises når det er nær nok til å se.
 - Landskapet lages av frøet til kartet og er bare til å se på. Det gjør at spilleren ser at skipet flytter seg.
 - Kolonne A til X og rad 1 til 24 vises med tynne linjer, og navnene følger kanten av skjermen. Det er de samme rutene som radioen bruker.
-- Instrumenter som er på, vises også når en annen fane er åpen:
-  - **Radar:** stråle, ekko og en tynn ring for rekkevidden.
-  - **Infrarødt:** en tynn sektor der sensoren ser, og en oransje stråle mot hver varmekilde. Strålen er alltid like lang, for avstanden er ukjent.
+- Den åpne fanen viser siktet sitt svakt, og det instrumentet ser:
+  - **Radar:** rekkevidden, strålen og ekkoene.
+  - **Infrarødt:** sektoren sensoren ser, og en oransje stråle mot hver varmekilde. Strålen er alltid like lang, for avstanden er ukjent.
   - **Lytting:** fiolette linjer fra stedet der hver peiling ble målt. Søkeren i et missil gir en rød linje.
-  - **Jammer:** en tynn ring for hvor langt den virker.
-- Den åpne fanen viser i tillegg siktet sitt, svakt fylt. Våpen viser også rekkevidden til kanonene som en ring. Styring har kursstripa.
-- Det runde håndtaket på siktet dras rundt skipet for å rette radarsektoren, infrarødt, missiler og droner. Avstanden velges fortsatt med skyveren. Et drag utenfor siktet flytter kartet.
-- Håndtaket ligger like langt fra skipet uansett zoom, og trekkes inn når radioen ellers ville dekket det. På de minste skjermene er det ikke plass til det ved siden av radioen, så der må retningen velges i panelet.
+  - **Våpen:** siktet for missilet, og rekkevidden til kanonene som en ring.
+  - **Droner:** hvor dronen skal, og hva den ser der.
+  - **Jammer:** hvor langt den virker.
+- Når fanen byttes, forsvinner bildet, men instrumentet virker videre i bakgrunnen. En lampe i fanen viser at det er på eller har funnet noe. Markeringer blir stående.
+- Styring viser bare kursstripa, som er synlig i alle faner.
 - Mens spilleren stiller inn noe, og i fire sekunder etterpå, er siktet tydelig.
-- Når radaren eller siktet rekker lenger enn kartet viser, zoomer det ut til fanen byttes. Flytter eller zoomer spilleren kartet selv, blir det som det er.
+- Når siktet rekker lenger enn kartet viser, zoomer det ut til fanen byttes. Flytter eller zoomer spilleren kartet selv, blir det som det er.
 - Meldinger kommer kort øverst.
 
 ### Menyen
@@ -105,7 +106,7 @@ Ett luftskip på et åpent, tomt kart med tre skjulte depoter og ett fremmed ski
 - Spillet sier ikke hva et ekko er, og setter ingen markering av seg selv.
 - Alle ekko kommer fra noe som er der. Det er ingen støy.
 - **Rekkevidden** velges med en skyver, fra 4 til 12 nm. Radaren høres dobbelt så langt unna som den ser, så kort rekkevidde er tryggere. Dette erstatter forsterkningen, som ikke kostet noe uten støy.
-- **Sektor** søker i 60° i stedet for rundt. Strålen kommer tilbake oftere, og et skip utenfor sektoren hører ikke radaren. Den rettes på kartet eller i panelet, og følger skipet.
+- **Sektor** søker i 60° i stedet for rundt. Strålen kommer tilbake oftere, og et skip utenfor sektoren hører ikke radaren. Den rettes i panelet, siden et trykk på kartet setter kursen, og følger skipet.
 - Et missil gir ekko som alt annet, men spillet varsler når det første kommer.
 
 ### Jammer
@@ -139,7 +140,7 @@ Ett luftskip på et åpent, tomt kart med tre skjulte depoter og ett fremmed ski
 - Den sitter fast i skipet. Peker den 30° om babord, gjør den det også etter en sving. Kartet har fortsatt nord opp.
 - Den viser retning og hvor sterk varmen er, men ikke avstand eller hva kilden er.
 - Et depot synes på 4 nm og et skip på 8 nm. Fra midten av en rute rekker det til hele ruta.
-- Den er på fra start og avslører ikke skipet. Den kan slås av for å rydde kartet.
+- Den er alltid på og avslører ikke skipet.
 
 ### Missiler
 
@@ -174,7 +175,14 @@ Dette er Claudes forslag til hva dronene gjør.
 
 ### Trykk på kartet
 
-Et kort trykk setter kursen til skipet i alle faner. Å holde inne setter eller velger en markering. Et verktøy rettes ved å dra i siktet på kartet når fanen er åpen, eller i den lille skiva i panelet. «Rett fram» stiller det tilbake. Skipet holder kursen videre og stopper ikke ved punktet.
+| Åpen fane | Et kort trykk på kartet |
+| --- | --- |
+| Styring, Radar, Lytting, Jammer | Setter kursen til skipet |
+| Våpen, Droner, Infrarødt | Setter retningen til verktøyet |
+
+Et trykk i Våpen skyter ikke, det sikter bare. Å holde inne setter eller velger en markering, og et drag flytter kartet i alle faner. Retningen kan også stilles i skiva i panelet, og «Rett fram» stiller den tilbake.
+
+Skipet holder kursen videre og stopper ikke ved punktet.
 
 ### Det fremmede skipet
 

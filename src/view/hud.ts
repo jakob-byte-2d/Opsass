@@ -50,7 +50,6 @@ export interface HudActions {
   /** Retter et verktøy mot en kurs. */
   onAim: (tool: Steerable, course: number) => void;
   onAimAhead: (tool: Steerable) => void;
-  onInfrared: () => void;
   onMarkScouted: () => void;
   onMarkKind: (kind: MarkKind) => void;
   onMarkRemove: () => void;
@@ -92,7 +91,6 @@ export class Hud {
   private readonly radio: RadioPanel;
   private readonly infraredLamp = byId('infrared-lamp');
   private readonly infraredStatus = byId('infrared-status');
-  private readonly infraredToggle = byId('infrared-toggle');
   private readonly weaponsLamp = byId('weapons-lamp');
   private readonly launcherStatus = byId('launcher-status');
   private readonly launcherAim = byId('launcher-aim');
@@ -185,7 +183,6 @@ export class Hud {
     byId('mark-close').addEventListener('click', actions.onMarkClose);
     this.sectorToggle.addEventListener('click', actions.onSector);
     this.launchButton.addEventListener('click', actions.onLaunch);
-    this.infraredToggle.addEventListener('click', actions.onInfrared);
     this.radarToggle.addEventListener('click', actions.onRadar);
     this.bearingsToggle.addEventListener('click', actions.onToggleBearings);
     this.restart.addEventListener('click', actions.onRestart);
@@ -197,12 +194,6 @@ export class Hud {
     for (const button of this.timeButtons) {
       button.addEventListener('click', () => actions.onTimeScale(Number(button.dataset.time)));
     }
-  }
-
-  /** Hvor radioen ligger på kartet, så siktene kan holdes klar av den. */
-  get radioCorner(): Point {
-    const { offsetLeft, offsetTop, offsetHeight } = byId('radio');
-    return { x: offsetLeft, y: offsetTop + offsetHeight };
   }
 
   /** Id-en til panelet som er oppe. */
@@ -275,12 +266,10 @@ export class Hud {
   }
 
   private updateInfrared(world: World): void {
-    const { on, offset } = world.infrared;
+    const { offset } = world.infrared;
     this.infraredLamp.hidden = heatSources(world).length === 0;
-    this.updateAim('infrared', world, offset, on);
-    this.infraredToggle.textContent = on ? 'Slå av' : 'Slå på';
-    press(this.infraredToggle, on);
-    this.infraredStatus.textContent = on ? sentence(formatOffset(offset)) : 'Av.';
+    this.updateAim('infrared', world, offset);
+    this.infraredStatus.textContent = sentence(formatOffset(offset));
   }
 
   private updateLauncher(world: World): void {

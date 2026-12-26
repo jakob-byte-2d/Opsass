@@ -37,23 +37,12 @@ export const STEERING = {
 
 export type Steerable = keyof typeof STEERING;
 
-/** Retningen som kan dras på kartet nå. Radaren har en retning bare med sektor. */
-export function steerableCourse(tool: Tool | null, world: World): number | null {
-  if (tool === null || !isSteerable(tool)) return null;
-  if (tool === 'radar' && !world.radar.sector.on) return null;
-  if (tool === 'infrared' && !world.infrared.on) return null;
-  return STEERING[tool].course(world);
-}
+/** I disse fanene retter et trykk på kartet verktøyet. I de andre setter det kursen til skipet. */
+const TAP_AIMED: readonly Tool[] = ['infrared', 'weapons', 'drones'] satisfies Steerable[];
 
-export function isSteerable(tool: Tool): tool is Steerable {
-  return tool in STEERING;
-}
-
-/** Om verktøyet viser noe på kartet også når en annen fane er åpen. */
-export function isRunning(tool: Tool, world: World): boolean {
-  if (tool === 'radar') return world.radar.on;
-  if (tool === 'infrared') return world.infrared.on;
-  return tool === 'jammer' && world.jammer.on;
+/** Verktøyet et trykk på kartet retter, eller null når trykket gjelder skipet. */
+export function tapTarget(tool: Tool | null): Steerable | null {
+  return tool !== null && TAP_AIMED.includes(tool) ? (tool as Steerable) : null;
 }
 
 /** Så langt fra skipet når verktøyet, i nautiske mil. Null når det ikke har noen fast avstand. */

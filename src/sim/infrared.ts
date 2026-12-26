@@ -20,17 +20,12 @@ export function aimInfrared(world: World, course: number): void {
   world.infrared.offset = offsetTo(world.vessel, course);
 }
 
-export function setInfrared(world: World, on: boolean): void {
-  world.infrared.on = on;
-}
-
 /** Kursen sensoren peker nå. Den dreier med når skipet svinger. */
 export function infraredCourse({ vessel, infrared }: World): number {
   return courseAt(vessel, infrared.offset);
 }
 
 function visible(world: World): Visible[] {
-  if (!world.infrared.on) return [];
   const { depotRange, vesselRange, fieldOfView } = CONFIG.infrared;
   const { stranger } = world;
   const here = world.vessel.position;

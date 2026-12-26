@@ -9,7 +9,7 @@ import type { World } from '../sim/world';
 import { circle, ray, shade, toRadians, traceSeekField, wedge } from './canvas';
 import type { MapView } from './drawMap';
 import { PALETTE } from './palette';
-import { isRunning, steerableCourse, type Tool } from './tools';
+import type { Tool } from './tools';
 
 /** Så svakt vises et sikte når spilleren ikke stiller det inn. */
 const FAINT = 0.45;
@@ -31,62 +31,57 @@ const COLORS: Record<Tool, string> = {
   jammer: PALETTE.jammer,
 };
 
-const TOOLS = Object.keys(COLORS) as Tool[];
-
-/** Siktet i den åpne fanen, og alt instrumentene som er på, viser akkurat nå. */
+/** Siktet i den åpne fanen, og det instrumentet i den fanen viser akkurat nå. */
 export function drawTools(view: MapView, world: World): void {
-  for (const tool of TOOLS) {
-    if (tool === view.tool || isRunning(tool, world)) drawCoverage(view, world, tool);
-  }
-  drawBeam(view, world);
-  drawHeat(view, world);
-  drawBearings(view, world);
-  drawEchoes(view, world);
+  const { tool } = view;
+  if (tool === null) return;
+  drawCoverage(view, world, tool);
+  if (tool === 'radar') {
+    drawBeam(view, world);
+    drawEchoes(view, world);
+  } else if (tool === 'infrared') drawHeat(view, world);
+  else if (tool === 'listening') drawBearings(view, world);
 }
 
-/** Det verktøyet dekker. Bare omrisset når en annen fane er åpen, så kartet kan leses. */
-function drawCoverage({ ctx, camera, tool: open, isAiming }: MapView, world: World, tool: Tool): void {
-  const isOpen = tool === open;
-  const strength = isOpen && isAiming ? 1 : FAINT;
+/** Det verktøyet dekker eller sikter på. */
+function drawCoverage({ ctx, camera, isAiming }: MapView, world: World, tool: Tool): void {
+  const strength = isAiming ? 1 : FAINT;
   const here = camera.toScreen(world.vessel.position);
   const { scale } = camera;
-  const paint = () => (isOpen ? shade(ctx, strength) : ctx.stroke());
   ctx.strokeStyle = ctx.fillStyle = COLORS[tool];
-  ctx.lineWidth = isOpen ? 2.5 : 1.5;
+  ctx.lineWidth = 2.5;
   ctx.globalAlpha = strength;
   ctx.lineJoin = 'round';
   if (tool === 'radar') {
     traceRadar(ctx, here, world, scale);
-    paint();
+    shade(ctx, strength);
   } else if (tool === 'jammer') {
     circle(ctx, CONFIG.jammer.range * scale, here);
-    paint();
-  } else if (tool === 'infrared' && world.infrared.on) {
+    shade(ctx, strength);
+  } else if (tool === 'infrared') {
     const { vesselRange, depotRange, fieldOfView } = CONFIG.infrared;
     const course = infraredCourse(world);
     // Den ytre buen gjelder skip, og den indre depoter.
     wedge(ctx, here, vesselRange * scale, course, fieldOfView);
-    paint();
-    if (isOpen) {
-      wedge(ctx, here, depotRange * scale, course, fieldOfView);
-      ctx.stroke();
-    }
+    shade(ctx, strength);
+    wedge(ctx, here, depotRange * scale, course, fieldOfView);
+    ctx.stroke();
   } else if (tool === 'weapons') {
     const course = launcherCourse(world);
     const { seekFrom } = world.launcher;
     ray(ctx, course, 0, seekFrom * scale, here);
     traceSeekField(ctx, here, course, seekFrom, scale);
-    paint();
+    shade(ctx, strength);
     // Kanonene dekker en ring rundt skipet.
     ctx.strokeStyle = ctx.fillStyle = PALETTE.ink;
     circle(ctx, CONFIG.guns.range * scale, here);
-    paint();
+    shade(ctx, strength);
   } else if (tool === 'drones') {
     const course = hangarCourse(world);
     const { distance } = world.hangar;
     ray(ctx, course, 0, distance * scale, here);
     circle(ctx, CONFIG.drones.sightRange * scale, pointAlong(here, course, distance * scale));
-    paint();
+    shade(ctx, strength);
   }
   ctx.globalAlpha = 1;
 }
@@ -177,40 +172,4 @@ function drawBearings({ ctx, camera, showOldBearings }: MapView, world: World): 
   ctx.lineWidth = 4;
   const here = camera.toScreen(world.vessel.position);
   for (const { heard } of knownThreats(world)) if (heard !== null) ray(ctx, heard, 0, length, here);
-}
-
-/** Så nært skipet kan håndtaket ligge, i piksler. */
-const HANDLE_NEAREST = 44;
-/** Plass til fingeren mellom håndtaket og radioen. */
-const HANDLE_MARGIN = 16;
-
-/**
- * Der håndtaket ligger på skjermen. Avstanden følger ikke siktet, så det er like lett å treffe
- * uansett zoom. Radioen dekker øverste høyre hjørne, så der trekkes håndtaket nærmere skipet.
- */
-export function handlePoint(
-  { width, height, camera, radioCorner }: Pick<MapView, 'width' | 'height' | 'camera' | 'radioCorner'>,
-  world: World,
-  course: number,
-): Point {
-  const here = camera.toScreen(world.vessel.position);
-  const isCovered = ({ x, y }: Point) =>
-    x > radioCorner.x - HANDLE_MARGIN && y < radioCorner.y + HANDLE_MARGIN;
-  let radius = Math.min(width, height) * 0.34;
-  while (radius > HANDLE_NEAREST && isCovered(pointAlong(here, course, radius))) radius -= 2;
-  return pointAlong(here, course, radius);
-}
-
-/** Håndtaket spilleren drar i for å rette verktøyet i den åpne fanen. */
-export function drawHandle(view: MapView, world: World): void {
-  const { ctx, tool, isAiming } = view;
-  const course = steerableCourse(tool, world);
-  if (tool === null || course === null) return;
-  const at = handlePoint(view, world, course);
-  ctx.fillStyle = COLORS[tool];
-  ctx.strokeStyle = PALETTE.paper;
-  ctx.lineWidth = 3;
-  circle(ctx, isAiming ? 14 : 12, at);
-  ctx.fill();
-  ctx.stroke();
 }

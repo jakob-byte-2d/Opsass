@@ -85,7 +85,7 @@ export interface World {
   marks: Mark[];
   radio: Radio;
   /** Vinkelen er fra baugen til der sensoren peker. Positiv er styrbord. */
-  infrared: { on: boolean; offset: number };
+  infrared: { offset: number };
   depots: Depot[];
   stranger: Stranger;
   coded: CodedStation;
@@ -167,7 +167,7 @@ export function createWorld(seed: number): World {
     marks: [],
     jammer: { on: false, charge: 1 },
     radio,
-    infrared: { on: true, offset: 0 },
+    infrared: { offset: 0 },
     depots,
     stranger,
     coded,

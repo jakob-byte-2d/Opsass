@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { aimDrone, hangarCourse, sendDrone } from '../src/sim/drones';
 import { bearingTo } from '../src/sim/geometry';
-import { aimInfrared, heatSources, infraredCourse, setInfrared } from '../src/sim/infrared';
+import { aimInfrared, infraredCourse } from '../src/sim/infrared';
 import { aimMissile, launcherCourse, launchMissile } from '../src/sim/missiles';
 import { aimSector, sectorCourse } from '../src/sim/radar';
 import { createWorld, type World } from '../src/sim/world';
@@ -35,12 +35,4 @@ describe('retningen til verktøyene', () => {
     expect(world.missiles[0].course).toBe(120);
     expect(bearingTo(world.vessel.position, world.hangar.out[0].target)).toBeCloseTo(60);
   });
-});
-
-test('infrarødt ser ingenting når det er av', () => {
-  const world = createWorld(1);
-  world.depots[0].position = { x: 0, y: -2 };
-  expect(heatSources(world)).toHaveLength(1);
-  setInfrared(world, false);
-  expect(heatSources(world)).toEqual([]);
 });
