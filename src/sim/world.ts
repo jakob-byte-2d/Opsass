@@ -283,7 +283,6 @@ export function advanceWorld(world: World): WorldEvent[] {
   advanceStranger(world);
   advanceJammer(world, events);
   advanceMissiles(world, events);
-  advanceGuns(world, events);
   advanceDrones(world, events);
   advanceThreats(world, events);
   if (world.defeat) return events;
@@ -293,6 +292,7 @@ export function advanceWorld(world: World): WorldEvent[] {
   receiveCoded(world, events);
   watchHeat(world, events);
   lookOut(world, events);
+  advanceGuns(world, events);
   world.bearings = world.bearings.filter(
     (b) => world.time - b.time <= CONFIG.listening.keepSeconds,
   );

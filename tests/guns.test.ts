@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { CONFIG } from '../src/sim/config';
 import { pointAlong } from '../src/sim/geometry';
-import { aimGuns, canFire, fireGuns } from '../src/sim/guns';
+import { setFreeFire } from '../src/sim/guns';
 import { advanceWorld, createWorld, type World, type WorldEvent } from '../src/sim/world';
 
 const { guns } = CONFIG;
@@ -22,15 +22,14 @@ function run(world: World, seconds: number): WorldEvent[] {
   return Array.from({ length: seconds }, () => advanceWorld(world)).flat();
 }
 
-/** Treff per salve med samme sikte, i snitt over mange kart. */
-function hitsPerSalvo(miles: number, course: number): number {
+/** Treff med én salve, i snitt over mange kart. */
+function hitsPerSalvo(miles: number): number {
   const count = 200;
   let hits = 0;
   for (let seed = 1; seed <= count; seed++) {
     const world = worldWithStranger(miles, seed);
     world.stranger.hull = 100;
-    aimGuns(world, course);
-    fireGuns(world);
+    world.guns.stock = 1;
     run(world, 20);
     hits += 100 - world.stranger.hull;
   }
@@ -38,42 +37,49 @@ function hitsPerSalvo(miles: number, course: number): number {
 }
 
 describe('kanonene', () => {
-  test('treffer oftere på kort hold, og bare der de peker', () => {
-    const [near, middle, far] = [0.8, 1.5, 2.8].map((miles) => hitsPerSalvo(miles, 90));
+  test('skyter selv på et skip innen rekkevidde, og treffer oftere på kort hold', () => {
+    const [near, middle, far] = [0.8, 1.5, 2.8].map(hitsPerSalvo);
     expect(near).toBeGreaterThan(middle);
     expect(middle).toBeGreaterThan(far);
-    expect(far).toBeGreaterThan(0.5);
-    expect(hitsPerSalvo(1.5, 110)).toBeLessThan(0.1);
+    expect(far).toBeGreaterThan(0.2);
   });
 
-  test('når ikke lenger enn rekkevidden', () => {
-    expect(hitsPerSalvo(guns.range + 0.3, 90)).toBe(0);
+  test('skyter ikke utenfor rekkevidden', () => {
+    const world = worldWithStranger(guns.range + 0.3);
+    run(world, 60);
+    expect(world.guns.stock).toBe(guns.startStock);
+  });
+
+  test('holder ilden når de får beskjed om det', () => {
+    const world = worldWithStranger(1.5);
+    setFreeFire(world, false);
+    run(world, 60);
+    expect(world.guns.stock).toBe(guns.startStock);
+    setFreeFire(world, true);
+    run(world, 1);
+    expect(world.guns.stock).toBe(guns.startStock - 1);
   });
 
   test('må lades mellom hver salve, og går tomme', () => {
-    const world = worldWithStranger(900);
-    fireGuns(world);
-    fireGuns(world);
+    const world = worldWithStranger(2.8);
+    world.stranger.hull = 1000;
+    run(world, guns.reloadSeconds);
     expect(world.guns.stock).toBe(guns.startStock - 1);
-    run(world, guns.reloadSeconds - 1);
-    expect(canFire(world)).toBe(false);
     run(world, 1);
-    expect(canFire(world)).toBe(true);
-    world.guns.stock = 0;
-    expect(canFire(world)).toBe(false);
+    expect(world.guns.stock).toBe(guns.startStock - 2);
+    run(world, guns.startStock * guns.reloadSeconds);
+    expect(world.guns.stock).toBe(0);
   });
 
   test('ødelegger skipet etter nok treff, og melder hver salve', () => {
     const world = worldWithStranger(1);
-    aimGuns(world, 90);
-    const events: WorldEvent[] = [];
-    for (let i = 0; i < 10 && !world.stranger.destroyed; i++) {
-      fireGuns(world);
-      events.push(...run(world, guns.reloadSeconds));
-    }
+    const events = run(world, 300).map((e) => e.type);
     expect(world.stranger.destroyed).toBe(true);
-    expect(events.map((e) => e.type)).toContain('salvo');
-    expect(events.filter((e) => e.type === 'hit')).toHaveLength(1);
+    expect(events).toContain('salvo');
+    expect(events.filter((type) => type === 'hit')).toHaveLength(1);
+    const { stock } = world.guns;
+    run(world, 120);
+    expect(world.guns.stock).toBe(stock);
   });
 
   test('et depot gir flere salver', () => {

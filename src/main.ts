@@ -4,7 +4,7 @@ import './style.css';
 import { CONFIG } from './sim/config';
 import { bearingTo, distance, type Point } from './sim/geometry';
 import { aimDrone, recallDrones, sendDrone, setDroneDistance } from './sim/drones';
-import { aimGuns, fireGuns } from './sim/guns';
+import { setFreeFire } from './sim/guns';
 import { aimInfrared, infraredCourse } from './sim/infrared';
 import { setJammer } from './sim/jammer';
 import { addMark, removeMark, setMarkKind, type Mark } from './sim/marks';
@@ -135,9 +135,7 @@ const hud = new Hud({
   onMissileCourseBy: aims((degrees) => aimMissile(world, world.launcher.course + degrees)),
   onSeekDistance: aims((miles) => setSeekDistance(world, miles)),
   onLaunch: redraws(() => launchMissile(world)),
-  onGunCourse: aims((degrees) => aimGuns(world, degrees)),
-  onGunCourseBy: aims((degrees) => aimGuns(world, world.guns.course + degrees)),
-  onFire: aims(() => fireGuns(world)),
+  onFreeFire: aims((on) => setFreeFire(world, on)),
   onDroneCourse: aims((degrees) => aimDrone(world, degrees)),
   onDroneCourseBy: aims((degrees) => aimDrone(world, world.hangar.course + degrees)),
   onDroneDistance: aims((miles) => setDroneDistance(world, miles)),

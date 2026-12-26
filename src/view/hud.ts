@@ -2,7 +2,6 @@ import { CONFIG } from '../sim/config';
 import { intercept, type Intercept } from '../sim/codes';
 import type { Point } from '../sim/geometry';
 import { cellCorner, cellOf, type Cell } from '../sim/grid';
-import { canFire } from '../sim/guns';
 import { heatSources, infraredCourse } from '../sim/infrared';
 import { canJam } from '../sim/jammer';
 import { canLaunch } from '../sim/missiles';
@@ -88,9 +87,7 @@ export interface HudActions {
   onMissileCourseBy: (degrees: number) => void;
   onSeekDistance: (miles: number) => void;
   onLaunch: () => void;
-  onGunCourse: (degrees: number) => void;
-  onGunCourseBy: (degrees: number) => void;
-  onFire: () => void;
+  onFreeFire: (on: boolean) => void;
   onDroneCourse: (degrees: number) => void;
   onDroneCourseBy: (degrees: number) => void;
   onDroneDistance: (miles: number) => void;
@@ -146,7 +143,9 @@ export class Hud {
   private readonly gunTarget = byId('gun-target');
   private readonly gunScope = byId<HTMLCanvasElement>('gun-scope');
   private readonly gunCtx = this.gunScope.getContext('2d')!;
-  private readonly fireButton = byId<HTMLButtonElement>('fire');
+  private readonly fireButtons = [
+    ...document.querySelectorAll<HTMLButtonElement>('[data-fire]'),
+  ];
   private readonly dronesLamp = byId('drones-lamp');
   private readonly droneStatus = byId('drone-status');
   private readonly droneAim = byId('drone-aim');
@@ -184,10 +183,8 @@ export class Hud {
       actions.onTuneSteps,
     );
     attachDial(this.launcherScope, actions.onMissileCourse, actions.onMissileCourseBy);
-    attachDial(this.gunScope, actions.onGunCourse, actions.onGunCourseBy);
-    this.fireButton.addEventListener('click', actions.onFire);
-    for (const button of document.querySelectorAll<HTMLButtonElement>('[data-train]')) {
-      attachRepeat(button, () => actions.onGunCourseBy(Number(button.dataset.train)));
+    for (const button of this.fireButtons) {
+      button.addEventListener('click', () => actions.onFreeFire(button.dataset.fire === 'free'));
     }
     attachDial(this.droneScope, actions.onDroneCourse, actions.onDroneCourseBy);
     this.sendButton.addEventListener('click', actions.onSendDrone);
@@ -403,19 +400,24 @@ export class Hud {
 
   private updateGuns(world: World): void {
     if (this.gunScope.clientWidth === 0) return;
-    const { stock, course, readyAt } = world.guns;
-    this.gunScope.setAttribute('aria-valuenow', String(course));
-    this.gunScope.setAttribute('aria-valuetext', formatCourse(course));
+    const { stock, freeFire, readyAt } = world.guns;
     this.gunStatus.textContent =
       `${stock} ${stock === 1 ? 'salve' : 'salver'} igjen` +
       (stock > 0 && world.time < readyAt ? '. Lader.' : '');
-    this.gunAim.textContent = `Retning ${formatCourse(course)}\nRekker ${CONFIG.guns.range} nm`;
+    this.gunAim.textContent =
+      stock === 0
+        ? 'Et depot gir flere.'
+        : freeFire
+          ? `Skyter selv på skip innen ${CONFIG.guns.range} nm.`
+          : 'Skyter ikke.';
     this.gunTarget.replaceChildren(
       ...sights(world)
         .filter((s) => s.kind === 'vessel')
         .map((s) => row(`Skip ${s.number}`, formatPlace(world.vessel.position, s.position))),
     );
-    this.fireButton.disabled = !canFire(world);
+    for (const button of this.fireButtons) {
+      press(button, (button.dataset.fire === 'free') === freeFire);
+    }
     fitCanvas(this.gunScope, this.gunCtx);
     drawGunScope(this.gunCtx, this.gunScope.clientWidth, world);
   }

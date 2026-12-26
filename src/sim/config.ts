@@ -132,7 +132,7 @@ export const CONFIG = {
     depotStock: 3,
     /** Granater i hver salve, og standardavviket i retningen deres. */
     shells: 5,
-    spread: 2,
+    spread: 4,
     speed: 900,
     range: 3,
     /** Så nær må en granat passere for å treffe. */

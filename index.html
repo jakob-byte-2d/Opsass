@@ -188,24 +188,15 @@
             </div>
           </div>
           <div id="panel-guns" class="panel" role="tabpanel" aria-labelledby="tab-guns" hidden>
-            <canvas
-              id="gun-scope"
-              class="scope dial"
-              role="slider"
-              tabindex="0"
-              aria-label="Retning for kanonene"
-              aria-valuemin="0"
-              aria-valuemax="359"
-            ></canvas>
+            <canvas id="gun-scope" class="scope" role="img" aria-label="Rekkevidden til kanonene"></canvas>
             <div class="readout">
               <p id="gun-status"></p>
               <p id="gun-aim"></p>
               <ul id="gun-target" aria-label="Skip på synsavstand"></ul>
             </div>
             <div class="action nudge" role="group" aria-label="Kanoner">
-              <button data-train="-1" aria-label="1 grad mot babord">−1</button>
-              <button id="fire" class="launch">Skyt</button>
-              <button data-train="1" aria-label="1 grad mot styrbord">+1</button>
+              <button data-fire="hold" class="wide">Hold ild</button>
+              <button data-fire="free" class="wide">Fri ild</button>
             </div>
           </div>
           <div id="panel-drones" class="panel aiming" role="tabpanel" aria-labelledby="tab-drones" hidden>

@@ -21,7 +21,7 @@ Et mobilspill om å navigere og kjempe med luftskip, og senere kanskje en flåte
 - Mens et instrument stilles inn, vises siktet på kartet, så spilleren ser hvor det peker. Det blir stående som en svak indikasjon så lenge fanen er åpen.
 - Radaren skal kjennes som en ekte radar, med rund skjerm, ekko som falmer og sektor. Den skal ikke ha støy, for det gjorde den vanskelig å lese.
 - Infrarødt skal følge skipet. Retningen spilleren har satt, er i forhold til baugen og dreier med når skipet svinger.
-- Skipet skal ha et våpen for kort hold. At det er kanoner, og hvordan de virker, er forslag.
+- Skipet skal ha et våpen for kort hold. Kanonene skyter av seg selv når et skip kommer innenfor rekkevidde, og spilleren velger mellom å holde ilden og fri ild. Tallene er forslag.
 - Droner får sin egen fane. Hva dronene gjør, er ikke bestemt av Jakob ennå.
 - Spillet får jammer og kodede meldinger. Jammeren forstyrrer radar og missiler, men røper skipet. Spilleren samler nøkler for å lese fiendens radio. Detaljene er forslag.
 - Drivstoff er droppet inntil videre.
@@ -45,7 +45,7 @@ Kartet, tiden og statusen øverst er alltid synlige. Fanen bytter bare ut panele
 | Radio | Søk på frekvenser etter spor til depoter og kodede meldinger fra det fremmede skipet | Bygget |
 | Infrarødt | Passivt søk på kort hold, som ikke avslører skipet | Bygget |
 | Missiler | Kamp på avstand | Bygget |
-| Kanon | Skyter på kort hold, men må siktes for hånd | Bygget |
+| Kanon | Skyter selv på skip på kort hold, når de har fri ild | Bygget |
 | Droner | Speiding foran skipet, uten å sende signaler | Bygget som forslag |
 | Jammer | Forstyrrer radar og missiler, men høres langt unna | Bygget |
 
@@ -67,7 +67,7 @@ Ett luftskip på et åpent, tomt kart med tre skjulte depoter og ett fremmed ski
 - Egne droner, missiler og narremål vises også. Et missil mot spilleren vises når det er nær nok til å se.
 - Landskapet lages av frøet til kartet og er bare til å se på. Det gjør at spilleren ser at skipet flytter seg.
 - Kolonne A til X og rad 1 til 24 vises med tynne linjer, og navnene følger kanten av skjermen. Det er de samme rutene som radioen bruker.
-- Hver fane viser sitt eget svakt på kartet så lenge den er åpen. Radar, infrarødt, missiler, kanoner og droner viser siktet, og Jammer viser hvor langt den virker. Lytting viser den nyeste peilingen, og Radio viser rutene depotene kan ligge i. Styring har kursstripa.
+- Hver fane viser sitt eget svakt på kartet så lenge den er åpen. Radar, infrarødt, missiler og droner viser siktet, og Kanon og Jammer viser hvor langt de rekker. Lytting viser den nyeste peilingen, og Radio viser rutene depotene kan ligge i. Styring har kursstripa.
 - Mens spilleren stiller inn noe, og i fire sekunder etterpå, er siktet tydelig.
 - Når siktet lenger enn kartet viser, zoomer det ut til fanen byttes. Flytter eller zoomer spilleren kartet selv, blir det som det er.
 - Ellers er det ingen ringer eller linjer fra instrumentene på kartet. Meldinger kommer kort øverst.
@@ -141,10 +141,9 @@ Dette er Claudes forslag til hva dronene gjør.
 
 ### Kanoner
 
-Dette er Claudes forslag til kortdistansevåpenet.
-
-- Kanonene rekker 3 nm, like langt som skipet ser et annet skip. Spilleren velger retning i skiva, og −1 og +1 finjusterer.
-- En salve er fem granater som flyr rett fram og sprer seg litt. De følger ikke målet, så spilleren må rette siktet selv. Kort hold gir flere treff.
+- Kanonene rekker 3 nm, like langt som skipet ser et annet skip. Med fri ild sikter og skyter de selv på et skip som er så nær. Med hold ild skyter de ikke.
+- Spillet starter med fri ild. Hold ild sparer salvene.
+- En salve er fem granater som flyr rett fram og sprer seg. Kort hold gir flere treff, så det kan lønne seg å vente.
 - Det tar 30 sekunder i spillet å lade, som er ett sekund på klokka ved 1×.
 - Skipet har 8 salver, og hvert depot gir 3 til. Det fremmede skipet tåler 10 granater, mens ett missil er nok.
 - Det fremmede skipet har ikke kanoner. Det skyter bare missiler, og tar spilleren igjen på 0,7 nm.
@@ -218,16 +217,16 @@ Tallene ligger i `src/sim/config.ts`.
 
 ### Det vi vet om balansen
 
-Kanonene er målt med en automatisk spiller som skjøt hver gang de var ladd:
+Kanonene er målt med fri ild mot et skip som kom rett mot en spiller som lå stille, på 200 kart:
 
-| Siktefeil (standardavvik) | Vant dueller mot et skip som kom rett mot spilleren, av 200 |
+| Spredning (standardavvik) | Vant duellen |
 | --- | --- |
-| 0° | 98,5 % |
-| 2° | 84,5 % |
-| 4° | 27 % |
-| 8° | 3 % |
+| 2° | 99,5 % |
+| 3° | 78 % |
+| 4° (valgt) | 36 % |
+| 5° | 18 % |
 
-Siktet avgjør altså mye. En spiller som fløy rett mot depotene med radaren på full rekkevidde, brukte narremål og aldri flyktet, vant 69 % av 100 kart med kanoner (4° siktefeil) og 15 % uten. Å bli tatt igjen falt fra 66 % til 12 %. Skipet som jakter, er altså mye mindre farlig enn før, og kanoner på det kan rette opp balansen.
+En spiller som ligger stille, taper altså oftest. Under flukt varer skuddvekslingen lenger: En spiller som fløy rett mot depotene med radaren på full rekkevidde, brukte narremål og aldri vek unna, vant 81 % av 100 kart med fri ild og 15 % med hold ild. Å bli tatt igjen falt fra 66 % til 0 %. Skipet som jakter, er altså mye mindre farlig enn før, og kanoner på det kan rette opp balansen.
 
 Tallene videre er fra før kanonene og før radaren ble endret.
 

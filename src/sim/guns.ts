@@ -1,11 +1,12 @@
 import { CONFIG } from './config';
-import { distance, normalizeCourse, pointAlong, type Point } from './geometry';
+import { bearingTo, distance, normalizeCourse, pointAlong, type Point } from './geometry';
 import { randomNormal } from './random';
 import { destroyStranger, type World, type WorldEvent } from './world';
 
-/** Kanonene er til kort hold. De treffer dit de peker, og følger ikke målet. */
+/** Kanonene er til kort hold. De sikter og skyter selv når de har lov. */
 export interface Guns {
-  course: number;
+  /** Fri ild. Ellers holder de ilden. */
+  freeFire: boolean;
   /** Salver som er igjen. */
   stock: number;
   /** Når kanonene er ladd igjen. */
@@ -24,35 +25,42 @@ export interface Salvo {
 const config = CONFIG.guns;
 
 export function createGuns(): Guns {
-  return { course: 0, stock: config.startStock, readyAt: 0, salvos: [] };
+  return { freeFire: true, stock: config.startStock, readyAt: 0, salvos: [] };
 }
 
-export function aimGuns(world: World, course: number): void {
-  world.guns.course = normalizeCourse(Math.round(course));
+export function setFreeFire(world: World, on: boolean): void {
+  world.guns.freeFire = on;
 }
 
-export function canFire(world: World): boolean {
-  const { stock, readyAt } = world.guns;
-  return stock > 0 && world.time >= readyAt && world.defeat === null;
-}
-
-export function fireGuns(world: World): void {
-  if (!canFire(world)) return;
+export function advanceGuns(world: World, events: WorldEvent[]): void {
   const { guns } = world;
+  if (guns.freeFire && guns.stock > 0 && world.time >= guns.readyAt && hasTarget(world)) fire(world);
+  guns.salvos = guns.salvos.filter((salvo) => fly(world, salvo, events));
+}
+
+/** Kanonene skyter bare på et skip som er sett, ikke på noe spilleren ikke vet om. */
+function hasTarget({ vessel, stranger }: World): boolean {
+  return (
+    !stranger.destroyed &&
+    stranger.track.number !== null &&
+    distance(vessel.position, stranger.vessel.position) <= config.range
+  );
+}
+
+function fire(world: World): void {
+  const { guns, stranger } = world;
+  const origin = world.vessel.position;
+  const course = bearingTo(origin, stranger.vessel.position);
   guns.stock -= 1;
   guns.readyAt = world.time + config.reloadSeconds;
   guns.salvos.push({
-    origin: world.vessel.position,
+    origin,
     courses: Array.from({ length: config.shells }, () =>
-      normalizeCourse(guns.course + randomNormal(world) * config.spread),
+      normalizeCourse(course + randomNormal(world) * config.spread),
     ),
     travelled: 0,
     hits: 0,
   });
-}
-
-export function advanceGuns(world: World, events: WorldEvent[]): void {
-  world.guns.salvos = world.guns.salvos.filter((salvo) => fly(world, salvo, events));
 }
 
 /** Flytter en salve ett sekund, og sier om den fortsatt er i luften. */

@@ -5,7 +5,7 @@ import { heatSources, infraredCourse } from '../sim/infrared';
 import { radioClues, radioStrength } from '../sim/radio';
 import { knownThreats } from '../sim/threats';
 import { sights, type World } from '../sim/world';
-import { circle, O, ray, shade, toRadians, traceSeekField, wedge } from './canvas';
+import { circle, O, ray, shade, toRadians, traceSeekField } from './canvas';
 import { formatCourse, formatFrequency, formatShare } from './format';
 import { PALETTE } from './palette';
 
@@ -218,24 +218,25 @@ export function drawLauncherScope(ctx: CanvasRenderingContext2D, size: number, w
   ctx.restore();
 }
 
-/** Siktet for kanonene: spredningen, og skipet når det er på synsavstand. */
+/** Rekkevidden til kanonene, og skipet når det er på synsavstand. Gult betyr fri ild. */
 export function drawGunScope(ctx: CanvasRenderingContext2D, size: number, world: World): void {
-  const { range, spread } = CONFIG.guns;
-  const { course } = world.guns;
+  const { range } = CONFIG.guns;
   const radius = beginScope(ctx, size);
   const scale = radius / range;
   drawRings(ctx, radius, range, 1);
   drawTicks(ctx, radius);
   drawHeading(ctx, radius, world.vessel.heading);
-  ctx.strokeStyle = ctx.fillStyle = PALETTE.beam;
-  ctx.lineWidth = 1.5;
-  wedge(ctx, O, radius, course, spread * 4);
-  shade(ctx);
+  if (world.guns.freeFire) {
+    ctx.strokeStyle = ctx.fillStyle = PALETTE.beam;
+    ctx.lineWidth = 2;
+    circle(ctx, radius - 1);
+    shade(ctx, 0.5);
+    ctx.globalAlpha = 1;
+  }
   ctx.fillStyle = PALETTE.dangerOnDark;
   for (const { kind, position } of sights(world)) {
     if (kind === 'vessel') drawPlaced(ctx, position, world, scale, radius);
   }
-  drawHandle(ctx, radius, course);
   ctx.restore();
 }
 

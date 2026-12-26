@@ -124,9 +124,7 @@ export function drawAim({ ctx, camera, isAiming }: MapView, world: World, aim: A
     traceSeekField(ctx, here, course, seekFrom, scale);
     shade(ctx, strength);
   } else if (aim === 'guns') {
-    const { range, spread } = CONFIG.guns;
-    // De fleste granatene går innenfor to standardavvik.
-    wedge(ctx, here, range * scale, world.guns.course, spread * 4);
+    circle(ctx, CONFIG.guns.range * scale, here);
     shade(ctx, strength);
   } else {
     const { course, distance } = world.hangar;

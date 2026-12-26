@@ -9,6 +9,7 @@ import {
   type World,
   type WorldEvent,
 } from '../src/sim/world';
+import { setFreeFire } from '../src/sim/guns';
 import { setRadar, setReach } from '../src/sim/radar';
 
 const SEEDS = Array.from({ length: 200 }, (_, i) => i + 1);
@@ -209,6 +210,7 @@ describe('det fremmede skipet', () => {
     const world = worldWith();
     placeStranger(world, 90, 12, false);
     world.stranger.stock = 0;
+    setFreeFire(world, false);
     setRadar(world, true);
     const events = run(world, 2 * 3600);
     expect(events.at(-1)).toEqual({ type: 'caught' });
