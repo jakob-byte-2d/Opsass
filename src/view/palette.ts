@@ -4,6 +4,8 @@ export const PALETTE = {
   mutedInk: '#4c6d71',
   ink: '#0b3a44',
   course: '#c2186f',
+  courseOnDark: '#ff7ab8',
+  tape: '#a9c8c9',
   heat: '#d9480f',
   gridLine: 'rgba(11, 58, 68, 0.22)',
   mark: '#4a2fb0',

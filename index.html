@@ -58,6 +58,16 @@
       </section>
 
       <footer class="controls">
+        <div
+          id="tape"
+          class="tape"
+          role="slider"
+          tabindex="0"
+          aria-label="Valgt kurs"
+          aria-orientation="horizontal"
+          aria-valuemin="0"
+          aria-valuemax="359"
+        ></div>
         <div id="tabs" class="tabs" role="tablist" aria-label="Systemer">
           <button role="tab" id="tab-helm" aria-controls="panel-helm">Styring</button>
           <button role="tab" id="tab-radar" aria-controls="panel-radar">
@@ -247,7 +257,7 @@
         <h2>Fanene</h2>
         <p>Det et instrument ser, vises på kartet mens fanen er åpen. Alt du retter, følger skipet når det svinger.</p>
         <dl>
-          <dt>Styring</dt><dd>Velg kurs i kompasset og fart med spaken.</dd>
+          <dt>Styring</dt><dd>Velg kurs i kompasset og fart med spaken. Den lange gradeskiva over fanene setter også kursen, uansett hvilken fane som er åpen. Rull den sidelengs.</dd>
           <dt>Radar</dt><dd>Viser ekko av alt i nærheten, men kan høres. Lengre rekkevidde høres lenger unna. Hold inne på et ekko for å merke det.</dd>
           <dt>Lytting</dt><dd>Viser retningen til en fremmed radar som en linje på kartet. Avstanden er ukjent.</dd>
           <dt>Infrarødt</dt><dd>Ser varme på kort hold uten å røpe deg. Kartet viser retningen, ikke avstanden.</dd>

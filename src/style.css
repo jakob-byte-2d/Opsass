@@ -502,8 +502,28 @@ dd.warning {
   padding: 0 0 calc(12px + env(safe-area-inset-bottom));
 }
 
+.tape {
+  height: 48px;
+  background: var(--deeper);
+  cursor: grab;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.tape:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: -3px;
+}
+
+.tape canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
 .tabs {
   display: flex;
+  border-top: 1px solid var(--raised);
   background: var(--deeper);
 }
 
@@ -859,6 +879,10 @@ button:disabled {
 }
 
 @media (max-width: 359px), (max-height: 600px) {
+  .tape {
+    height: 44px;
+  }
+
   /* Markeringen spilleren holder på med, skal ikke dekkes. */
   .corner:has(+ .mark-menu:not([hidden])) .tap-mode {
     display: none;

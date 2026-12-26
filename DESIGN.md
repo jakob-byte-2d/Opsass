@@ -20,6 +20,7 @@ Et mobilspill om å navigere og kjempe med luftskip, og senere kanskje en flåte
 - Spilleren velger kurs slik man gjør på et skip. Et trykk på kartet setter kursen i faner man navigerer fra, som Styring, Radar og Lytting. Dette erstatter regelen om at et trykk alltid setter kursen.
 - Missiler, droner og de andre systemene styres når fanen deres er åpen. Retningen til for eksempel et missil settes ved å trykke på kartet, ikke ved å dra i en knapp på siktet. At det samme gjelder Droner og Infrarødt, og at Jammer setter kursen, er Claudes tolkning.
 - Kartet skal ikke flytte seg når spilleren velger retning for droner eller missiler. At det gjelder infrarødt og radarsektoren også, er Claudes tolkning.
+- En lang gradeskive ligger rett over fanene og styrer skipet. At den er synlig i alle faner, og hvordan den ruller, er Claudes forslag.
 - Panelet nederst er bare et kontrollpanel. Bildet fra radaren og infrarødt, og peilingene til andre radarer, vises på kartet, men bare mens fanen de hører til er åpen.
 - Avstanden for missiler og droner settes med en skyver.
 - Dronene skal ha mye lengre rekkevidde enn de første 15 nm. Tallet 60 nm er forslag.
@@ -65,6 +66,9 @@ Ett luftskip på et åpent, tomt kart med tre skjulte depoter og ett fremmed ski
 ### Styring
 
 - Kursen velges i kompasset eller ved å trykke på kartet. En bue i kompasset viser hvor mye av svingen som gjenstår, og til hvilken side.
+- Den lange gradeskiva over fanene viser 120° om gangen, med valgt kurs i midten. Den rulles sidelengs for å sette kursen, og et trykk på en grad velger den. Et drag mot venstre svinger mot styrbord.
+- En hvit pil på skiva viser hvor baugen peker, og den når midten når svingen er ferdig. Er den utenfor skiva, står den i kanten.
+- Skiva virker i alle faner, så skipet kan styres mens spilleren sikter.
 - −1 og +1 finjusterer kursen, og går videre så lenge de holdes inne.
 - Farten velges med en spak. Et trykk velger nærmeste trinn: stopp (0), sakte (6), halv (13) eller full (20 knop). Et drag velger enhver hel knop.
 - Håndtaket viser farten som er valgt, og søylen ved siden av viser farten skipet har nå.
@@ -361,6 +365,7 @@ Kartet er et dempet landskap sett ovenfra, med mørk petroleumsfarge rundt. Gult
 
 ## Åpne spørsmål
 
+- Trengs kompasset i Styring når den lange gradeskiva alltid er synlig?
 - Hvor fort skal et luftskip gå? 20 knop er arvet fra steget da det var et skip på sjøen.
 - Hva skal dronene gjøre? Nå speider de. De kan også angripe, eller lure det fremmede skipet bort.
 - Er det for lett å følge skipet når koden først kan leses?

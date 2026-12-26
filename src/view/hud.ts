@@ -8,6 +8,7 @@ import { heardAt } from '../sim/radar';
 import { knownThreats } from '../sim/threats';
 import { isOver, scouted, type World, type WorldEvent } from '../sim/world';
 import { CourseDial } from './courseDial';
+import { CourseTape } from './courseTape';
 import {
   formatClock,
   formatCourse,
@@ -126,6 +127,7 @@ export class Hud {
   ];
   private readonly tabs: Tabs;
   private noticeTimer = 0;
+  private readonly tape: CourseTape;
   private readonly compass: CourseDial;
   /** Retningsvelgerne og knappene som retter verktøyet rett fram igjen. */
   private readonly aims: Record<Steerable, { dial: CourseDial; ahead: HTMLElement }>;
@@ -198,6 +200,7 @@ export class Hud {
     this.radarToggle.addEventListener('click', actions.onRadar);
     this.bearingsToggle.addEventListener('click', actions.onToggleBearings);
     this.restart.addEventListener('click', actions.onRestart);
+    this.tape = new CourseTape(byId('tape'), actions.onCourse);
     this.compass = new CourseDial(byId('compass'), actions.onCourse);
     for (const button of document.querySelectorAll<HTMLButtonElement>('[data-nudge]')) {
       attachRepeat(button, () => actions.onNudge(Number(button.dataset.nudge)));
@@ -219,6 +222,7 @@ export class Hud {
     this.speed.textContent = formatKnots(vessel.speed);
     this.clock.textContent = formatClock(world.time);
     this.ordered.textContent = formatCourse(vessel.orderedCourse);
+    this.tape.update(vessel.orderedCourse, vessel.heading);
     this.compass.update(vessel.orderedCourse, vessel.heading);
     const underway = vessel.orderedSpeed > 0 || vessel.speed > 0;
     // Hintet gjelder Styring, og ville dekket siktet i de andre fanene.
