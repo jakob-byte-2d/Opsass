@@ -32,11 +32,6 @@ export function setDroneDistance(world: World, miles: number): void {
   );
 }
 
-export function aimDroneAt(world: World, target: Point): void {
-  aimDrone(world, bearingTo(world.vessel.position, target));
-  setDroneDistance(world, distance(world.vessel.position, target));
-}
-
 export function sendDrone(world: World): void {
   const { hangar, vessel } = world;
   if (hangar.ready === 0 || world.defeat) return;

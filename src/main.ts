@@ -5,10 +5,10 @@ import { CONFIG } from './sim/config';
 import { bearingTo, distance, type Point } from './sim/geometry';
 import { intercept } from './sim/codes';
 import { cellCorner, type Cell } from './sim/grid';
-import { aimDrone, aimDroneAt, recallDrones, sendDrone, setDroneDistance } from './sim/drones';
+import { aimDrone, recallDrones, sendDrone, setDroneDistance } from './sim/drones';
 import { aimInfrared } from './sim/infrared';
 import { setJammer } from './sim/jammer';
-import { aimMissile, aimMissileAt, launchMissile, setSeekDistance } from './sim/missiles';
+import { aimMissile, launchMissile, setSeekDistance } from './sim/missiles';
 import { radioClues, tuneRadio } from './sim/radio';
 import { dropDecoy } from './sim/threats';
 import { orderCourse, orderSpeed } from './sim/vessel';
@@ -109,16 +109,11 @@ const hud = new Hud({
   }),
 });
 
-/** Et trykk på kartet velger retning for det som er oppe: sikte, sensor eller skipets kurs. */
-function pointAt(screen: Point): void {
+/** Et trykk på kartet setter alltid kursen til skipet. Missiler og droner styres fra fanene. */
+function steerTo(screen: Point): void {
   const vesselAt = camera.toScreen(world.vessel.position);
   if (Math.hypot(screen.x - vesselAt.x, screen.y - vesselAt.y) < TAP_DEAD_ZONE) return;
-  const target = camera.toWorld(screen);
-  const course = bearingTo(world.vessel.position, target);
-  if (hud.openPanel === 'panel-missiles') aimMissileAt(world, target);
-  else if (hud.openPanel === 'panel-drones') aimDroneAt(world, target);
-  else if (hud.openPanel === 'panel-infrared') aimInfrared(world, course);
-  else orderCourse(world.vessel, course);
+  orderCourse(world.vessel, bearingTo(world.vessel.position, camera.toWorld(screen)));
 }
 
 function advance(seconds: number): void {
@@ -198,7 +193,7 @@ function frame(now: number): void {
   requestAnimationFrame(frame);
 }
 
-attachMapInput(canvas, camera, () => (dirty = true), redraws(pointAt));
+attachMapInput(canvas, camera, () => (dirty = true), redraws(steerTo));
 follow.addEventListener('click', redraws(() => (camera.following = true)));
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) {

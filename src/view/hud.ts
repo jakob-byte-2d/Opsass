@@ -152,13 +152,11 @@ export class Hud {
     this.decoyButton.addEventListener('click', actions.onDecoy);
     this.jammerToggle.addEventListener('click', actions.onJammer);
     for (const button of document.querySelectorAll<HTMLButtonElement>('[data-drone]')) {
-      button.addEventListener('click', () =>
-        actions.onDroneDistanceBy(Number(button.dataset.drone)),
-      );
+      attachRepeat(button, () => actions.onDroneDistanceBy(Number(button.dataset.drone)));
     }
     this.launchButton.addEventListener('click', actions.onLaunch);
     for (const button of document.querySelectorAll<HTMLButtonElement>('[data-seek]')) {
-      button.addEventListener('click', () => actions.onSeekBy(Number(button.dataset.seek)));
+      attachRepeat(button, () => actions.onSeekBy(Number(button.dataset.seek)));
     }
     attachDial(this.infraredScope, actions.onAim, actions.onAimBy);
     for (const button of document.querySelectorAll<HTMLButtonElement>('[data-tune]')) {

@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { CONFIG } from '../src/sim/config';
-import { aimDrone, aimDroneAt, recallDrones, sendDrone, setDroneDistance } from '../src/sim/drones';
+import { aimDrone, recallDrones, sendDrone, setDroneDistance } from '../src/sim/drones';
 import { distance, pointAlong } from '../src/sim/geometry';
 import { orderCourse, orderSpeed } from '../src/sim/vessel';
 import {
@@ -66,8 +66,8 @@ describe('droner', () => {
 
   test('avstanden holdes innenfor grensene', () => {
     const world = emptyWorld();
-    aimDroneAt(world, pointAlong(world.vessel.position, 45, 99));
-    expect(world.hangar).toMatchObject({ course: 45, distance: drones.maxDistance });
+    setDroneDistance(world, 99);
+    expect(world.hangar.distance).toBe(drones.maxDistance);
     setDroneDistance(world, 0);
     expect(world.hangar.distance).toBe(drones.minDistance);
   });

@@ -4,7 +4,6 @@ import { distance, pointAlong } from '../src/sim/geometry';
 import { heatSources } from '../src/sim/infrared';
 import {
   aimMissile,
-  aimMissileAt,
   canLaunch,
   launchMissile,
   setSeekDistance,
@@ -41,7 +40,8 @@ function range(course: number, miles: number): World {
 describe('missiler', () => {
   test('treffer et skip som er i søkefeltet, og etterlater et vrak', () => {
     const world = range(70, 12);
-    aimMissileAt(world, world.stranger.vessel.position);
+    aimMissile(world, 70);
+    setSeekDistance(world, 10);
     launchMissile(world);
     const events = run(world, FLIGHT);
     expect(events).toEqual(['locked', 'hit']);
@@ -117,8 +117,8 @@ describe('missiler', () => {
     const world = range(70, 100);
     setSeekDistance(world, 999);
     expect(world.launcher.seekFrom).toBe(missiles.maxSeekFrom);
-    aimMissileAt(world, pointAlong(world.vessel.position, 200, 1));
-    expect(world.launcher).toMatchObject({ course: 200, seekFrom: missiles.minSeekFrom });
+    setSeekDistance(world, 0);
+    expect(world.launcher.seekFrom).toBe(missiles.minSeekFrom);
   });
 
   test('et ødelagt skip sees, høres og jakter ikke mer', () => {
@@ -141,7 +141,8 @@ describe('missiler', () => {
 
   test('et missil i luften når målet er borte, faller ned uten treff', () => {
     const world = range(70, 12);
-    aimMissileAt(world, world.stranger.vessel.position);
+    aimMissile(world, 70);
+    setSeekDistance(world, 10);
     launchMissile(world);
     run(world, 20);
     launchMissile(world);

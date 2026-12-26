@@ -31,12 +31,6 @@ export function setSeekDistance(world: World, miles: number): void {
 }
 
 /** Retter skuddet mot et punkt. Søket begynner litt før, så målet kommer inn i synsfeltet. */
-export function aimMissileAt(world: World, target: Point): void {
-  const from = world.vessel.position;
-  aimMissile(world, bearingTo(from, target));
-  setSeekDistance(world, distance(from, target) - config.seekerRange / 2);
-}
-
 export function canLaunch(world: World): boolean {
   return world.launcher.stock > 0 && world.defeat === null;
 }
