@@ -9,6 +9,8 @@ export const PALETTE = {
   radioOnDark: '#7fdc9b',
   heat: '#d9480f',
   heatOnDark: '#ff8a4c',
+  gridLine: 'rgba(11, 58, 68, 0.22)',
+  mark: '#4a2fb0',
   drone: '#0a6b8a',
   droneOnDark: '#5cc8ea',
   jammerOnDark: '#d3e05a',

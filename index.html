@@ -25,6 +25,13 @@
         <button id="decoy" class="decoy" hidden></button>
         <button id="restart" class="restart" hidden>Nytt kart</button>
         <button id="follow" class="follow" hidden>Følg skipet</button>
+        <div id="mark-menu" class="mark-menu" role="group" aria-label="Markering" hidden>
+          <button data-mark="unknown">Ukjent</button>
+          <button data-mark="depot">Depot</button>
+          <button data-mark="vessel">Skip</button>
+          <button id="mark-remove">Slett</button>
+          <button id="mark-close" aria-label="Ferdig">✓</button>
+        </div>
       </section>
 
       <footer class="controls">
@@ -193,6 +200,7 @@
               <p id="drone-status"></p>
               <p id="drone-aim"></p>
               <ul id="scouted" aria-label="Sett av droner"></ul>
+              <button id="mark-scouted" hidden>Merk</button>
             </div>
             <div
               id="drone-distance"

@@ -126,6 +126,38 @@ button:focus-visible,
   transform: translateX(-50%);
 }
 
+.mark-menu {
+  position: absolute;
+  bottom: 14px;
+  left: 50%;
+  display: flex;
+  gap: 2px;
+  padding: 4px;
+  border-radius: 8px;
+  background: var(--deep);
+  transform: translateX(-50%);
+}
+
+.mark-menu button {
+  min-width: 44px;
+  padding: 0 9px;
+  font-size: 14px;
+}
+
+/* Narremålet og «Følg skipet» skal alltid kunne nås. */
+.follow:not([hidden]) ~ .mark-menu {
+  bottom: 62px;
+}
+
+.decoy:not([hidden]) ~ .mark-menu {
+  bottom: 74px;
+}
+
+#mark-scouted {
+  padding: 0 8px;
+  font-size: 14px;
+}
+
 .decoy {
   position: absolute;
   left: 50%;

@@ -1,5 +1,5 @@
 /** Så langt må fingeren flytte seg før et trykk blir til et drag. */
-const DRAG_START = 6;
+export const DRAG_START = 6;
 
 export interface SlideActions {
   /** Andelen er 0 nederst på sporet og 1 øverst. */

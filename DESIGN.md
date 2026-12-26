@@ -16,7 +16,8 @@ Et mobilspill om å navigere og kjempe med luftskip, og senere kanskje en flåte
 - Avstanden for missiler og droner settes med en skyver.
 - Dronene skal ha mye lengre rekkevidde enn de første 15 nm. Tallet 60 nm er forslag.
 - Kursen vises som en stripe på kartet.
-- Kartet skal bare vise verden ovenfra, med så lite informasjon som mulig. Alt instrumentene måler, vises i fanene. At kursstripa blir stående, er Claudes tolkning.
+- Kartet skal vise verden ovenfra med kolonner og rader, og ellers så lite informasjon som mulig. Alt instrumentene måler, vises i fanene.
+- Spilleren skal kunne lage markeringer på kartet, for eksempel ut fra radaren eller det dronene oppdager. Formene og betjeningen er forslag. At kursstripa blir stående, er Claudes tolkning.
 - Radaren skal kjennes som en ekte radar, med rund skjerm, ekko som falmer, forsterkning og sektor.
 - Droner får sin egen fane. Hva dronene gjør, er ikke bestemt av Jakob ennå.
 - Spillet får jammer og kodede meldinger. Jammeren forstyrrer radar og missiler, men røper skipet. Spilleren samler nøkler for å lese fiendens radio. Detaljene er forslag.
@@ -60,14 +61,23 @@ Ett luftskip på et åpent, tomt kart med tre skjulte depoter og ett fremmed ski
 
 - Kartet viser landskapet, skipet, kursstripa og det spilleren kan se: depoter som er funnet eller sett av en drone, vrak, og et fremmed skip mens det er på synsavstand av skipet eller en drone.
 - Egne droner, missiler og narremål vises også. Et missil mot spilleren vises når det er nær nok til å se.
-- Landskapet lages av frøet til kartet og er bare til å se på. Det gjør at spilleren ser at skipet flytter seg når rutenettet er borte.
-- Det er ingen tekst, ruter, ringer eller linjer fra instrumentene på kartet. Meldinger kommer kort øverst.
+- Landskapet lages av frøet til kartet og er bare til å se på. Det gjør at spilleren ser at skipet flytter seg.
+- Kolonne A til X og rad 1 til 24 vises med tynne linjer, og navnene følger kanten av skjermen. Det er de samme rutene som radioen bruker.
+- Det er ingen ringer eller linjer fra instrumentene på kartet. Meldinger kommer kort øverst.
+
+### Markeringer
+
+- En markering er spillerens eget notat. Den er ukjent (sirkel), depot (firkant) eller skip (trekant), står stille og påvirker ikke spillet. Spillet retter den ikke hvis den er feil.
+- **På kartet:** Hold inne for å sette en markering, eller for å velge en som står der. Knapper nederst på kartet endrer typen eller sletter den.
+- **Radar:** Et trykk på skjermen merker det nærmeste ekkoet der det var da strålen traff. Er det ingen ekko der, merkes stedet.
+- **Droner:** «Merk» setter markeringer på alt dronene ser nå, med riktig type.
+- Er en markering fra en fane utenfor skjermen, zoomer kartet ut til den synes.
 
 ### Radar
 
 - Skjermen er rund, med skipet i midten og nord opp. Ringene ligger på 4 og 8 nm, og kanten er 12 nm.
 - Et ekko er en bue uten navn. Den lyser når strålen treffer, og falmer over tre runder. Et mål i fart etterlater derfor et spor.
-- Spillet sier ikke hva et ekko er, og setter det ikke på kartet. Spilleren leser av retning og avstand selv.
+- Spillet sier ikke hva et ekko er, og setter det ikke på kartet av seg selv. Spilleren leser av retning og avstand, eller merker det.
 - **Forsterkning** styrer hvor svake ekko som vises. Rekkevidden går fra 4 nm uten til 12 nm med full forsterkning. Støyen er omtrent 3 falske ekko per runde på 50 %, 8 på 70 % og 24 på 100 %.
 - Støy kommer på nye steder hver runde, mens et mål blir stående. Slik kan spilleren skille dem.
 - **Sektor** søker i 60° i stedet for rundt. Strålen kommer tilbake oftere, støyen er lavere, og et skip utenfor sektoren hører ikke radaren. Spilleren drar i skjermen for å rette den.
@@ -123,7 +133,7 @@ Dette er Claudes forslag til hva dronene gjør.
 
 ### Trykk på kartet
 
-Et trykk setter kursen til skipet i alle faner. Retning og avstand for missiler og droner velges i fanen: retningen i skiva, og avstanden med en skyver. Skipet holder kursen videre og stopper ikke ved punktet.
+Et kort trykk setter kursen til skipet i alle faner. Å holde inne setter eller velger en markering. Retning og avstand for missiler og droner velges i fanen: retningen i skiva, og avstanden med en skyver. Skipet holder kursen videre og stopper ikke ved punktet.
 
 ### Det fremmede skipet
 

@@ -342,9 +342,14 @@ function drawTicks(ctx: CanvasRenderingContext2D, radius: number): void {
   }
 }
 
+/** Radien til skiva når lerretet er `size` bredt. */
+export function scopeRadius(size: number): number {
+  return size / 2 - 2;
+}
+
 /** Klargjør en rund skive med origo i midten. Kalleren avslutter med `ctx.restore()`. */
 function beginScope(ctx: CanvasRenderingContext2D, size: number): number {
-  const radius = size / 2 - 2;
+  const radius = scopeRadius(size);
   ctx.save();
   ctx.clearRect(0, 0, size, size);
   ctx.translate(size / 2, size / 2);

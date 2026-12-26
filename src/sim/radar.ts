@@ -22,6 +22,8 @@ export interface OwnRadar extends Radar {
 
 /** Et lysende punkt på skjermen. Det kan være noe, eller bare støy. Målt fra skipet da det kom. */
 export interface Echo {
+  /** Der skipet var da ekkoet kom. */
+  origin: Point;
   course: number;
   miles: number;
   time: number;
@@ -37,6 +39,11 @@ export function createOwnRadar(): OwnRadar {
     sector: { on: false, course: 0 },
     direction: 1,
   };
+}
+
+/** Hvor på kartet et ekko kom fra. */
+export function echoPosition({ origin, course, miles }: Echo): Point {
+  return pointAlong(origin, course, miles);
 }
 
 export function setRadar(world: World, on: boolean): void {
@@ -115,6 +122,7 @@ function paintNoise(world: World): void {
 
 function addEcho(world: World, course: number, miles: number): void {
   world.echoes.push({
+    origin: world.vessel.position,
     course: normalizeCourse(course),
     miles: Math.min(config.range, Math.max(0, miles)),
     time: world.time,

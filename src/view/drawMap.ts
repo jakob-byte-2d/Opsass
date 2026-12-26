@@ -1,4 +1,7 @@
+import { CONFIG } from '../sim/config';
 import { pointAlong, type Point } from '../sim/geometry';
+import { cellCorner, columnName, rowName } from '../sim/grid';
+import type { Mark } from '../sim/marks';
 import { knownThreats } from '../sim/threats';
 import { predictTrack, type Vessel } from '../sim/vessel';
 import { sights, type Sight, type World } from '../sim/world';
@@ -16,23 +19,111 @@ export interface MapView {
   width: number;
   height: number;
   camera: Camera;
+  /** Markeringen spilleren holder på med. */
+  selectedMark: number | null;
 }
 
 /**
- * Kartet er verden sett ovenfra: landskapet, det spilleren kan se, og kursstripa. Det instrumentene
- * måler, hører hjemme i fanene. Returnerer true når landskapet trenger ett bilde til.
+ * Kartet er verden sett ovenfra med rutenett: landskapet, det spilleren kan se, kursstripa og egne
+ * markeringer. Det instrumentene måler, hører hjemme i fanene. Returnerer true når landskapet trenger ett bilde til.
  */
 export function drawMap(view: MapView, world: World): boolean {
   const { ctx, width, height, camera } = view;
   const isUnfinished = drawTerrain(ctx, width, height, camera, world.seed);
+  drawGrid(view);
   drawCourse(view, world.vessel);
   for (const sight of sights(world)) drawSight(view, sight);
+  for (const mark of world.marks) drawMark(view, mark);
   for (const { position } of world.decoys.burning) drawFlare(view, position);
   for (const { position } of world.hangar.out) drawDrone(view, position);
   for (const { position, course } of world.missiles) drawDart(view, position, course);
   for (const { position } of knownThreats(world)) if (position) drawFlare(view, position);
   drawHull(view, world.vessel.position, world.vessel.heading, PALETTE.ink);
+  drawCellNames(view);
   return isUnfinished;
+}
+
+/** Linjene mellom kolonnene og radene. */
+function drawGrid({ ctx, width, height, camera }: MapView): void {
+  const { cells } = CONFIG.grid;
+  const first = camera.toScreen(cellCorner({ column: 0, row: 0 }));
+  const last = camera.toScreen(cellCorner({ column: cells, row: cells }));
+  const [left, right] = [Math.max(0, first.x), Math.min(width, last.x)];
+  const [top, bottom] = [Math.max(0, first.y), Math.min(height, last.y)];
+  ctx.strokeStyle = PALETTE.gridLine;
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  for (let i = 0; i <= cells; i++) {
+    const { x, y } = camera.toScreen(cellCorner({ column: i, row: i }));
+    ctx.moveTo(x, top);
+    ctx.lineTo(x, bottom);
+    ctx.moveTo(left, y);
+    ctx.lineTo(right, y);
+  }
+  ctx.stroke();
+}
+
+/** Navnene står langs kanten av skjermen, så de alltid synes. */
+function drawCellNames({ ctx, width, height, camera }: MapView): void {
+  const { cellSize, cells } = CONFIG.grid;
+  const size = cellSize * camera.scale;
+  ctx.fillStyle = PALETTE.ink;
+  ctx.strokeStyle = PALETTE.paper;
+  ctx.lineWidth = 3;
+  ctx.lineJoin = 'round';
+  ctx.font = '700 13px B612, system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  const write = (name: string, x: number, y: number) => {
+    ctx.strokeText(name, x, y);
+    ctx.fillText(name, x, y);
+  };
+  // Langt ute er det ikke plass til alle navnene.
+  const every = Math.ceil(24 / size);
+  for (let i = 0; i < cells; i += every) {
+    const corner = camera.toScreen(cellCorner({ column: i, row: i }));
+    const x = inView(corner.x, size, 26, width);
+    const y = inView(corner.y, size, 26, height);
+    if (x !== null) write(columnName(i), x, 13);
+    if (y !== null) write(rowName(i), 13, y);
+  }
+}
+
+/** Midten av den delen av ruta som synes, eller null når det ikke er plass til navnet. */
+function inView(corner: number, size: number, from: number, to: number): number | null {
+  const start = Math.max(corner, from);
+  const end = Math.min(corner + size, to);
+  return end - start < Math.min(12, size) ? null : (start + end) / 2;
+}
+
+/** Markeringene er spillerens egne, og har en farge ingenting i verden har. */
+function drawMark({ ctx, camera, selectedMark }: MapView, { id, position, kind }: Mark): void {
+  const p = camera.toScreen(position);
+  ctx.beginPath();
+  if (kind === 'depot') ctx.rect(p.x - 9, p.y - 9, 18, 18);
+  else if (kind === 'vessel') {
+    ctx.moveTo(p.x, p.y - 12);
+    ctx.lineTo(p.x + 11, p.y + 8);
+    ctx.lineTo(p.x - 11, p.y + 8);
+    ctx.closePath();
+  } else ctx.arc(p.x, p.y, 10, 0, Math.PI * 2);
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = PALETTE.paper;
+  ctx.lineWidth = 6;
+  ctx.stroke();
+  ctx.strokeStyle = ctx.fillStyle = PALETTE.mark;
+  ctx.lineWidth = 3;
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(p.x, p.y, 2.5, 0, Math.PI * 2);
+  ctx.fill();
+  if (id !== selectedMark) return;
+  ctx.lineWidth = 2;
+  ctx.setLineDash([4, 4]);
+  ctx.beginPath();
+  ctx.arc(p.x, p.y, 20, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.setLineDash([]);
 }
 
 /** Stripa følger svingen skipet kommer til å gjøre. Uten fart er den stiplet. */

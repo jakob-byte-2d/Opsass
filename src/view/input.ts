@@ -3,19 +3,23 @@ import type { Camera } from './camera';
 
 /** Bevegelse under dette er et trykk. Mer enn det drar i kartet. */
 const DRAG_SLOP = 10;
+/** Så lenge må fingeren ligge stille for å holde inne. */
+const HOLD_MS = 450;
 
-/** Et trykk velger et punkt, én finger flytter kartet, og to fingre zoomer. */
+/** Et kort eller langt trykk velger et punkt, én finger flytter kartet, og to fingre zoomer. */
 export function attachMapInput(
   canvas: HTMLCanvasElement,
   camera: Camera,
   onChange: () => void,
   onTap: (screen: Point) => void,
+  onHold: (screen: Point) => void,
 ): void {
   const pointers = new Map<number, Point>();
   let start: Point = { x: 0, y: 0 };
   let dragging = false;
   /** Bare én finger som ikke har flyttet seg, teller som et trykk. */
   let isTap = false;
+  let holdTimer = 0;
 
   // Uten dette tolker nettleseren draget som et sveip og svelger neste trykk på en knapp.
   canvas.addEventListener('touchstart', (e) => e.preventDefault(), { passive: false });
@@ -40,6 +44,13 @@ export function attachMapInput(
     start = local(e);
     dragging = false;
     isTap = pointers.size === 1;
+    clearTimeout(holdTimer);
+    if (!isTap) return;
+    holdTimer = window.setTimeout(() => {
+      if (!isTap) return;
+      isTap = false;
+      onHold(start);
+    }, HOLD_MS);
   });
 
   canvas.addEventListener('pointermove', (e) => {
@@ -63,7 +74,11 @@ export function attachMapInput(
     onChange();
   });
 
+  // Et langt trykk skal ikke åpne menyen til nettleseren.
+  canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+
   const release = (e: PointerEvent) => {
+    clearTimeout(holdTimer);
     pointers.delete(e.pointerId);
     // Fingeren som blir igjen etter zoom, må flyttes litt før den drar kartet.
     dragging = false;

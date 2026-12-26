@@ -6,6 +6,9 @@ const DEFAULT_SPAN = 9;
 const MIN_ZOOM = 0.07;
 const MAX_ZOOM = 5;
 
+/** Luft rundt et punkt som skal synes, med plass til knappene nederst. */
+const REVEAL_MARGIN = { x: 40, y: 90 };
+
 /** Oversetter mellom kartet (nautiske mil) og skjermen (CSS-piksler). */
 export class Camera {
   center: Point = { x: 0, y: 0 };
@@ -37,6 +40,21 @@ export class Camera {
       x: (p.x - this.width / 2) / this.scale + this.center.x,
       y: (p.y - this.height / 2) / this.scale + this.center.y,
     };
+  }
+
+  /** Følger skipet, og zoomer ut akkurat så langt at punktet synes. */
+  reveal(vessel: Point, p: Point): void {
+    this.following = true;
+    this.center = vessel;
+    const at = this.toScreen(p);
+    const fit = (offset: number, size: number, margin: number) =>
+      Math.max(size / 2 - margin, size / 8) / Math.max(1, Math.abs(offset - size / 2));
+    const factor = Math.min(
+      1,
+      fit(at.x, this.width, REVEAL_MARGIN.x),
+      fit(at.y, this.height, REVEAL_MARGIN.y),
+    );
+    this.zoom = Math.max(MIN_ZOOM, this.zoom * factor);
   }
 
   pan(dx: number, dy: number): void {

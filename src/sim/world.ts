@@ -10,6 +10,7 @@ import { addKey, createCodedStation, receiveCoded, type CodedStation } from './c
 import { advanceDrones, type Hangar } from './drones';
 import { watchHeat } from './infrared';
 import { advanceJammer, isJammed, type Jammer } from './jammer';
+import type { Mark } from './marks';
 import { advanceMissiles, type Launcher, type Missile } from './missiles';
 import {
   beamPasses,
@@ -76,6 +77,8 @@ export interface World {
   /** Det som lyser på radarskjermen, eldste først. */
   echoes: Echo[];
   jammer: Jammer;
+  /** Det spilleren har merket på kartet. */
+  marks: Mark[];
   radio: { frequency: number };
   /** Retningen sensoren peker, i grader fra nord. */
   infrared: { course: number };
@@ -149,6 +152,7 @@ export function createWorld(seed: number): World {
     vessel,
     radar: createOwnRadar(),
     echoes: [],
+    marks: [],
     jammer: { on: false, charge: 1 },
     radio: { frequency: CONFIG.radio.minFrequency },
     infrared: { course: 0 },
@@ -251,6 +255,11 @@ export function sights(world: World): Sight[] {
     seen.push({ number, kind, position, heading, visited: false });
   }
   return seen;
+}
+
+/** Det dronene har funnet, og som skipet ikke har vært ved ennå. */
+export function scouted(world: World): Sight[] {
+  return sights(world).filter((s) => !s.visited && s.kind !== 'wreck');
 }
 
 export function allDepotsFound(world: World): boolean {

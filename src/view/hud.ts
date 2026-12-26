@@ -5,10 +5,11 @@ import { cellCorner, cellOf, type Cell } from '../sim/grid';
 import { heatSources } from '../sim/infrared';
 import { canJam } from '../sim/jammer';
 import { canLaunch } from '../sim/missiles';
+import type { MarkKind } from '../sim/marks';
 import { radarReach } from '../sim/radar';
 import { radioClues, radioStrength } from '../sim/radio';
 import { knownThreats } from '../sim/threats';
-import { allDepotsFound, sights, type Clue, type World, type WorldEvent } from '../sim/world';
+import { allDepotsFound, scouted, type Clue, type World, type WorldEvent } from '../sim/world';
 import { fitCanvas } from './canvas';
 import { Compass } from './compass';
 import { attachDial } from './dial';
@@ -21,6 +22,7 @@ import {
   drawListeningScope,
   drawRadarScope,
   drawRadioDial,
+  scopeRadius,
 } from './drawScope';
 import {
   formatAge,
@@ -46,6 +48,7 @@ const SIGNAL_FRESH = (2 * 360) / CONFIG.radar.degreesPerSecond;
 export interface ViewState {
   timeScale: number;
   showOldBearings: boolean;
+  selectedMark: number | null;
 }
 
 function byId<T extends HTMLElement>(id: string): T {
@@ -65,6 +68,12 @@ export interface HudActions {
   onSector: () => void;
   onSectorCourse: (degrees: number) => void;
   onSectorCourseBy: (degrees: number) => void;
+  /** Et trykk på radarskjermen, i nautiske mil fra skipet. */
+  onMarkEcho: (offset: Point) => void;
+  onMarkScouted: () => void;
+  onMarkKind: (kind: MarkKind) => void;
+  onMarkRemove: () => void;
+  onMarkClose: () => void;
   onToggleBearings: () => void;
   onTune: (frequency: number) => void;
   /** Endrer frekvensen med et antall trinn. */
@@ -144,6 +153,11 @@ export class Hud {
   private readonly hull = byId('hull');
   private readonly seekSlider: ValueSlider;
   private readonly droneSlider: ValueSlider;
+  private readonly markScouted = byId('mark-scouted');
+  private readonly markMenu = byId('mark-menu');
+  private readonly markButtons = [
+    ...document.querySelectorAll<HTMLButtonElement>('[data-mark]'),
+  ];
   private readonly tabs: Tabs;
   private noticeTimer = 0;
   private readonly compass: Compass;
@@ -189,7 +203,16 @@ export class Hud {
       { min: 0, max: 100, step: 5, unit: 'prosent' },
       (percent) => actions.onGain(percent / 100),
     );
-    attachDial(this.scope, actions.onSectorCourse, actions.onSectorCourseBy);
+    attachDial(this.scope, actions.onSectorCourse, actions.onSectorCourseBy, (offset) => {
+      const milesPerPixel = CONFIG.radar.range / scopeRadius(this.scope.clientWidth);
+      actions.onMarkEcho({ x: offset.x * milesPerPixel, y: offset.y * milesPerPixel });
+    });
+    this.markScouted.addEventListener('click', actions.onMarkScouted);
+    for (const button of this.markButtons) {
+      button.addEventListener('click', () => actions.onMarkKind(button.dataset.mark as MarkKind));
+    }
+    byId('mark-remove').addEventListener('click', actions.onMarkRemove);
+    byId('mark-close').addEventListener('click', actions.onMarkClose);
     this.sectorToggle.addEventListener('click', actions.onSector);
     this.launchButton.addEventListener('click', actions.onLaunch);
     attachDial(this.infraredScope, actions.onAim, actions.onAimBy);
@@ -217,7 +240,7 @@ export class Hud {
     return this.tabs.active;
   }
 
-  update(world: World, { timeScale, showOldBearings }: ViewState): void {
+  update(world: World, { timeScale, showOldBearings, selectedMark }: ViewState): void {
     const { vessel } = world;
     this.heading.textContent = formatCourse(vessel.heading);
     this.speed.textContent = formatKnots(vessel.speed);
@@ -228,6 +251,9 @@ export class Hud {
     // Hintet gjelder Styring, og ville dekket siktet i de andre fanene.
     this.hint.hidden = underway || this.openPanel !== 'panel-helm' || !this.notice.hidden;
     this.restart.hidden = !world.defeat && !allDepotsFound(world);
+    const mark = world.marks.find((m) => m.id === selectedMark);
+    this.markMenu.hidden = !mark;
+    for (const button of this.markButtons) press(button, button.dataset.mark === mark?.kind);
     this.updateRadar(world);
     this.updateListening(world, showOldBearings);
     this.updateRadio(world);
@@ -257,8 +283,8 @@ export class Hud {
     this.radarStatus.textContent = on ? `På. Høres på ${exposureRange} nm.` : 'Av.';
     this.radarSearch.textContent =
       `Rekker ${Math.round(radarReach(gain))} nm\n` +
-      (sector.on ? `Søker mot ${formatCourse(sector.course)}` : 'Søker rundt') +
-      `\nForsterkning ${Math.round(gain * 100)} %`;
+      (sector.on ? `Søker mot ${formatCourse(sector.course)}\n` : '') +
+      'Trykk for å merke';
     fitCanvas(this.scope, this.scopeCtx);
     drawRadarScope(this.scopeCtx, this.scope.clientWidth, world);
   }
@@ -362,17 +388,17 @@ export class Hud {
     this.droneStatus.textContent = `${ready} klar` + (out.length > 0 ? `, ${out.length} ute` : '');
     this.droneAim.textContent = `Retning ${formatCourse(course)}\nFlyr ${miles} nm ut`;
     this.droneSlider.update(miles);
-    // Det dronene har sett, kan ligge langt utenfor kartet.
+    // Det dronene har sett, kan ligge langt utenfor skjermen.
+    const found = scouted(world);
     this.scoutedList.replaceChildren(
-      ...sights(world)
-        .filter((s) => !s.visited && s.kind !== 'wreck')
-        .map((s) =>
-          row(
-            s.kind === 'depot' ? `Depot ${s.number}` : `Skip ${s.number}`,
-            formatPlace(world.vessel.position, s.position),
-          ),
+      ...found.map((s) =>
+        row(
+          s.kind === 'depot' ? `Depot ${s.number}` : `Skip ${s.number}`,
+          formatPlace(world.vessel.position, s.position),
         ),
+      ),
     );
+    this.markScouted.hidden = found.length === 0;
     this.sendButton.disabled = ready === 0 || world.defeat !== null;
     this.recallButton.disabled = out.every((drone) => drone.phase === 'home');
     fitCanvas(this.droneScope, this.droneCtx);

@@ -2,16 +2,17 @@ import '@fontsource/b612/latin-400.css';
 import '@fontsource/b612/latin-700.css';
 import './style.css';
 import { CONFIG } from './sim/config';
-import { bearingTo, type Point } from './sim/geometry';
+import { bearingTo, distance, type Point } from './sim/geometry';
 import { aimDrone, recallDrones, sendDrone, setDroneDistance } from './sim/drones';
 import { aimInfrared } from './sim/infrared';
 import { setJammer } from './sim/jammer';
+import { addMark, removeMark, setMarkKind, type Mark } from './sim/marks';
 import { aimMissile, launchMissile, setSeekDistance } from './sim/missiles';
-import { aimSector, setGain, setRadar, setSector } from './sim/radar';
+import { aimSector, echoPosition, setGain, setRadar, setSector } from './sim/radar';
 import { tuneRadio } from './sim/radio';
 import { dropDecoy } from './sim/threats';
 import { orderCourse, orderSpeed } from './sim/vessel';
-import { advanceWorld, createWorld } from './sim/world';
+import { advanceWorld, createWorld, scouted } from './sim/world';
 import { Camera } from './view/camera';
 import { fitCanvas } from './view/canvas';
 import { drawMap } from './view/drawMap';
@@ -24,6 +25,10 @@ const TIME_FACTOR = 30;
 const MAX_FRAME_SECONDS = 0.1;
 /** Trykk oppå skipet gir ingen tydelig retning. */
 const TAP_DEAD_ZONE = 20;
+/** Så nær et ekko, i nautiske mil, må et trykk på radaren være for å treffe det. */
+const ECHO_REACH = 1.2;
+/** Så nær en markering, i piksler, må fingeren være for å velge den. */
+const MARK_REACH = 26;
 
 const canvas = document.querySelector<HTMLCanvasElement>('#map')!;
 const ctx = canvas.getContext('2d')!;
@@ -33,6 +38,7 @@ const camera = new Camera();
 let world = createWorld(seedFromUrl() ?? randomSeed());
 let timeScale = 1;
 let showOldBearings = true;
+let selectedMark: number | null = null;
 let pending = 0;
 let dirty = true;
 
@@ -48,6 +54,7 @@ function randomSeed(): number {
 
 function restart(): void {
   world = createWorld(randomSeed());
+  selectedMark = null;
   pending = 0;
   timeScale = 1;
   camera.following = true;
@@ -72,6 +79,16 @@ const hud = new Hud({
   onSector: redraws(() => setSector(world, !world.radar.sector.on)),
   onSectorCourse: redraws((degrees) => aimSector(world, degrees)),
   onSectorCourseBy: redraws((degrees) => aimSector(world, world.radar.sector.course + degrees)),
+  onMarkEcho: redraws(markEcho),
+  onMarkScouted: redraws(markScouted),
+  onMarkKind: redraws((kind) => {
+    if (selectedMark !== null) setMarkKind(world, selectedMark, kind);
+  }),
+  onMarkRemove: redraws(() => {
+    if (selectedMark !== null) removeMark(world, selectedMark);
+    selectedMark = null;
+  }),
+  onMarkClose: redraws(() => (selectedMark = null)),
   onToggleBearings: redraws(() => (showOldBearings = !showOldBearings)),
   onTune: redraws((frequency) => tuneRadio(world, frequency)),
   onTuneSteps: redraws((steps) =>
@@ -101,6 +118,49 @@ function steerTo(screen: Point): void {
   orderCourse(world.vessel, bearingTo(world.vessel.position, camera.toWorld(screen)));
 }
 
+/** Å holde inne på kartet velger markeringen under fingeren, eller setter en ny. */
+function holdMap(screen: Point): void {
+  const near = world.marks.find((mark) => {
+    const at = camera.toScreen(mark.position);
+    return Math.hypot(at.x - screen.x, at.y - screen.y) < MARK_REACH;
+  });
+  selectedMark = (near ?? addMark(world, camera.toWorld(screen))).id;
+}
+
+/** Merker ekkoet nærmest trykket, eller selve stedet når ingen ekko er i nærheten. */
+function markEcho(offset: Point): void {
+  const { position } = world.vessel;
+  const point = { x: position.x + offset.x, y: position.y + offset.y };
+  let best: { position: Point; miles: number } | null = null;
+  // Det nyeste ekkoet vinner når flere ligger like nær.
+  for (const echo of world.echoes) {
+    const at = echoPosition(echo);
+    // På skjermen ligger ekkoet i forhold til der skipet var.
+    const drawn = {
+      x: position.x + at.x - echo.origin.x,
+      y: position.y + at.y - echo.origin.y,
+    };
+    const miles = distance(drawn, point);
+    if (miles < ECHO_REACH && miles <= (best?.miles ?? ECHO_REACH)) best = { position: at, miles };
+  }
+  selectAndReveal(addMark(world, best?.position ?? point));
+}
+
+/** Merker det dronene ser nå. Et depot som alt er merket, får ikke en ny markering. */
+function markScouted(): void {
+  for (const { kind, position } of scouted(world)) {
+    if (kind === 'wreck') continue;
+    const known = world.marks.find((mark) => distance(mark.position, position) < 0.1);
+    selectAndReveal(known ?? addMark(world, position, kind));
+  }
+}
+
+/** En markering satt fra en fane kan ligge utenfor det kartet viser. */
+function selectAndReveal(mark: Mark): void {
+  selectedMark = mark.id;
+  camera.reveal(world.vessel.position, mark.position);
+}
+
 function advance(seconds: number): void {
   if (world.defeat) return;
   pending += seconds * TIME_FACTOR * timeScale;
@@ -113,7 +173,7 @@ function advance(seconds: number): void {
       // Et skip på synsavstand krever raske valg, så hurtigspolingen stopper.
       // Et missil er framme på noen sekunder, så spilleren får tid til å velge.
       if (event.type === 'incoming') paused = true;
-      if (event.type === 'sighted') timeScale = Math.min(timeScale, 1);
+      if (event.type === 'sighted' || event.type === 'scouted') timeScale = Math.min(timeScale, 1);
     }
     if (world.defeat || paused) timeScale = 0;
     if (paused) pending = 0;
@@ -124,8 +184,8 @@ function render(): void {
   if (camera.following) camera.center = world.vessel.position;
   follow.hidden = camera.following;
   const { clientWidth: width, clientHeight: height } = canvas;
-  const isUnfinished = drawMap({ ctx, width, height, camera }, world);
-  hud.update(world, { timeScale, showOldBearings });
+  const isUnfinished = drawMap({ ctx, width, height, camera, selectedMark }, world);
+  hud.update(world, { timeScale, showOldBearings, selectedMark });
   dirty = isUnfinished;
 }
 
@@ -144,7 +204,7 @@ function frame(now: number): void {
   requestAnimationFrame(frame);
 }
 
-attachMapInput(canvas, camera, () => (dirty = true), redraws(steerTo));
+attachMapInput(canvas, camera, () => (dirty = true), redraws(steerTo), redraws(holdMap));
 follow.addEventListener('click', redraws(() => (camera.following = true)));
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
