@@ -1,6 +1,6 @@
 import { CONFIG } from './config';
 import { bearingTo, distance, normalizeCourse, pointAlong, turnBetween, type Point } from './geometry';
-import { random, randomBetween, randomNormal } from './random';
+import { randomNormal } from './random';
 import { returnFire } from './threats';
 import { hunt, measureBearing, type World } from './world';
 
@@ -12,15 +12,15 @@ export interface Radar {
 
 /** Radaren til spilleren har mer å stille på. */
 export interface OwnRadar extends Radar {
-  /** Forsterkning fra 0 til 1. Mer gir lengre rekkevidde og mer støy. */
-  gain: number;
+  /** Valgt rekkevidde i nautiske mil. Lenger gjør at radaren også høres lenger unna. */
+  reach: number;
   /** Med sektor går strålen fram og tilbake rundt `course` i stedet for rundt hele horisonten. */
   sector: { on: boolean; course: number };
   /** 1 med klokka og -1 mot. */
   direction: 1 | -1;
 }
 
-/** Et lysende punkt på skjermen. Det kan være noe, eller bare støy. Målt fra skipet da det kom. */
+/** Et lysende punkt på skjermen. Målt fra skipet da det kom. */
 export interface Echo {
   /** Der skipet var da ekkoet kom. */
   origin: Point;
@@ -35,7 +35,7 @@ export function createOwnRadar(): OwnRadar {
   return {
     on: false,
     beam: 0,
-    gain: config.startGain,
+    reach: config.startReach,
     sector: { on: false, course: 0 },
     direction: 1,
   };
@@ -50,8 +50,8 @@ export function setRadar(world: World, on: boolean): void {
   world.radar.on = on;
 }
 
-export function setGain(world: World, gain: number): void {
-  world.radar.gain = Math.min(1, Math.max(0, gain));
+export function setReach(world: World, miles: number): void {
+  world.radar.reach = Math.min(config.range, Math.max(config.minRange, miles));
 }
 
 /** Retter sektoren mot en kurs og slår den på. */
@@ -65,9 +65,9 @@ export function setSector(world: World, on: boolean): void {
   if (!on) radar.direction = 1;
 }
 
-/** Så langt unna gir et mål ekko med denne forsterkningen. */
-export function radarReach(gain: number): number {
-  return config.minRange + gain * (config.range - config.minRange);
+/** Så langt unna høres spillerens radar med rekkevidden som er valgt. */
+export function heardAt(reach: number): number {
+  return (reach * config.exposureRange) / config.range;
 }
 
 /** Om strålen passerer målet i dette steget. */
@@ -80,9 +80,8 @@ export function sweepOwnRadar(world: World): void {
   const { radar } = world;
   world.echoes = world.echoes.filter((e) => world.time - e.time < config.echoSeconds);
   if (!radar.on) return;
-  // Jammeren overdøver skipets egen radar, men den kan fortsatt høres.
+  // Jammeren blinder skipets egen radar, men den kan fortsatt høres.
   if (!world.jammer.on) paintTargets(world);
-  paintNoise(world);
   exposeShip(world);
   turnBeam(radar);
 }
@@ -90,13 +89,10 @@ export function sweepOwnRadar(world: World): void {
 function paintTargets(world: World): void {
   const { radar, stranger } = world;
   const here = world.vessel.position;
-  const reach = radarReach(radar.gain);
   const paint = (position: Point): boolean => {
     const course = bearingTo(here, position);
     const miles = distance(here, position);
-    if (miles > reach || !beamPasses(radar.beam, radar.direction, course)) return false;
-    // Ytterst i rekkevidden kommer ekkoet bare noen ganger.
-    if (random(world) > (reach - miles) / config.fringe) return false;
+    if (miles > radar.reach || !beamPasses(radar.beam, radar.direction, course)) return false;
     addEcho(
       world,
       course + randomNormal(world) * config.courseError,
@@ -109,15 +105,6 @@ function paintTargets(world: World): void {
   for (const threat of world.threats) {
     if (paint(threat.position)) threat.echoed = true;
   }
-}
-
-/** Falske ekko. De kommer på nye steder hver runde, mens et mål blir stående. */
-function paintNoise(world: World): void {
-  const { gain, beam, sector } = world.radar;
-  const share = sector.on ? config.sectorNoise : 1;
-  const perRound = world.jammer.on ? config.jammedNoise : config.noise * gain ** 3 * share;
-  if (random(world) >= (perRound * config.degreesPerSecond) / 360) return;
-  addEcho(world, beam, config.range * Math.sqrt(randomBetween(world, 0.02, 1)));
 }
 
 function addEcho(world: World, course: number, miles: number): void {
@@ -134,7 +121,7 @@ function exposeShip(world: World): void {
   const { radar, stranger } = world;
   const here = world.vessel.position;
   const there = stranger.vessel.position;
-  if (stranger.destroyed || distance(here, there) > config.exposureRange) return;
+  if (stranger.destroyed || distance(here, there) > heardAt(radar.reach)) return;
   if (!beamPasses(radar.beam, radar.direction, bearingTo(here, there))) return;
   const course = measureBearing(world, there, here);
   hunt(world, 'heard', pointAlong(there, course, CONFIG.stranger.chaseBearing));

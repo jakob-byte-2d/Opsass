@@ -509,6 +509,7 @@ button:disabled {
 /* Åtte faner får bare plass med mindre skrift på de smaleste telefonene. */
 @media (max-width: 379px) {
   .tabs button {
+    min-width: 28px;
     font-size: 11px;
   }
 

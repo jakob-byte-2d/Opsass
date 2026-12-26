@@ -18,7 +18,9 @@ Et mobilspill om å navigere og kjempe med luftskip, og senere kanskje en flåte
 - Kursen vises som en stripe på kartet.
 - Kartet skal vise verden ovenfra med kolonner og rader, og ellers så lite informasjon som mulig. Alt instrumentene måler, vises i fanene.
 - Spilleren skal kunne lage markeringer på kartet, for eksempel ut fra radaren eller det dronene oppdager. Formene og betjeningen er forslag. At kursstripa blir stående, er Claudes tolkning.
-- Radaren skal kjennes som en ekte radar, med rund skjerm, ekko som falmer, forsterkning og sektor.
+- Mens et instrument stilles inn, vises siktet på kartet, så spilleren ser hvor det peker.
+- Radaren skal kjennes som en ekte radar, med rund skjerm, ekko som falmer og sektor. Den skal ikke ha støy, for det gjorde den vanskelig å lese.
+- Skipet skal ha et våpen for kort hold. At det er kanoner, og hvordan de virker, er forslag.
 - Droner får sin egen fane. Hva dronene gjør, er ikke bestemt av Jakob ennå.
 - Spillet får jammer og kodede meldinger. Jammeren forstyrrer radar og missiler, men røper skipet. Spilleren samler nøkler for å lese fiendens radio. Detaljene er forslag.
 - Drivstoff er droppet inntil videre.
@@ -32,7 +34,7 @@ Et mobilspill om å navigere og kjempe med luftskip, og senere kanskje en flåte
 
 ## Fanene
 
-Kartet, tiden og statusen øverst er alltid synlige. Fanen bytter bare ut panelet under kartet. Alle åtte er bygget.
+Kartet, tiden og statusen øverst er alltid synlige. Fanen bytter bare ut panelet under kartet. Alle ni er bygget.
 
 | Fane | Hva den gjør | Status |
 | --- | --- | --- |
@@ -42,10 +44,11 @@ Kartet, tiden og statusen øverst er alltid synlige. Fanen bytter bare ut panele
 | Radio | Søk på frekvenser etter spor til depoter og kodede meldinger fra det fremmede skipet | Bygget |
 | Infrarødt | Passivt søk på kort hold, som ikke avslører skipet | Bygget |
 | Missiler | Kamp på avstand | Bygget |
+| Kanon | Skyter på kort hold, men må siktes for hånd | Bygget |
 | Droner | Speiding foran skipet, uten å sende signaler | Bygget som forslag |
 | Jammer | Forstyrrer radar og missiler, men høres langt unna | Bygget |
 
-## Nå: åtte faner og et fremmed skip
+## Nå: ni faner og et fremmed skip
 
 Ett luftskip på et åpent, tomt kart med tre skjulte depoter og ett fremmed skip. Spilleren kan finne depotene stille, med radio og så infrarødt, eller raskt med radar, som kan høres. Kartet er vunnet når alle tre depotene er funnet, og tapt hvis det fremmede skipet tar igjen spilleren eller skyter ned skipet.
 
@@ -63,7 +66,8 @@ Ett luftskip på et åpent, tomt kart med tre skjulte depoter og ett fremmed ski
 - Egne droner, missiler og narremål vises også. Et missil mot spilleren vises når det er nær nok til å se.
 - Landskapet lages av frøet til kartet og er bare til å se på. Det gjør at spilleren ser at skipet flytter seg.
 - Kolonne A til X og rad 1 til 24 vises med tynne linjer, og navnene følger kanten av skjermen. Det er de samme rutene som radioen bruker.
-- Det er ingen ringer eller linjer fra instrumentene på kartet. Meldinger kommer kort øverst.
+- Siktet vises bare mens spilleren stiller inn radar, infrarødt, missiler, kanoner eller droner, og i fire sekunder etterpå. Når siktet lenger enn kartet viser, zoomer det ut så lenge og så tilbake igjen.
+- Ellers er det ingen ringer eller linjer fra instrumentene på kartet. Meldinger kommer kort øverst.
 
 ### Markeringer
 
@@ -78,16 +82,16 @@ Ett luftskip på et åpent, tomt kart med tre skjulte depoter og ett fremmed ski
 - Skjermen er rund, med skipet i midten og nord opp. Ringene ligger på 4 og 8 nm, og kanten er 12 nm.
 - Et ekko er en bue uten navn. Den lyser når strålen treffer, og falmer over tre runder. Et mål i fart etterlater derfor et spor.
 - Spillet sier ikke hva et ekko er, og setter det ikke på kartet av seg selv. Spilleren leser av retning og avstand, eller merker det.
-- **Forsterkning** styrer hvor svake ekko som vises. Rekkevidden går fra 4 nm uten til 12 nm med full forsterkning. Støyen er omtrent 3 falske ekko per runde på 50 %, 8 på 70 % og 24 på 100 %.
-- Støy kommer på nye steder hver runde, mens et mål blir stående. Slik kan spilleren skille dem.
-- **Sektor** søker i 60° i stedet for rundt. Strålen kommer tilbake oftere, støyen er lavere, og et skip utenfor sektoren hører ikke radaren. Spilleren drar i skjermen for å rette den.
+- Alle ekko kommer fra noe som er der. Det er ingen støy.
+- **Rekkevidden** velges med en skyver, fra 4 til 12 nm. Radaren høres dobbelt så langt unna som den ser, så kort rekkevidde er tryggere. Dette erstatter forsterkningen, som ikke kostet noe uten støy.
+- **Sektor** søker i 60° i stedet for rundt. Strålen kommer tilbake oftere, og et skip utenfor sektoren hører ikke radaren. Spilleren drar i skjermen for å rette den.
 - Et missil gir ekko som alt annet, men spillet varsler når det første kommer.
 
 ### Jammer
 
 - Mens den er på, ser ikke den fremmede radaren skipet, og søkerne i missilene mister det. Det gjelder innen 10 nm.
 - Et missil som ikke ser skipet, flyr rett fram, men finner det likevel på 1 nm. Skipet må derfor fly på tvers for å slippe unna.
-- Den blinder også egen radar, som da bare viser støy.
+- Den blinder også egen radar, som da ikke viser noe.
 - Den høres på 36 nm, lenger enn radaren, og gir det fremmede skipet en peiling hvert andre minutt.
 - Full lading varer i 10 minutter og tar 30 minutter å få tilbake.
 
@@ -130,6 +134,16 @@ Dette er Claudes forslag til hva dronene gjør.
 - Den ser 3 nm rundt seg hele veien. Den kjenner igjen både depoter og skip, der radaren bare gir et ekko.
 - Et depot dronen ser, vises på kartet, og fanen gir retning og avstand. Skipet må selv fly dit for at det skal telle.
 - Dronen sender ikke noe som kan høres. Kommer den nærmere enn 1,5 nm fra det fremmede skipet, blir den skutt ned, og skipet får retningen mot spilleren.
+
+### Kanoner
+
+Dette er Claudes forslag til kortdistansevåpenet.
+
+- Kanonene rekker 3 nm, like langt som skipet ser et annet skip. Spilleren velger retning i skiva, og −1 og +1 finjusterer.
+- En salve er fem granater som flyr rett fram og sprer seg litt. De følger ikke målet, så spilleren må rette siktet selv. Kort hold gir flere treff.
+- Det tar 30 sekunder i spillet å lade, som er ett sekund på klokka ved 1×.
+- Skipet har 8 salver, og hvert depot gir 3 til. Det fremmede skipet tåler 10 granater, mens ett missil er nok.
+- Det fremmede skipet har ikke kanoner. Det skyter bare missiler, og tar spilleren igjen på 0,7 nm.
 
 ### Trykk på kartet
 
@@ -193,14 +207,25 @@ Tallene ligger i `src/sim/config.ts`.
 - Fra stopp til full fart tar det omtrent tre minutter i spillet.
 - Ved full fart svinger skipet opptil 42° i minuttet. Svinghastigheten synker med farten, så svingen blir omtrent like vid uansett fart.
 - Ved 1× går det 30 sekunder i spillet per sekund på klokka, og ved 4× går det to minutter.
-- Radaren ser opptil 12 nm og kan høres på 24 nm. En runde tar to minutter i spillet.
+- Radaren ser 4 til 12 nm og kan høres på det dobbelte. En runde tar to minutter i spillet.
 - Hvert depot ligger 14 til 20 nm fra det forrige, og alle ligger utenfor radaren fra start.
 - Skipet ser et depot på 1 nm og et annet skip på 3 nm.
 - Peilefeilen har et standardavvik på 3° og er aldri over 7°.
 
 ### Det vi vet om balansen
 
-Tallene under er fra før radaren fikk støy og sektor. Treff etter radarkontakt er trolig for høye nå, siden spilleren selv må finne målet blant ekkoene.
+Kanonene er målt med en automatisk spiller som skjøt hver gang de var ladd:
+
+| Siktefeil (standardavvik) | Vant dueller mot et skip som kom rett mot spilleren, av 200 |
+| --- | --- |
+| 0° | 98,5 % |
+| 2° | 84,5 % |
+| 4° | 27 % |
+| 8° | 3 % |
+
+Siktet avgjør altså mye. En spiller som fløy rett mot depotene med radaren på full rekkevidde, brukte narremål og aldri flyktet, vant 69 % av 100 kart med kanoner (4° siktefeil) og 15 % uten. Å bli tatt igjen falt fra 66 % til 12 %. Skipet som jakter, er altså mye mindre farlig enn før, og kanoner på det kan rette opp balansen.
+
+Tallene videre er fra før kanonene og før radaren ble endret.
 
 Målt på 100 kart etter at jammeren kom. Drivstoff var med, men tanken gikk aldri tom i denne målingen.
 
@@ -283,6 +308,7 @@ Kartet er et dempet landskap sett ovenfra, med mørk petroleumsfarge rundt. Gult
 - Hvor tregt skal skipet svare på ny kurs og fart?
 - Skal skipet kunne gå bakover?
 - Skal kursstripa bli på kartet?
+- Skal det fremmede skipet også ha kanoner?
 
 ## Ikke bygget ennå
 

@@ -9,7 +9,7 @@ import {
   type World,
   type WorldEvent,
 } from '../src/sim/world';
-import { setRadar } from '../src/sim/radar';
+import { setRadar, setReach } from '../src/sim/radar';
 
 const SEEDS = Array.from({ length: 200 }, (_, i) => i + 1);
 const { depots, radar } = CONFIG;
@@ -183,6 +183,7 @@ describe('det fremmede skipet', () => {
   test('gir opp når det ikke får nye spor', () => {
     const world = worldWith();
     placeStranger(world, 90, 20, false);
+    setReach(world, radar.range);
     setRadar(world, true);
     run(world, ROUND + 1);
     expect(world.stranger.hunt).not.toBeNull();

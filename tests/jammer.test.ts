@@ -74,8 +74,7 @@ test('blinder også egen radar', () => {
   setJammer(world, true);
   run(world, 240);
   const steady = () => world.echoes.filter((e) => e.course > 85 && e.course < 95 && Math.abs(e.miles - 6) < 0.4);
-  expect(steady().length).toBeLessThan(2);
-  expect(world.echoes.length).toBeGreaterThan(100);
+  expect(world.echoes).toEqual([]);
   setJammer(world, false);
   run(world, 360);
   expect(steady()).toHaveLength(3);

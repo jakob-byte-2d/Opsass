@@ -4,7 +4,7 @@ import { distance, pointAlong } from '../src/sim/geometry';
 import { dropDecoy, knownThreats, type Threat } from '../src/sim/threats';
 import { orderSpeed } from '../src/sim/vessel';
 import { advanceWorld, createWorld, type World, type WorldEvent } from '../src/sim/world';
-import { setRadar } from '../src/sim/radar';
+import { setRadar, setReach } from '../src/sim/radar';
 
 const { threats } = CONFIG;
 
@@ -81,6 +81,7 @@ describe('det fremmede skipet skyter', () => {
     const world = emptyWorld();
     // For langt unna til å treffe, men nær nok til å høre.
     placeStranger(world, 90, 23.5);
+    setReach(world, CONFIG.radar.range);
     setRadar(world, true);
     run(world, threats.aimSeconds + 130);
     expect(world.stranger.stock).toBe(threats.stock - 1);

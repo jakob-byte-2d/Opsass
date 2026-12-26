@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import { pointAlong } from '../src/sim/geometry';
 import { addMark, removeMark, setMarkKind } from '../src/sim/marks';
-import { echoPosition, setGain, setRadar } from '../src/sim/radar';
+import { echoPosition, setRadar } from '../src/sim/radar';
 import { orderSpeed } from '../src/sim/vessel';
 import { advanceWorld, createWorld } from '../src/sim/world';
 
@@ -36,7 +36,6 @@ test('et ekko peker på stedet det kom fra, også når skipet flyr', () => {
   world.depots[0].position = place;
   world.vessel.speed = 20;
   orderSpeed(world.vessel, 20);
-  setGain(world, 0.3);
   setRadar(world, true);
   for (let i = 0; i < 300; i++) advanceWorld(world);
   const hits = world.echoes.filter((e) => {

@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { CONFIG } from '../src/sim/config';
 import { pointAlong, turnBetween } from '../src/sim/geometry';
-import { aimSector, radarReach, setGain, setRadar, setSector, type Echo } from '../src/sim/radar';
+import { aimSector, heardAt, setRadar, setReach, setSector, type Echo } from '../src/sim/radar';
 import { advanceWorld, createWorld, sights, type World } from '../src/sim/world';
 
 const { radar } = CONFIG;
@@ -44,10 +44,14 @@ function near(echoes: Echo[], course: number, miles: number): Echo[] {
 }
 
 describe('ekko', () => {
+  test('kommer bare fra noe som er der', () => {
+    const world = worldWith(0, 900);
+    expect(collect(world, 5 * ROUND)).toEqual([]);
+  });
+
   test('kommer én gang per runde der målet er, i alle retninger', () => {
     for (let course = 0; course < 360; course += 7) {
       const world = worldWith(course, 5);
-      setGain(world, 0.3);
       expect(near(collect(world, 3 * ROUND), course, 5).length).toBeGreaterThanOrEqual(3);
     }
   });
@@ -68,24 +72,32 @@ describe('ekko', () => {
   });
 
   test('kommer ikke fra et mål utenfor rekkevidden', () => {
-    const world = worldWith(90, radarReach(0.2) + 0.5);
-    setGain(world, 0.2);
-    expect(near(collect(world, 5 * ROUND), 90, radarReach(0.2) + 0.5)).toEqual([]);
+    const world = worldWith(90, 6.5);
+    setReach(world, 6);
+    expect(collect(world, 5 * ROUND)).toEqual([]);
   });
 });
 
-describe('forsterkning', () => {
-  test('mer gir lengre rekkevidde, men også mer støy', () => {
-    const noise = (gain: number) => {
+describe('rekkevidde', () => {
+  test('lenger gjør at radaren høres lenger unna', () => {
+    const hears = (reach: number) => {
       const world = worldWith(0, 900);
-      setGain(world, gain);
-      return collect(world, 10 * ROUND).length / 10;
+      placeStranger(world, 90, 15);
+      setReach(world, reach);
+      collect(world, ROUND + 1);
+      return world.stranger.hunt !== null;
     };
-    expect(radarReach(1)).toBe(radar.range);
-    expect(radarReach(0)).toBe(radar.minRange);
-    expect(noise(0)).toBe(0);
-    expect(noise(0.5)).toBeLessThan(6);
-    expect(noise(1)).toBeGreaterThan(radar.noise * 0.7);
+    expect(hears(radar.range)).toBe(true);
+    expect(hears(6)).toBe(false);
+    expect(heardAt(radar.range)).toBe(radar.exposureRange);
+  });
+
+  test('holder seg innenfor det radaren klarer', () => {
+    const world = createWorld(1);
+    setReach(world, 100);
+    expect(world.radar.reach).toBe(radar.range);
+    setReach(world, 0);
+    expect(world.radar.reach).toBe(radar.minRange);
   });
 });
 

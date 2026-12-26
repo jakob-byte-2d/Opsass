@@ -8,6 +8,7 @@ import {
 } from './geometry';
 import { addKey, createCodedStation, receiveCoded, type CodedStation } from './codes';
 import { advanceDrones, type Hangar } from './drones';
+import { advanceGuns, createGuns, type Guns } from './guns';
 import { watchHeat } from './infrared';
 import { advanceJammer, isJammed, type Jammer } from './jammer';
 import type { Mark } from './marks';
@@ -55,6 +56,8 @@ export interface Stranger {
   /** Missiler som er igjen, og når neste er klart. */
   stock: number;
   reloadedAt: number;
+  /** Granater det fortsatt tåler. */
+  hull: number;
   destroyed: boolean;
   track: Track;
 }
@@ -89,6 +92,7 @@ export interface World {
   bearings: Bearing[];
   launcher: Launcher;
   missiles: Missile[];
+  guns: Guns;
   hangar: Hangar;
   threats: Threat[];
   decoys: { stock: number; burning: Decoy[] };
@@ -116,6 +120,8 @@ export type WorldEvent =
   | { type: 'locked' }
   | { type: 'hit' }
   | { type: 'missed' }
+  /** En salve er ferdig, med så mange treff. */
+  | { type: 'salvo'; hits: number }
   | { type: 'scouted'; number: number; kind: 'depot' | 'vessel' }
   | { type: 'droneHome' }
   | { type: 'droneLost' }
@@ -166,6 +172,7 @@ export function createWorld(seed: number): World {
       seekFrom: 10,
     },
     missiles: [],
+    guns: createGuns(),
     hangar: {
       ready: CONFIG.drones.count,
       course: 0,
@@ -226,6 +233,7 @@ function createStranger(source: RandomSource, start: Point, depots: Point[]): St
     hunt: null,
     stock: CONFIG.threats.stock,
     reloadedAt: 0,
+    hull: CONFIG.stranger.hull,
     destroyed: false,
     track: unknownTrack(),
   };
@@ -275,6 +283,7 @@ export function advanceWorld(world: World): WorldEvent[] {
   advanceStranger(world);
   advanceJammer(world, events);
   advanceMissiles(world, events);
+  advanceGuns(world, events);
   advanceDrones(world, events);
   advanceThreats(world, events);
   if (world.defeat) return events;
@@ -395,6 +404,7 @@ function lookOut(world: World, events: WorldEvent[]): void {
       see(world, track);
       depot.found = true;
       world.launcher.stock += CONFIG.missiles.depotStock;
+      world.guns.stock += CONFIG.guns.depotStock;
       addKey(world);
       const remaining = world.depots.filter((d) => !d.found).length;
       events.push({ type: 'discovered', number: track.number!, remaining });

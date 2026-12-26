@@ -4,7 +4,8 @@ import { intercept } from '../sim/codes';
 import { heatSources } from '../sim/infrared';
 import { radioClues, radioStrength } from '../sim/radio';
 import { knownThreats } from '../sim/threats';
-import type { World } from '../sim/world';
+import { sights, type World } from '../sim/world';
+import { circle, O, ray, shade, toRadians, traceSeekField, wedge } from './canvas';
 import { formatCourse, formatFrequency, formatShare } from './format';
 import { PALETTE } from './palette';
 
@@ -14,7 +15,6 @@ const RADAR_RING = 4;
 const ECHO_HALF = 4;
 /** Halen bak strålen, i grader. */
 const TAIL = 50;
-const O = { x: 0, y: 0 };
 
 /** Radarskjermen: skipet i midten og nord opp. Et ekko lyser der det var, og falmer. */
 export function drawRadarScope(ctx: CanvasRenderingContext2D, size: number, world: World): void {
@@ -198,7 +198,7 @@ export function drawInfraredScope(ctx: CanvasRenderingContext2D, size: number, w
 
 /** Siktet for missiler: retning, der søket begynner, og feltet det dekker. */
 export function drawLauncherScope(ctx: CanvasRenderingContext2D, size: number, world: World): void {
-  const { maxSeekFrom, seekLength, seekerRange, seekerField } = CONFIG.missiles;
+  const { maxSeekFrom, seekLength, seekerRange } = CONFIG.missiles;
   const { course, seekFrom } = world.launcher;
   const radius = beginScope(ctx, size);
   const range = maxSeekFrom + seekLength + seekerRange;
@@ -207,23 +207,34 @@ export function drawLauncherScope(ctx: CanvasRenderingContext2D, size: number, w
   drawTicks(ctx, radius);
   drawHeading(ctx, radius, world.vessel.heading);
 
-  // Feltet er kjeglen til søkeren, dratt fra der søket begynner til der det slutter.
-  const start = pointAlong(O, course, seekFrom * scale);
-  const end = pointAlong(O, course, (seekFrom + seekLength) * scale);
-  const reach = seekerRange * scale;
-  const half = seekerField / 2;
-  const right = pointAlong(start, course + half, reach);
   ctx.strokeStyle = ctx.fillStyle = PALETTE.dangerOnDark;
   ctx.lineWidth = 2;
   ray(ctx, course, 0, seekFrom * scale);
-  ctx.beginPath();
-  ctx.moveTo(start.x, start.y);
-  ctx.arc(end.x, end.y, reach, toRadians(course - half), toRadians(course + half));
-  ctx.lineTo(right.x, right.y);
-  ctx.closePath();
+  traceSeekField(ctx, O, course, seekFrom, scale);
   shade(ctx);
 
   for (const missile of world.missiles) drawPlaced(ctx, missile.position, world, scale, radius);
+  drawHandle(ctx, radius, course);
+  ctx.restore();
+}
+
+/** Siktet for kanonene: spredningen, og skipet når det er på synsavstand. */
+export function drawGunScope(ctx: CanvasRenderingContext2D, size: number, world: World): void {
+  const { range, spread } = CONFIG.guns;
+  const { course } = world.guns;
+  const radius = beginScope(ctx, size);
+  const scale = radius / range;
+  drawRings(ctx, radius, range, 1);
+  drawTicks(ctx, radius);
+  drawHeading(ctx, radius, world.vessel.heading);
+  ctx.strokeStyle = ctx.fillStyle = PALETTE.beam;
+  ctx.lineWidth = 1.5;
+  wedge(ctx, O, radius, course, spread * 4);
+  shade(ctx);
+  ctx.fillStyle = PALETTE.dangerOnDark;
+  for (const { kind, position } of sights(world)) {
+    if (kind === 'vessel') drawPlaced(ctx, position, world, scale, radius);
+  }
   drawHandle(ctx, radius, course);
   ctx.restore();
 }
@@ -246,13 +257,6 @@ export function drawDroneScope(ctx: CanvasRenderingContext2D, size: number, worl
   for (const drone of out) drawPlaced(ctx, drone.position, world, scale, radius);
   drawHandle(ctx, radius, course);
   ctx.restore();
-}
-
-function shade(ctx: CanvasRenderingContext2D): void {
-  ctx.globalAlpha = 0.35;
-  ctx.fill();
-  ctx.globalAlpha = 1;
-  ctx.stroke();
 }
 
 /** En prikk der noe er i forhold til skipet. */
@@ -328,11 +332,6 @@ export function drawJammerGauge(ctx: CanvasRenderingContext2D, size: number, wor
   ctx.restore();
 }
 
-/** Lerretet måler vinkler fra øst, kursene fra nord. */
-function toRadians(course: number): number {
-  return ((course - 90) * Math.PI) / 180;
-}
-
 function drawTicks(ctx: CanvasRenderingContext2D, radius: number): void {
   ctx.strokeStyle = PALETTE.scopeText;
   for (let degrees = 0; degrees < 360; degrees += 10) {
@@ -363,17 +362,4 @@ function drawHeading(ctx: CanvasRenderingContext2D, radius: number, heading: num
   ctx.strokeStyle = PALETTE.courseOnDark;
   ctx.lineWidth = 2;
   ray(ctx, heading, 0, radius);
-}
-
-function ray(ctx: CanvasRenderingContext2D, course: number, from: number, to: number): void {
-  const [a, b] = [pointAlong(O, course, from), pointAlong(O, course, to)];
-  ctx.beginPath();
-  ctx.moveTo(a.x, a.y);
-  ctx.lineTo(b.x, b.y);
-  ctx.stroke();
-}
-
-function circle(ctx: CanvasRenderingContext2D, radius: number, center: Point = O): void {
-  ctx.beginPath();
-  ctx.arc(center.x, center.y, radius, 0, Math.PI * 2);
 }

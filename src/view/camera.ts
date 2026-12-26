@@ -3,11 +3,14 @@ import type { Point } from '../sim/geometry';
 /** Så mange nautiske mil vises på skjermens korteste side før spilleren zoomer. */
 const DEFAULT_SPAN = 9;
 /** Langt nok ut til å se en drone helt ute. */
-const MIN_ZOOM = 0.07;
+const MIN_ZOOM = 0.06;
 const MAX_ZOOM = 5;
 
 /** Luft rundt et punkt som skal synes, med plass til knappene nederst. */
 const REVEAL_MARGIN = { x: 40, y: 90 };
+
+/** Luft mellom det lengste siktet og kanten av kartet. */
+const PEEK_MARGIN = 16;
 
 /** Oversetter mellom kartet (nautiske mil) og skjermen (CSS-piksler). */
 export class Camera {
@@ -17,6 +20,8 @@ export class Camera {
   private width = 1;
   private height = 1;
   private zoom = 1;
+  /** Utsnittet spilleren hadde før `peek`. */
+  private home: { center: Point; following: boolean; zoom: number } | null = null;
 
   resize(width: number, height: number): void {
     this.width = Math.max(1, width);
@@ -42,8 +47,28 @@ export class Camera {
     };
   }
 
+  /**
+   * Viser alt innen `miles` fra skipet for en stund. Bare avstanden teller, så kartet ligger
+   * rolig mens et sikte dreies.
+   */
+  peek(vessel: Point, miles: number): void {
+    this.home ??= { center: this.center, following: this.following, zoom: this.zoom };
+    this.following = true;
+    this.center = vessel;
+    const side = Math.min(this.width, this.height);
+    const fit = ((side / 2 - PEEK_MARGIN) / miles) * (DEFAULT_SPAN / side);
+    this.zoom = Math.max(MIN_ZOOM, Math.min(this.home.zoom, fit));
+  }
+
+  /** Tilbake til utsnittet før `peek`, hvis ikke spilleren har flyttet kartet selv. */
+  endPeek(): void {
+    if (this.home) Object.assign(this, this.home);
+    this.home = null;
+  }
+
   /** Følger skipet, og zoomer ut akkurat så langt at punktet synes. */
   reveal(vessel: Point, p: Point): void {
+    this.endPeek();
     this.following = true;
     this.center = vessel;
     const at = this.toScreen(p);
@@ -58,12 +83,14 @@ export class Camera {
   }
 
   pan(dx: number, dy: number): void {
+    this.home = null;
     this.following = false;
     this.center = { x: this.center.x - dx / this.scale, y: this.center.y - dy / this.scale };
   }
 
   /** Punktet under fingrene blir liggende, eller skipet når kameraet følger det. */
   zoomAt(screen: Point, factor: number): void {
+    this.home = null;
     const before = this.toWorld(screen);
     this.zoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, this.zoom * factor));
     if (this.following) return;

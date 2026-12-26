@@ -2,14 +2,15 @@ import { CONFIG } from '../sim/config';
 import { intercept, type Intercept } from '../sim/codes';
 import type { Point } from '../sim/geometry';
 import { cellCorner, cellOf, type Cell } from '../sim/grid';
+import { canFire } from '../sim/guns';
 import { heatSources } from '../sim/infrared';
 import { canJam } from '../sim/jammer';
 import { canLaunch } from '../sim/missiles';
 import type { MarkKind } from '../sim/marks';
-import { radarReach } from '../sim/radar';
+import { heardAt } from '../sim/radar';
 import { radioClues, radioStrength } from '../sim/radio';
 import { knownThreats } from '../sim/threats';
-import { allDepotsFound, scouted, type Clue, type World, type WorldEvent } from '../sim/world';
+import { allDepotsFound, scouted, sights, type Clue, type World, type WorldEvent } from '../sim/world';
 import { fitCanvas } from './canvas';
 import { Compass } from './compass';
 import { attachDial } from './dial';
@@ -17,6 +18,7 @@ import {
   angleToFrequency,
   drawInfraredScope,
   drawDroneScope,
+  drawGunScope,
   drawLauncherScope,
   drawJammerGauge,
   drawListeningScope,
@@ -63,7 +65,7 @@ export interface HudActions {
   onSpeed: (knots: number) => void;
   onTimeScale: (scale: number) => void;
   onRadar: () => void;
-  onGain: (gain: number) => void;
+  onReach: (miles: number) => void;
   /** Slår sektoren av eller på. */
   onSector: () => void;
   onSectorCourse: (degrees: number) => void;
@@ -85,6 +87,9 @@ export interface HudActions {
   onMissileCourseBy: (degrees: number) => void;
   onSeekDistance: (miles: number) => void;
   onLaunch: () => void;
+  onGunCourse: (degrees: number) => void;
+  onGunCourseBy: (degrees: number) => void;
+  onFire: () => void;
   onDroneCourse: (degrees: number) => void;
   onDroneCourseBy: (degrees: number) => void;
   onDroneDistance: (miles: number) => void;
@@ -110,7 +115,7 @@ export class Hud {
   private readonly radarToggle = byId('radar-toggle');
   private readonly radarSearch = byId('radar-search');
   private readonly sectorToggle = byId('sector-toggle');
-  private readonly gainSlider: ValueSlider;
+  private readonly reachSlider: ValueSlider;
   private readonly scope = byId<HTMLCanvasElement>('scope');
   private readonly scopeCtx = this.scope.getContext('2d')!;
   private readonly listeningLamp = byId('listening-lamp');
@@ -135,6 +140,12 @@ export class Hud {
   private readonly launcherScope = byId<HTMLCanvasElement>('launcher-scope');
   private readonly launcherCtx = this.launcherScope.getContext('2d')!;
   private readonly launchButton = byId<HTMLButtonElement>('launch');
+  private readonly gunStatus = byId('gun-status');
+  private readonly gunAim = byId('gun-aim');
+  private readonly gunTarget = byId('gun-target');
+  private readonly gunScope = byId<HTMLCanvasElement>('gun-scope');
+  private readonly gunCtx = this.gunScope.getContext('2d')!;
+  private readonly fireButton = byId<HTMLButtonElement>('fire');
   private readonly dronesLamp = byId('drones-lamp');
   private readonly droneStatus = byId('drone-status');
   private readonly droneAim = byId('drone-aim');
@@ -172,6 +183,11 @@ export class Hud {
       actions.onTuneSteps,
     );
     attachDial(this.launcherScope, actions.onMissileCourse, actions.onMissileCourseBy);
+    attachDial(this.gunScope, actions.onGunCourse, actions.onGunCourseBy);
+    this.fireButton.addEventListener('click', actions.onFire);
+    for (const button of document.querySelectorAll<HTMLButtonElement>('[data-train]')) {
+      attachRepeat(button, () => actions.onGunCourseBy(Number(button.dataset.train)));
+    }
     attachDial(this.droneScope, actions.onDroneCourse, actions.onDroneCourseBy);
     this.sendButton.addEventListener('click', actions.onSendDrone);
     this.recallButton.addEventListener('click', actions.onRecallDrones);
@@ -198,10 +214,11 @@ export class Hud {
       },
       actions.onDroneDistance,
     );
-    this.gainSlider = new ValueSlider(
-      byId('gain'),
-      { min: 0, max: 100, step: 5, unit: 'prosent' },
-      (percent) => actions.onGain(percent / 100),
+    const { minRange, range } = CONFIG.radar;
+    this.reachSlider = new ValueSlider(
+      byId('radar-reach'),
+      { min: minRange, max: range, step: 1, unit: 'nautiske mil' },
+      actions.onReach,
     );
     attachDial(this.scope, actions.onSectorCourse, actions.onSectorCourseBy, (offset) => {
       const milesPerPixel = CONFIG.radar.range / scopeRadius(this.scope.clientWidth);
@@ -259,6 +276,7 @@ export class Hud {
     this.updateRadio(world);
     this.updateInfrared(world);
     this.updateLauncher(world);
+    this.updateGuns(world);
     this.updateDrones(world);
     this.updateDefence(world);
     this.updateJammer(world);
@@ -269,20 +287,23 @@ export class Hud {
   }
 
   private updateRadar(world: World): void {
-    const { on, gain, sector } = world.radar;
+    const { on, reach, sector } = world.radar;
     this.radarLamp.hidden = !on;
     // Skjult panel har ingen størrelse, og trenger ikke tegnes.
     if (this.scope.clientWidth === 0) return;
     this.radarToggle.textContent = on ? 'Slå av' : 'Slå på';
     press(this.radarToggle, on);
     press(this.sectorToggle, sector.on);
-    this.gainSlider.update(Math.round(gain * 100));
+    this.reachSlider.update(reach);
     this.scope.setAttribute('aria-valuenow', String(sector.course));
     this.scope.setAttribute('aria-valuetext', formatCourse(sector.course));
-    const { exposureRange } = CONFIG.radar;
-    this.radarStatus.textContent = on ? `På. Høres på ${exposureRange} nm.` : 'Av.';
+    this.radarStatus.textContent = !on
+      ? 'Av.'
+      : world.jammer.on
+        ? 'Blindet av jammeren.'
+        : `På. Høres på ${heardAt(reach)} nm.`;
     this.radarSearch.textContent =
-      `Rekker ${Math.round(radarReach(gain))} nm\n` +
+      `Rekker ${reach} nm\n` +
       (sector.on ? `Søker mot ${formatCourse(sector.course)}\n` : '') +
       'Trykk for å merke';
     fitCanvas(this.scope, this.scopeCtx);
@@ -379,6 +400,25 @@ export class Hud {
     drawLauncherScope(this.launcherCtx, this.launcherScope.clientWidth, world);
   }
 
+  private updateGuns(world: World): void {
+    if (this.gunScope.clientWidth === 0) return;
+    const { stock, course, readyAt } = world.guns;
+    this.gunScope.setAttribute('aria-valuenow', String(course));
+    this.gunScope.setAttribute('aria-valuetext', formatCourse(course));
+    this.gunStatus.textContent =
+      `${stock} ${stock === 1 ? 'salve' : 'salver'} igjen` +
+      (stock > 0 && world.time < readyAt ? '. Lader.' : '');
+    this.gunAim.textContent = `Retning ${formatCourse(course)}\nRekker ${CONFIG.guns.range} nm`;
+    this.gunTarget.replaceChildren(
+      ...sights(world)
+        .filter((s) => s.kind === 'vessel')
+        .map((s) => row(`Skip ${s.number}`, formatPlace(world.vessel.position, s.position))),
+    );
+    this.fireButton.disabled = !canFire(world);
+    fitCanvas(this.gunScope, this.gunCtx);
+    drawGunScope(this.gunCtx, this.gunScope.clientWidth, world);
+  }
+
   private updateDrones(world: World): void {
     const { ready, course, distance: miles, out } = world.hangar;
     this.dronesLamp.hidden = out.length === 0;
@@ -472,7 +512,7 @@ function describe(event: WorldEvent, world: World): string {
     case 'discovered':
       return event.remaining === 0
         ? 'Alle depotene er funnet.'
-        : `Depot ${event.number} er funnet. Du fikk ett missil og en kodenøkkel. ${event.remaining} igjen.`;
+        : `Depot ${event.number} er funnet. Du fikk ett missil, ${CONFIG.guns.depotStock} salver og en kodenøkkel. ${event.remaining} igjen.`;
     case 'message':
       return `Melding på ${formatFrequency(event.frequency)} MHz: depot i ${formatCell(event.column, event.row)}`;
     case 'heat':
@@ -510,6 +550,8 @@ function describe(event: WorldEvent, world: World): string {
       return 'Missilet har låst på et mål.';
     case 'hit':
       return 'Treff. Det fremmede skipet er ødelagt.';
+    case 'salvo':
+      return event.hits === 0 ? 'Salven bommet.' : `${event.hits} treff på det fremmede skipet.`;
     case 'missed':
       return 'Missilet fant ikke noe mål.';
   }

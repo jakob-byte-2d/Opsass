@@ -36,12 +36,12 @@
 
       <footer class="controls">
         <div id="tabs" class="tabs" role="tablist" aria-label="Systemer">
-          <button role="tab" id="tab-helm" aria-controls="panel-helm">Styring</button>
+          <button role="tab" id="tab-helm" aria-controls="panel-helm"><span class="long">Styring</span><abbr title="Styring">Styr</abbr></button>
           <button role="tab" id="tab-radar" aria-controls="panel-radar">
             Radar<i id="radar-lamp" class="lamp" hidden></i>
           </button>
           <button role="tab" id="tab-listening" aria-controls="panel-listening">
-            Lytting<i id="listening-lamp" class="lamp" hidden></i>
+            <span class="long">Lytting</span><abbr title="Lytting">Lytt</abbr><i id="listening-lamp" class="lamp" hidden></i>
           </button>
           <button role="tab" id="tab-radio" aria-controls="panel-radio">
             Radio<i id="radio-lamp" class="lamp" hidden></i>
@@ -50,13 +50,14 @@
             <span class="long">Infrarødt</span><abbr title="Infrarødt">IR</abbr><i id="infrared-lamp" class="lamp" hidden></i>
           </button>
           <button role="tab" id="tab-missiles" aria-controls="panel-missiles">
-            Missiler<i id="missiles-lamp" class="lamp" hidden></i>
+            <span class="long">Missiler</span><abbr title="Missiler">Miss</abbr><i id="missiles-lamp" class="lamp" hidden></i>
           </button>
+          <button role="tab" id="tab-guns" aria-controls="panel-guns">Kanon</button>
           <button role="tab" id="tab-drones" aria-controls="panel-drones">
             Droner<i id="drones-lamp" class="lamp" hidden></i>
           </button>
           <button role="tab" id="tab-jammer" aria-controls="panel-jammer">
-            Jammer<i id="jammer-lamp" class="lamp" hidden></i>
+            <span class="long">Jammer</span><abbr title="Jammer">Jam</abbr><i id="jammer-lamp" class="lamp" hidden></i>
           </button>
         </div>
         <div class="deck">
@@ -100,11 +101,11 @@
               <p id="radar-search"></p>
             </div>
             <div
-              id="gain"
+              id="radar-reach"
               class="lever dial value"
               role="slider"
               tabindex="0"
-              aria-label="Forsterkning"
+              aria-label="Rekkevidde for radar"
               aria-orientation="vertical"
             ></div>
             <div class="action nudge">
@@ -184,6 +185,27 @@
             ></div>
             <div class="action">
               <button id="launch" class="launch">Skyt</button>
+            </div>
+          </div>
+          <div id="panel-guns" class="panel" role="tabpanel" aria-labelledby="tab-guns" hidden>
+            <canvas
+              id="gun-scope"
+              class="scope dial"
+              role="slider"
+              tabindex="0"
+              aria-label="Retning for kanonene"
+              aria-valuemin="0"
+              aria-valuemax="359"
+            ></canvas>
+            <div class="readout">
+              <p id="gun-status"></p>
+              <p id="gun-aim"></p>
+              <ul id="gun-target" aria-label="Skip på synsavstand"></ul>
+            </div>
+            <div class="action nudge" role="group" aria-label="Kanoner">
+              <button data-train="-1" aria-label="1 grad mot babord">−1</button>
+              <button id="fire" class="launch">Skyt</button>
+              <button data-train="1" aria-label="1 grad mot styrbord">+1</button>
             </div>
           </div>
           <div id="panel-drones" class="panel aiming" role="tabpanel" aria-labelledby="tab-drones" hidden>

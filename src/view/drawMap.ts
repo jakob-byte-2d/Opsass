@@ -1,11 +1,13 @@
 import { CONFIG } from '../sim/config';
 import { pointAlong, type Point } from '../sim/geometry';
 import { cellCorner, columnName, rowName } from '../sim/grid';
+import type { Salvo } from '../sim/guns';
 import type { Mark } from '../sim/marks';
 import { knownThreats } from '../sim/threats';
 import { predictTrack, type Vessel } from '../sim/vessel';
 import { sights, type Sight, type World } from '../sim/world';
 import type { Camera } from './camera';
+import { drawAim, type Aim } from './drawAim';
 import { PALETTE } from './palette';
 import { drawTerrain } from './terrain';
 
@@ -21,21 +23,26 @@ export interface MapView {
   camera: Camera;
   /** Markeringen spilleren holder på med. */
   selectedMark: number | null;
+  /** Instrumentet spilleren stiller inn akkurat nå. */
+  aim: Aim | null;
 }
 
 /**
  * Kartet er verden sett ovenfra med rutenett: landskapet, det spilleren kan se, kursstripa og egne
- * markeringer. Det instrumentene måler, hører hjemme i fanene. Returnerer true når landskapet trenger ett bilde til.
+ * markeringer, og siktet mens et instrument stilles inn. Det instrumentene måler, hører hjemme i
+ * fanene. Returnerer true når landskapet trenger ett bilde til.
  */
 export function drawMap(view: MapView, world: World): boolean {
   const { ctx, width, height, camera } = view;
   const isUnfinished = drawTerrain(ctx, width, height, camera, world.seed);
   drawGrid(view);
+  if (view.aim) drawAim(view, world, view.aim);
   drawCourse(view, world.vessel);
   for (const sight of sights(world)) drawSight(view, sight);
   for (const mark of world.marks) drawMark(view, mark);
   for (const { position } of world.decoys.burning) drawFlare(view, position);
   for (const { position } of world.hangar.out) drawDrone(view, position);
+  for (const salvo of world.guns.salvos) drawSalvo(view, salvo);
   for (const { position, course } of world.missiles) drawDart(view, position, course);
   for (const { position } of knownThreats(world)) if (position) drawFlare(view, position);
   drawHull(view, world.vessel.position, world.vessel.heading, PALETTE.ink);
@@ -208,6 +215,24 @@ function drawDart({ ctx, camera }: MapView, position: Point, course: number): vo
   ctx.stroke();
   ctx.fill();
   ctx.restore();
+}
+
+/** Granatene som korte streker, så de synes selv om de er raske. */
+function drawSalvo({ ctx, camera }: MapView, { origin, courses, travelled }: Salvo): void {
+  ctx.lineCap = 'round';
+  for (const course of courses) {
+    const from = camera.toScreen(pointAlong(origin, course, Math.max(0, travelled - 0.3)));
+    const to = camera.toScreen(pointAlong(origin, course, travelled));
+    for (const [color, width] of [[PALETTE.ink, 5], [PALETTE.beam, 2.5]] as const) {
+      ctx.strokeStyle = color;
+      ctx.lineWidth = width;
+      ctx.beginPath();
+      ctx.moveTo(from.x, from.y);
+      ctx.lineTo(to.x, to.y);
+      ctx.stroke();
+    }
+  }
+  ctx.lineCap = 'butt';
 }
 
 /** Et lys mot landskapet: et narremål som brenner, eller et missil på vei. */

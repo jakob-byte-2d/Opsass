@@ -29,25 +29,17 @@ export const CONFIG = {
   },
 
   radar: {
-    /** Med full forsterkning. Kortere enn `depots.minStep`, så ingenting synes fra startpunktet. */
+    /** Lengste rekkevidde spilleren kan velge. Kortere enn `depots.minStep`, så ingenting synes fra startpunktet. */
     range: 12,
-    /** Uten forsterkning. */
     minRange: 4,
-    startGain: 0.7,
-    /** Så langt innenfor rekkevidden må et mål være for alltid å gi ekko. */
-    fringe: 1,
+    startReach: 10,
     /** Standardavvik i grader og nautiske mil. */
     courseError: 0.8,
     rangeError: 0.08,
-    /** Falske ekko per runde, med full forsterkning og med jammeren på. */
-    noise: 24,
-    jammedNoise: 200,
     /** Et ekko falmer over tre runder. */
     echoSeconds: 360,
     sectorWidth: 60,
-    /** Andelen av støyen som er igjen i en sektor, der strålen kommer innom oftere. */
-    sectorNoise: 0.3,
-    /** Radaren kan høres mye lenger unna enn den selv ser. */
+    /** Med lengste rekkevidde. Radaren høres alltid dobbelt så langt unna som den ser. */
     exposureRange: 24,
     /** En runde tar to minutter, fire sekunder på klokka ved 1×. */
     degreesPerSecond: 3,
@@ -133,6 +125,22 @@ export const CONFIG = {
     hitRange: 0.3,
   },
 
+  /** Kortdistansevåpenet. Det når like langt som skipet kan se et annet skip. */
+  guns: {
+    startStock: 8,
+    /** Så mange salver får skipet på hvert depot det finner. */
+    depotStock: 3,
+    /** Granater i hver salve, og standardavviket i retningen deres. */
+    shells: 5,
+    spread: 2,
+    speed: 900,
+    range: 3,
+    /** Så nær må en granat passere for å treffe. */
+    hitRange: 0.05,
+    /** Ett sekund på klokka ved 1×. */
+    reloadSeconds: 30,
+  },
+
   drones: {
     count: 2,
     speed: 60,
@@ -195,5 +203,7 @@ export const CONFIG = {
     /** Skipene ser hverandre på denne avstanden uten radar. */
     sightRange: 3,
     catchRange: 0.7,
+    /** Så mange granater tåler det. Ett missil er nok. */
+    hull: 10,
   },
 } as const;
