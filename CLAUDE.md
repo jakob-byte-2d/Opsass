@@ -34,7 +34,7 @@ Mobilspill om å navigere og kjempe med luftskip. Les `DESIGN.md` før du endrer
 - Skill mellom det spilleren har bestemt (`orderedCourse`, `orderedSpeed`) og det skipet gjør (`heading`, `speed`).
 - Kurs er grader med klokka fra nord, fart er knop, og avstand er nautiske mil.
 - Kursstripa beregnes med de samme reglene som flytter skipet (`predictTrack`), så den aldri viser noe annet enn det som skjer.
-- Kartet er verden sett ovenfra: landskap, kolonner og rader, spillerens egne markeringer (`world.marks`), det spilleren kan se (`sights()`), egne missiler og droner, og kursstripa. Siktet til et instrument vises mens det stilles inn (`drawAim`). Alt instrumentene måler, vises i fanene.
+- Kartet er verden sett ovenfra: landskap, kolonner og rader, spillerens egne markeringer (`world.marks`), det spilleren kan se (`sights()`), egne missiler og droner, og kursstripa. Den åpne fanen viser sitt sikte svakt, og tydelig mens det stilles inn (`drawAim`). Alt instrumentene måler, vises i fanene.
 - Visningen henter det spilleren vet fra `sights()`, `echoes`, `radioClues()`, `heatSources()`, `knownThreats()`, `intercept()` og `bearings`. Den skal aldri vise noe fra `depots`, `stranger`, `coded` eller `threats` som spilleren ikke har oppdaget.
 - Tall som styrer balansen, hører hjemme i `src/sim/config.ts`. Kjør testene etter endringer der, og oppdater tallene i `DESIGN.md`.
 - Prøv endringer i en stående mobilskjerm. Knapper skal være minst 44 px høye.

@@ -18,7 +18,7 @@ Et mobilspill om å navigere og kjempe med luftskip, og senere kanskje en flåte
 - Kursen vises som en stripe på kartet.
 - Kartet skal vise verden ovenfra med kolonner og rader, og ellers så lite informasjon som mulig. Alt instrumentene måler, vises i fanene.
 - Spilleren skal kunne lage markeringer på kartet, for eksempel ut fra radaren eller det dronene oppdager. Formene og betjeningen er forslag. At kursstripa blir stående, er Claudes tolkning.
-- Mens et instrument stilles inn, vises siktet på kartet, så spilleren ser hvor det peker.
+- Mens et instrument stilles inn, vises siktet på kartet, så spilleren ser hvor det peker. Det blir stående som en svak indikasjon så lenge fanen er åpen.
 - Radaren skal kjennes som en ekte radar, med rund skjerm, ekko som falmer og sektor. Den skal ikke ha støy, for det gjorde den vanskelig å lese.
 - Skipet skal ha et våpen for kort hold. At det er kanoner, og hvordan de virker, er forslag.
 - Droner får sin egen fane. Hva dronene gjør, er ikke bestemt av Jakob ennå.
@@ -66,7 +66,9 @@ Ett luftskip på et åpent, tomt kart med tre skjulte depoter og ett fremmed ski
 - Egne droner, missiler og narremål vises også. Et missil mot spilleren vises når det er nær nok til å se.
 - Landskapet lages av frøet til kartet og er bare til å se på. Det gjør at spilleren ser at skipet flytter seg.
 - Kolonne A til X og rad 1 til 24 vises med tynne linjer, og navnene følger kanten av skjermen. Det er de samme rutene som radioen bruker.
-- Siktet vises bare mens spilleren stiller inn radar, infrarødt, missiler, kanoner eller droner, og i fire sekunder etterpå. Når siktet lenger enn kartet viser, zoomer det ut så lenge og så tilbake igjen.
+- Hver fane viser sitt eget svakt på kartet så lenge den er åpen. Radar, infrarødt, missiler, kanoner og droner viser siktet, og Jammer viser hvor langt den virker. Lytting viser den nyeste peilingen, og Radio viser rutene depotene kan ligge i. Styring har kursstripa.
+- Mens spilleren stiller inn noe, og i fire sekunder etterpå, er siktet tydelig.
+- Når siktet lenger enn kartet viser, zoomer det ut til fanen byttes. Flytter eller zoomer spilleren kartet selv, blir det som det er.
 - Ellers er det ingen ringer eller linjer fra instrumentene på kartet. Meldinger kommer kort øverst.
 
 ### Markeringer

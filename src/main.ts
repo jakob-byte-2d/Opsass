@@ -16,7 +16,7 @@ import { orderCourse, orderSpeed } from './sim/vessel';
 import { advanceWorld, createWorld, scouted } from './sim/world';
 import { Camera } from './view/camera';
 import { fitCanvas } from './view/canvas';
-import { aimReach, type Aim } from './view/drawAim';
+import { aimOf, aimReach } from './view/drawAim';
 import { drawMap } from './view/drawMap';
 import { Hud } from './view/hud';
 import { attachMapInput } from './view/input';
@@ -32,7 +32,7 @@ const ECHO_REACH = 1.2;
 /** Så nær en markering, i piksler, må fingeren være for å velge den. */
 const MARK_REACH = 26;
 
-/** Så lenge blir siktet stående på kartet etter siste endring. */
+/** Så lenge er siktet tydelig på kartet etter siste endring. */
 const AIM_MS = 4000;
 
 const canvas = document.querySelector<HTMLCanvasElement>('#map')!;
@@ -44,9 +44,9 @@ let world = createWorld(seedFromUrl() ?? randomSeed());
 let timeScale = 1;
 let showOldBearings = true;
 let selectedMark: number | null = null;
-let aim: Aim | null = null;
+let isAiming = false;
 let aimedAt = 0;
-/** Holder spilleren fingeren på et instrument, blir siktet stående. */
+/** Holder spilleren fingeren på et instrument, blir siktet stående tydelig. */
 let holding = false;
 let pending = 0;
 let dirty = true;
@@ -64,10 +64,11 @@ function randomSeed(): number {
 function restart(): void {
   world = createWorld(randomSeed());
   selectedMark = null;
-  stopAiming();
   pending = 0;
   timeScale = 1;
+  camera.endPeek();
   camera.following = true;
+  openTab();
   hud.clearNotice();
 }
 
@@ -79,19 +80,28 @@ function redraws<T extends unknown[]>(action: (...args: T) => void): (...args: T
   };
 }
 
-/** En handling som stiller inn et instrument, og derfor viser siktet på kartet. */
-function aims<T extends unknown[]>(kind: Aim, action: (...args: T) => void): (...args: T) => void {
+/** En handling som stiller inn et instrument, og derfor viser siktet tydelig på kartet. */
+function aims<T extends unknown[]>(action: (...args: T) => void): (...args: T) => void {
   return redraws((...args: T) => {
     action(...args);
-    aim = kind;
+    isAiming = true;
     aimedAt = performance.now();
-    camera.peek(world.vessel.position, aimReach(kind, world));
+    showReach();
   });
 }
 
-function stopAiming(): void {
-  aim = null;
+/** Zoomer ut så hele siktet synes. Det varer til spilleren bytter fane eller flytter kartet. */
+function showReach(): void {
+  const aim = aimOf(hud.openPanel);
+  const reach = aim && aimReach(aim, world);
+  if (reach !== null) camera.peek(world.vessel.position, reach);
+}
+
+function openTab(): void {
+  isAiming = false;
   camera.endPeek();
+  // Har spilleren flyttet kartet, blir det liggende til noe stilles inn.
+  if (camera.following) showReach();
 }
 
 const hud = new Hud({
@@ -100,10 +110,10 @@ const hud = new Hud({
   onSpeed: redraws((knots) => orderSpeed(world.vessel, knots)),
   onTimeScale: redraws((scale) => (timeScale = scale)),
   onRadar: redraws(() => setRadar(world, !world.radar.on)),
-  onReach: aims('radar', (miles) => setReach(world, miles)),
-  onSector: aims('radar', () => setSector(world, !world.radar.sector.on)),
-  onSectorCourse: aims('radar', (degrees) => aimSector(world, degrees)),
-  onSectorCourseBy: aims('radar', (degrees) => aimSector(world, world.radar.sector.course + degrees)),
+  onReach: aims((miles) => setReach(world, miles)),
+  onSector: aims(() => setSector(world, !world.radar.sector.on)),
+  onSectorCourse: aims((degrees) => aimSector(world, degrees)),
+  onSectorCourseBy: aims((degrees) => aimSector(world, world.radar.sector.course + degrees)),
   onMarkEcho: redraws(markEcho),
   onMarkScouted: redraws(markScouted),
   onMarkKind: redraws((kind) => {
@@ -119,24 +129,24 @@ const hud = new Hud({
   onTuneSteps: redraws((steps) =>
     tuneRadio(world, world.radio.frequency + steps * CONFIG.radio.step),
   ),
-  onAim: aims('infrared', (degrees) => aimInfrared(world, degrees)),
-  onAimBy: aims('infrared', (degrees) => aimInfrared(world, world.infrared.course + degrees)),
-  onMissileCourse: aims('missile', (degrees) => aimMissile(world, degrees)),
-  onMissileCourseBy: aims('missile', (degrees) => aimMissile(world, world.launcher.course + degrees)),
-  onSeekDistance: aims('missile', (miles) => setSeekDistance(world, miles)),
+  onAim: aims((degrees) => aimInfrared(world, degrees)),
+  onAimBy: aims((degrees) => aimInfrared(world, world.infrared.course + degrees)),
+  onMissileCourse: aims((degrees) => aimMissile(world, degrees)),
+  onMissileCourseBy: aims((degrees) => aimMissile(world, world.launcher.course + degrees)),
+  onSeekDistance: aims((miles) => setSeekDistance(world, miles)),
   onLaunch: redraws(() => launchMissile(world)),
-  onGunCourse: aims('guns', (degrees) => aimGuns(world, degrees)),
-  onGunCourseBy: aims('guns', (degrees) => aimGuns(world, world.guns.course + degrees)),
-  onFire: aims('guns', () => fireGuns(world)),
-  onDroneCourse: aims('drone', (degrees) => aimDrone(world, degrees)),
-  onDroneCourseBy: aims('drone', (degrees) => aimDrone(world, world.hangar.course + degrees)),
-  onDroneDistance: aims('drone', (miles) => setDroneDistance(world, miles)),
+  onGunCourse: aims((degrees) => aimGuns(world, degrees)),
+  onGunCourseBy: aims((degrees) => aimGuns(world, world.guns.course + degrees)),
+  onFire: aims(() => fireGuns(world)),
+  onDroneCourse: aims((degrees) => aimDrone(world, degrees)),
+  onDroneCourseBy: aims((degrees) => aimDrone(world, world.hangar.course + degrees)),
+  onDroneDistance: aims((miles) => setDroneDistance(world, miles)),
   onSendDrone: redraws(() => sendDrone(world)),
   onRecallDrones: redraws(() => recallDrones(world)),
   onDecoy: redraws(() => dropDecoy(world)),
   onJammer: redraws(() => setJammer(world, !world.jammer.on)),
   onRestart: redraws(restart),
-  onTab: redraws(stopAiming),
+  onTab: redraws(openTab),
 });
 
 /** Et trykk på kartet setter alltid kursen til skipet. Missiler og droner styres fra fanene. */
@@ -185,7 +195,7 @@ function markScouted(): void {
 
 /** En markering satt fra en fane kan ligge utenfor det kartet viser. */
 function selectAndReveal(mark: Mark): void {
-  aim = null;
+  isAiming = false;
   selectedMark = mark.id;
   camera.reveal(world.vessel.position, mark.position);
 }
@@ -199,6 +209,8 @@ function advance(seconds: number): void {
     dirty = true;
     for (const event of advanceWorld(world)) {
       hud.announce(event, world);
+      // En ny melding kan gjelde en rute utenfor det kartet viser.
+      if (event.type === 'message' && camera.following) showReach();
       // Et skip på synsavstand krever raske valg, så hurtigspolingen stopper.
       // Et missil er framme på noen sekunder, så spilleren får tid til å velge.
       if (event.type === 'incoming') paused = true;
@@ -213,7 +225,9 @@ function render(): void {
   if (camera.following) camera.center = world.vessel.position;
   follow.hidden = camera.following;
   const { clientWidth: width, clientHeight: height } = canvas;
-  const isUnfinished = drawMap({ ctx, width, height, camera, selectedMark, aim }, world);
+  const aim = aimOf(hud.openPanel);
+  const view = { ctx, width, height, camera, selectedMark, aim, isAiming };
+  const isUnfinished = drawMap(view, world);
   hud.update(world, { timeScale, showOldBearings, selectedMark });
   dirty = isUnfinished;
 }
@@ -230,8 +244,8 @@ function frame(now: number): void {
   advance(Math.min(MAX_FRAME_SECONDS, Math.max(0, now - last) / 1000));
   last = now;
   if (holding) aimedAt = now;
-  if (aim && now - aimedAt > AIM_MS) {
-    stopAiming();
+  if (isAiming && now - aimedAt > AIM_MS) {
+    isAiming = false;
     dirty = true;
   }
   if (dirty) render();

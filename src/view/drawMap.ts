@@ -23,13 +23,15 @@ export interface MapView {
   camera: Camera;
   /** Markeringen spilleren holder på med. */
   selectedMark: number | null;
-  /** Instrumentet spilleren stiller inn akkurat nå. */
+  /** Instrumentet i fanen som er åpen. */
   aim: Aim | null;
+  /** Om spilleren stiller det inn akkurat nå. */
+  isAiming: boolean;
 }
 
 /**
  * Kartet er verden sett ovenfra med rutenett: landskapet, det spilleren kan se, kursstripa og egne
- * markeringer, og siktet mens et instrument stilles inn. Det instrumentene måler, hører hjemme i
+ * markeringer, og siktet til instrumentet i den åpne fanen. Det instrumentene måler, hører hjemme i
  * fanene. Returnerer true når landskapet trenger ett bilde til.
  */
 export function drawMap(view: MapView, world: World): boolean {

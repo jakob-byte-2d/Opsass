@@ -48,7 +48,7 @@ export class Camera {
   }
 
   /**
-   * Viser alt innen `miles` fra skipet for en stund. Bare avstanden teller, så kartet ligger
+   * Viser alt innen `miles` fra skipet, til `endPeek`. Bare avstanden teller, så kartet ligger
    * rolig mens et sikte dreies.
    */
   peek(vessel: Point, miles: number): void {
