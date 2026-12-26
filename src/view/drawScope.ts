@@ -1,87 +1,106 @@
 import { CONFIG } from '../sim/config';
-import { bearingTo, distance, pointAlong, type Point } from '../sim/geometry';
+import { pointAlong, turnBetween, type Point } from '../sim/geometry';
 import { intercept } from '../sim/codes';
 import { heatSources } from '../sim/infrared';
 import { radioClues, radioStrength } from '../sim/radio';
-import { contacts, type World } from '../sim/world';
-import { formatFrequency, formatShare } from './format';
+import { knownThreats } from '../sim/threats';
+import type { World } from '../sim/world';
+import { formatCourse, formatFrequency, formatShare } from './format';
 import { PALETTE } from './palette';
 
-const RINGS = 3;
+/** Avstand mellom ringene på radaren. */
+const RADAR_RING = 4;
+/** Halve bredden på et ekko, i grader. */
+const ECHO_HALF = 4;
 /** Halen bak strålen, i grader. */
 const TAIL = 50;
-/** Eldre peilinger er tatt et annet sted, og vises bare på kartet. */
-const LISTENING_MEMORY = 1800;
 const O = { x: 0, y: 0 };
 
-/** Radarbildet: skipet i midten og nord opp, som på kartet. Ekko blekner til neste runde. */
+/** Radarskjermen: skipet i midten og nord opp. Et ekko lyser der det var, og falmer. */
 export function drawRadarScope(ctx: CanvasRenderingContext2D, size: number, world: World): void {
-  const { range, degreesPerSecond } = CONFIG.radar;
-  const { radar, vessel } = world;
+  const { range, echoSeconds, sectorWidth } = CONFIG.radar;
+  const { radar, vessel, echoes } = world;
   const radius = beginScope(ctx, size);
-  ctx.strokeStyle = PALETTE.scopeLine;
-  ctx.lineWidth = 1;
-  for (let i = 1; i <= RINGS; i++) {
-    circle(ctx, (radius * i) / RINGS);
-    ctx.stroke();
-  }
-  ctx.fillStyle = PALETTE.scopeText;
-  ctx.font = '12px B612, system-ui, sans-serif';
-  ctx.textAlign = 'left';
-  ctx.textBaseline = 'bottom';
-  for (let i = 1; i < RINGS; i++) {
-    ctx.fillText(`${(range * i) / RINGS}`, 3, (-radius * i) / RINGS - 1);
-  }
+  drawRings(ctx, radius, range, RADAR_RING);
+  drawTicks(ctx, radius);
+  drawQuarters(ctx, radius);
+  drawHeading(ctx, radius, vessel.heading);
 
+  const { on: hasSector, course } = radar.sector;
+  if (hasSector) {
+    ctx.strokeStyle = PALETTE.beam;
+    ctx.globalAlpha = 0.5;
+    ctx.lineWidth = 1;
+    ray(ctx, course - sectorWidth / 2, 0, radius);
+    ray(ctx, course + sectorWidth / 2, 0, radius);
+  }
   if (radar.on) {
     ctx.fillStyle = PALETTE.beam;
     for (let i = 0; i < TAIL; i += 2) {
-      ctx.globalAlpha = 0.35 * (1 - i / TAIL);
+      const at = radar.beam - i * radar.direction;
+      if (hasSector && Math.abs(turnBetween(course, at)) > sectorWidth / 2) break;
+      ctx.globalAlpha = 0.3 * (1 - i / TAIL);
       ctx.beginPath();
       ctx.moveTo(0, 0);
-      const to = ((radar.beam - 90 - i) * Math.PI) / 180;
-      ctx.arc(0, 0, radius, to - (2 * Math.PI) / 180, to);
+      ctx.arc(0, 0, radius, toRadians(at - 1), toRadians(at + 1));
       ctx.fill();
     }
-    ctx.globalAlpha = 1;
   }
 
-  drawHeading(ctx, radius, vessel.heading);
-
-  const round = 360 / degreesPerSecond;
-  for (const contact of contacts(world)) {
-    const miles = distance(vessel.position, contact.position);
-    if (contact.lastEcho === null || miles > range) continue;
-    const age = (world.time - contact.lastEcho) / round;
-    const p = pointAlong(O, bearingTo(vessel.position, contact.position), (miles / range) * radius);
-    ctx.globalAlpha = Math.max(0, 1 - age * 0.7);
-    if (ctx.globalAlpha < 0.05) continue;
-    ctx.fillStyle = PALETTE.beam;
+  // Strålen er bred, så et ekko blir en bue som er lengre jo lenger ut det ligger.
+  ctx.strokeStyle = PALETTE.beam;
+  ctx.lineWidth = 3.5;
+  for (const echo of echoes) {
+    ctx.globalAlpha = Math.max(0, 1 - (world.time - echo.time) / echoSeconds) ** 2;
+    const at = Math.max(3, (echo.miles / range) * radius);
     ctx.beginPath();
-    ctx.arc(p.x, p.y, 5, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.arc(0, 0, at, toRadians(echo.course - ECHO_HALF), toRadians(echo.course + ECHO_HALF));
+    ctx.stroke();
   }
   ctx.restore();
 }
 
-/** Lyttebildet viser bare retning. Det har ingen ringer, for avstanden er ukjent. */
+/**
+ * Lyttebildet: skipet i midten og nord opp. En peiling gir bare retning, så linja er like lang som
+ * hørevidden. Gamle linjer begynner der skipet var da, så spilleren kan se hvor de krysser.
+ */
 export function drawListeningScope(
   ctx: CanvasRenderingContext2D,
   size: number,
   world: World,
+  showOld: boolean,
 ): void {
   const radius = beginScope(ctx, size);
+  const { exposureRange } = CONFIG.radar;
+  const scale = radius / exposureRange;
+  drawRings(ctx, radius, exposureRange, 8);
   drawTicks(ctx, radius);
   drawHeading(ctx, radius, world.vessel.heading);
+  circle(ctx, radius - 12);
+  ctx.clip();
 
+  const here = world.vessel.position;
   ctx.strokeStyle = PALETTE.bearingOnDark;
   world.bearings.forEach((bearing, i) => {
-    const age = (world.time - bearing.time) / LISTENING_MEMORY;
-    if (age >= 1) return;
-    ctx.globalAlpha = 1 - age * 0.8;
-    ctx.lineWidth = i === world.bearings.length - 1 ? 5 : 2;
-    ray(ctx, bearing.course, 14, radius - 14);
+    const newest = i === world.bearings.length - 1;
+    if (!newest && !showOld) return;
+    const from = {
+      x: (bearing.origin.x - here.x) * scale,
+      y: (bearing.origin.y - here.y) * scale,
+    };
+    const to = pointAlong(from, bearing.course, radius);
+    ctx.globalAlpha = 1 - 0.75 * ((world.time - bearing.time) / CONFIG.listening.keepSeconds);
+    ctx.lineWidth = newest ? 4 : 1.5;
+    ctx.beginPath();
+    ctx.moveTo(from.x, from.y);
+    ctx.lineTo(to.x, to.y);
+    ctx.stroke();
   });
+  // Søkeren i et missil på vei høres også.
+  ctx.globalAlpha = 1;
+  ctx.strokeStyle = PALETTE.dangerOnDark;
+  ctx.lineWidth = 4;
+  for (const { heard } of knownThreats(world)) if (heard !== null) ray(ctx, heard, 0, radius);
   ctx.restore();
 }
 
@@ -177,34 +196,113 @@ export function drawInfraredScope(ctx: CanvasRenderingContext2D, size: number, w
   ctx.restore();
 }
 
-export interface Aim {
-  course: number;
-  /** Fra 0 til 1, der 1 er så langt det går an å velge. */
-  reach: number;
-  color: string;
-}
-
-/** Siktet for missiler og droner: retning rundt skiva og avstanden som en strek utover. */
-export function drawAimScope(
-  ctx: CanvasRenderingContext2D,
-  size: number,
-  world: World,
-  aim: Aim,
-): void {
+/** Siktet for missiler: retning, der søket begynner, og feltet det dekker. */
+export function drawLauncherScope(ctx: CanvasRenderingContext2D, size: number, world: World): void {
+  const { maxSeekFrom, seekLength, seekerRange, seekerField } = CONFIG.missiles;
+  const { course, seekFrom } = world.launcher;
   const radius = beginScope(ctx, size);
-  const { course, color } = aim;
+  const range = maxSeekFrom + seekLength + seekerRange;
+  const scale = radius / range;
+  drawRings(ctx, radius, range, 10);
   drawTicks(ctx, radius);
   drawHeading(ctx, radius, world.vessel.heading);
-  const reach = aim.reach * (radius - 24);
-  ctx.strokeStyle = ctx.fillStyle = color;
-  ctx.lineWidth = 4;
-  ray(ctx, course, 0, reach);
-  circle(ctx, 7, pointAlong(O, course, reach));
+
+  // Feltet er kjeglen til søkeren, dratt fra der søket begynner til der det slutter.
+  const start = pointAlong(O, course, seekFrom * scale);
+  const end = pointAlong(O, course, (seekFrom + seekLength) * scale);
+  const reach = seekerRange * scale;
+  const half = seekerField / 2;
+  const right = pointAlong(start, course + half, reach);
+  ctx.strokeStyle = ctx.fillStyle = PALETTE.dangerOnDark;
+  ctx.lineWidth = 2;
+  ray(ctx, course, 0, seekFrom * scale);
+  ctx.beginPath();
+  ctx.moveTo(start.x, start.y);
+  ctx.arc(end.x, end.y, reach, toRadians(course - half), toRadians(course + half));
+  ctx.lineTo(right.x, right.y);
+  ctx.closePath();
+  shade(ctx);
+
+  for (const missile of world.missiles) drawPlaced(ctx, missile.position, world, scale, radius);
+  drawHandle(ctx, radius, course);
+  ctx.restore();
+}
+
+/** Siktet for droner: retning, målet og det dronen ser når den er framme. */
+export function drawDroneScope(ctx: CanvasRenderingContext2D, size: number, world: World): void {
+  const { maxDistance, sightRange } = CONFIG.drones;
+  const { course, distance, out } = world.hangar;
+  const radius = beginScope(ctx, size);
+  const range = maxDistance + sightRange;
+  const scale = radius / range;
+  drawRings(ctx, radius, range, 20);
+  drawTicks(ctx, radius);
+  drawHeading(ctx, radius, world.vessel.heading);
+  ctx.strokeStyle = ctx.fillStyle = PALETTE.droneOnDark;
+  ctx.lineWidth = 2;
+  ray(ctx, course, 0, distance * scale);
+  circle(ctx, sightRange * scale, pointAlong(O, course, distance * scale));
+  shade(ctx);
+  for (const drone of out) drawPlaced(ctx, drone.position, world, scale, radius);
+  drawHandle(ctx, radius, course);
+  ctx.restore();
+}
+
+function shade(ctx: CanvasRenderingContext2D): void {
+  ctx.globalAlpha = 0.35;
   ctx.fill();
+  ctx.globalAlpha = 1;
+  ctx.stroke();
+}
+
+/** En prikk der noe er i forhold til skipet. */
+function drawPlaced(
+  ctx: CanvasRenderingContext2D,
+  position: Point,
+  world: World,
+  scale: number,
+  radius: number,
+): void {
+  const here = world.vessel.position;
+  const at = { x: (position.x - here.x) * scale, y: (position.y - here.y) * scale };
+  if (Math.hypot(at.x, at.y) > radius) return;
+  circle(ctx, 4, at);
+  ctx.fill();
+}
+
+/** Knappen langs kanten som spilleren drar i. */
+function drawHandle(ctx: CanvasRenderingContext2D, radius: number, course: number): void {
   ctx.fillStyle = PALETTE.beam;
   circle(ctx, 8, pointAlong(O, course, radius - 11));
   ctx.fill();
-  ctx.restore();
+}
+
+/** Avstandsringer med tall nordover fra midten. */
+function drawRings(ctx: CanvasRenderingContext2D, radius: number, range: number, step: number): void {
+  ctx.strokeStyle = PALETTE.scopeLine;
+  ctx.fillStyle = PALETTE.scopeText;
+  ctx.lineWidth = 1;
+  ctx.font = '11px B612, system-ui, sans-serif';
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'bottom';
+  for (let miles = step; miles < range * 0.9; miles += step) {
+    const at = (miles / range) * radius;
+    circle(ctx, at);
+    ctx.stroke();
+    ctx.fillText(`${miles}`, 3, -at - 1);
+  }
+}
+
+/** Kursen i de fire himmelretningene, innenfor strekene langs kanten. */
+function drawQuarters(ctx: CanvasRenderingContext2D, radius: number): void {
+  ctx.fillStyle = PALETTE.scopeText;
+  ctx.font = '10px B612, system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  for (const course of [90, 180, 270]) {
+    const at = pointAlong(O, course, radius - 21);
+    ctx.fillText(formatCourse(course), at.x, at.y);
+  }
 }
 
 /** Ladingen som en bue rundt skiva. */

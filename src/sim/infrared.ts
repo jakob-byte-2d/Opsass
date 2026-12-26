@@ -25,7 +25,7 @@ function visible(world: World): Visible[] {
   const sources: { position: Point; range: number; memory: Visible['memory'] }[] = [
     // Funne depoter er kjent, og ville bare forstyrret bildet.
     ...world.depots
-      .filter((d) => !d.track.identified)
+      .filter((d) => d.track.number === null)
       .map((d) => ({ position: d.position, range: depotRange, memory: d.track })),
     ...(stranger.destroyed
       ? []

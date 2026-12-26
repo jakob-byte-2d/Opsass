@@ -4,7 +4,7 @@ import { pointAlong } from '../src/sim/geometry';
 import { cellCorner, cellOf, columnName, rowName } from '../src/sim/grid';
 import { aimInfrared, heatSources } from '../src/sim/infrared';
 import { radioClues, radioStrength, tuneRadio } from '../src/sim/radio';
-import { advanceWorld, contacts, createWorld, type World, type WorldEvent } from '../src/sim/world';
+import { advanceWorld, createWorld, sights, type World, type WorldEvent } from '../src/sim/world';
 
 const SEEDS = Array.from({ length: 200 }, (_, i) => i + 1);
 const { radio, infrared, grid } = CONFIG;
@@ -111,7 +111,7 @@ describe('radio', () => {
     const [depot] = world.depots;
     tuneRadio(world, depot.station.frequency);
     run(world, 2 * radio.messageSeconds);
-    depot.track.identified = true;
+    depot.track.number = 1;
     expect(radioStrength(world)).toBe(0);
     expect(radioClues(world)).toEqual([]);
   });
@@ -149,7 +149,7 @@ describe('infrarødt', () => {
     const events = run(world, 60);
     expect(events).toHaveLength(1);
     expect(events[0].type).toBe('heat');
-    expect(contacts(world)).toEqual([]);
+    expect(sights(world)).toEqual([]);
     expect(world.stranger.hunt).toBeNull();
   });
 
@@ -166,7 +166,7 @@ describe('infrarødt', () => {
   test('funne depoter forstyrrer ikke bildet', () => {
     const world = emptyWorld();
     world.depots[0].position = pointAlong(world.vessel.position, 0, 2);
-    world.depots[0].track.identified = true;
+    world.depots[0].track.number = 1;
     expect(heatSources(world)).toEqual([]);
   });
 

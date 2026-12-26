@@ -4,12 +4,12 @@ import { bearingTo, distance, pointAlong, turnBetween } from '../src/sim/geometr
 import { orderCourse, orderSpeed } from '../src/sim/vessel';
 import {
   advanceWorld,
-  contacts,
   createWorld,
-  setRadar,
+  sights,
   type World,
   type WorldEvent,
 } from '../src/sim/world';
+import { setRadar } from '../src/sim/radar';
 
 const SEEDS = Array.from({ length: 200 }, (_, i) => i + 1);
 const { depots, radar } = CONFIG;
@@ -74,7 +74,7 @@ describe('depoter', () => {
   });
 
   test('kartet er tomt fra start', () => {
-    expect(contacts(createWorld(1))).toEqual([]);
+    expect(sights(createWorld(1))).toEqual([]);
   });
 
   test('blir funnet når skipet kommer nær, også uten radar', () => {
@@ -83,61 +83,7 @@ describe('depoter', () => {
     world.vessel.heading = 90;
     orderSpeed(world.vessel, 20);
     expect(run(world, 900)).toEqual([{ type: 'discovered', number: 1, remaining: 2 }]);
-    expect(contacts(world)).toMatchObject([{ number: 1, kind: 'depot', lastEcho: null }]);
-  });
-});
-
-describe('radar', () => {
-  test('ser ingenting når den er av', () => {
-    const world = worldWith([90, 5]);
-    expect(run(world, 2 * ROUND)).toEqual([]);
-    expect(contacts(world)).toEqual([]);
-  });
-
-  test('gir én kontakt når strålen passerer, og nytt ekko hver runde', () => {
-    const world = worldWith([90, 5]);
-    setRadar(world, true);
-    const quarter = 90 / radar.degreesPerSecond;
-    expect(run(world, quarter - 1)).toEqual([]);
-    expect(run(world, 3)).toEqual([{ type: 'contact', number: 1 }]);
-    const first = contacts(world)[0].lastEcho!;
-    expect(run(world, ROUND)).toEqual([]);
-    expect(contacts(world)[0].lastEcho).toBe(first + ROUND);
-    expect(contacts(world)[0].kind).toBe('unknown');
-  });
-
-  test('treffer i alle retninger, også rett mot nord', () => {
-    for (let course = 0; course < 360; course += 7) {
-      const world = worldWith([course, 5]);
-      setRadar(world, true);
-      expect(run(world, ROUND + 1)).toEqual([{ type: 'contact', number: 1 }]);
-    }
-  });
-
-  test('ser ikke lenger enn rekkevidden', () => {
-    const world = worldWith([90, radar.range - 0.1], [180, radar.range + 0.1]);
-    setRadar(world, true);
-    run(world, 2 * ROUND);
-    expect(contacts(world)).toHaveLength(1);
-  });
-
-  test('kontakter blir stående når radaren slås av, men får ikke nye ekko', () => {
-    const world = worldWith([90, 5]);
-    setRadar(world, true);
-    run(world, ROUND);
-    setRadar(world, false);
-    const before = contacts(world);
-    run(world, ROUND);
-    expect(contacts(world)).toEqual(before);
-  });
-
-  test('en kontakt beholder nummeret når den blir funnet', () => {
-    const world = worldWith([180, 8], [90, 3]);
-    setRadar(world, true);
-    run(world, ROUND);
-    expect(contacts(world).map((c) => c.number)).toEqual([1, 2]);
-    world.vessel.position = world.depots[0].position;
-    expect(run(world, 1)).toEqual([{ type: 'discovered', number: 2, remaining: 2 }]);
+    expect(sights(world)).toMatchObject([{ number: 1, kind: 'depot', visited: true }]);
   });
 });
 
@@ -169,11 +115,11 @@ describe('lytting', () => {
     expect(far.bearings).toEqual([]);
   });
 
-  test('avslører ikke skipet som kontakt', () => {
+  test('viser ikke skipet på kartet', () => {
     const world = worldWith();
     placeStranger(world, 90, 20, true);
     run(world, 3 * ROUND);
-    expect(contacts(world)).toEqual([]);
+    expect(sights(world)).toEqual([]);
   });
 
   test('den nyeste linja oppdateres, og eldre linjer blir stående med avstand i tid', () => {
@@ -245,27 +191,17 @@ describe('det fremmede skipet', () => {
     expect(world.stranger.hunt).toBeNull();
   });
 
-  test('er en ukjent kontakt på radaren til det kommer på synsavstand', () => {
+  test('vises på kartet bare mens det er på synsavstand', () => {
     const world = worldWith();
     placeStranger(world, 90, 8, false);
     setRadar(world, true);
     run(world, ROUND + 1);
-    expect(contacts(world)).toMatchObject([{ number: 1, kind: 'unknown' }]);
+    expect(sights(world)).toEqual([]);
     placeStranger(world, 90, sightRange - 0.2, false);
     expect(run(world, 1)).toContainEqual({ type: 'sighted', number: 1 });
-    expect(contacts(world)[0].kind).toBe('vessel');
-  });
-
-  test('kontakten blir stående der den sist ble sett', () => {
-    const world = worldWith();
-    placeStranger(world, 90, 8, false);
-    setRadar(world, true);
-    run(world, ROUND + 1);
-    const { position } = contacts(world)[0];
-    setRadar(world, false);
+    expect(sights(world)).toMatchObject([{ number: 1, kind: 'vessel' }]);
     placeStranger(world, 200, 20, false);
-    run(world, 100);
-    expect(contacts(world)[0].position).toEqual(position);
+    expect(sights(world)).toEqual([]);
   });
 
   test('tar igjen et skip som ligger stille med radaren på, og da stopper spillet', () => {

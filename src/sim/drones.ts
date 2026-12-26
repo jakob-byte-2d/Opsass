@@ -92,16 +92,12 @@ function isShotDown(world: World, drone: Drone): boolean {
 /** Dronen ser hva noe er, men et depot må besøkes av skipet for å regnes som funnet. */
 function scout(world: World, drone: Drone, events: WorldEvent[]): void {
   for (const { position, track } of world.depots) {
-    if (track.identified || distance(drone.position, position) > config.sightRange) continue;
-    see(world, track, position);
-    track.identified = true;
+    if (distance(drone.position, position) > config.sightRange || !see(world, track)) continue;
     events.push({ type: 'scouted', number: track.number!, kind: 'depot' });
   }
   const { stranger } = world;
   const there = stranger.vessel.position;
   if (stranger.destroyed || distance(drone.position, there) > config.sightRange) return;
-  see(world, stranger.track, there);
-  if (stranger.track.identified) return;
-  stranger.track.identified = true;
+  if (!see(world, stranger.track)) return;
   events.push({ type: 'scouted', number: stranger.track.number!, kind: 'vessel' });
 }

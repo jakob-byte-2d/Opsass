@@ -1,6 +1,6 @@
 import { CONFIG } from '../sim/config';
 import { columnName, rowName } from '../sim/grid';
-import type { Contact } from '../sim/world';
+import { bearingTo, distance, type Point } from '../sim/geometry';
 
 export function formatCourse(degrees: number): string {
   return `${String(Math.round(degrees) % 360).padStart(3, '0')}°`;
@@ -48,6 +48,7 @@ export function formatAge(seconds: number): string {
   return seconds <= round ? 'nå' : `${Math.round(seconds / 60)} min siden`;
 }
 
-export function contactName({ number, kind }: Pick<Contact, 'number' | 'kind'>): string {
-  return { unknown: `K${number}`, depot: `Depot ${number}`, vessel: `Skip ${number}`, wreck: `Vrak ${number}` }[kind];
+/** Retning og avstand sett fra et sted, som «248°, 18,2 nm». */
+export function formatPlace(from: Point, to: Point): string {
+  return `${formatCourse(bearingTo(from, to))}, ${formatMiles(distance(from, to))}`;
 }

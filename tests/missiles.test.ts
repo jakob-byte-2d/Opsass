@@ -8,7 +8,8 @@ import {
   launchMissile,
   setSeekDistance,
 } from '../src/sim/missiles';
-import { advanceWorld, contacts, createWorld, setRadar, type World, type WorldEvent } from '../src/sim/world';
+import { advanceWorld, createWorld, sights, type World, type WorldEvent } from '../src/sim/world';
+import { setRadar } from '../src/sim/radar';
 
 const { missiles } = CONFIG;
 /** Lenge nok til at ethvert missil har truffet eller falt. */
@@ -47,7 +48,7 @@ describe('missiler', () => {
     expect(events).toEqual(['locked', 'hit']);
     expect(world.stranger.destroyed).toBe(true);
     expect(world.missiles).toEqual([]);
-    expect(contacts(world)).toMatchObject([{ number: 1, kind: 'wreck' }]);
+    expect(sights(world)).toMatchObject([{ number: 1, kind: 'wreck' }]);
   });
 
   test('tåler en vanlig peilefeil', () => {
@@ -127,7 +128,7 @@ describe('missiler', () => {
     setSeekDistance(world, 2);
     launchMissile(world);
     expect(run(world, FLIGHT)).toContain('hit');
-    const wreck = contacts(world)[0].position;
+    const wreck = sights(world)[0].position;
     world.vessel.position = wreck;
     world.bearings = [];
     setRadar(world, true);
@@ -136,7 +137,7 @@ describe('missiler', () => {
     expect(world.stranger.hunt).toBeNull();
     expect(world.bearings).toEqual([]);
     expect(heatSources(world)).toEqual([]);
-    expect(contacts(world)).toHaveLength(1);
+    expect(sights(world)).toHaveLength(1);
   });
 
   test('et missil i luften når målet er borte, faller ned uten treff', () => {

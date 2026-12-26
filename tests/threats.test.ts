@@ -3,7 +3,8 @@ import { CONFIG } from '../src/sim/config';
 import { distance, pointAlong } from '../src/sim/geometry';
 import { dropDecoy, knownThreats, type Threat } from '../src/sim/threats';
 import { orderSpeed } from '../src/sim/vessel';
-import { advanceWorld, createWorld, setRadar, type World, type WorldEvent } from '../src/sim/world';
+import { advanceWorld, createWorld, type World, type WorldEvent } from '../src/sim/world';
+import { setRadar } from '../src/sim/radar';
 
 const { threats } = CONFIG;
 
@@ -41,6 +42,7 @@ function addThreat(world: World, miles: number, seekFrom: number): Threat {
     phase: 'cruising',
     fooledBy: null,
     ignores: [],
+    echoed: false,
     noticed: false,
     lastHeat: null,
   };
@@ -113,16 +115,17 @@ describe('missil på vei', () => {
     expect(run(world, untilSeconds(1))).toEqual(['incoming']);
     const [threat] = knownThreats(world);
     expect(threat.position).toBeNull();
-    expect(threat.course).toBeCloseTo(90, 0);
-    setRadar(world, true);
+    expect(threat.heard).toBeCloseTo(90, 0);
+    run(world, untilSeconds(4));
     expect(knownThreats(world)[0].position).not.toBeNull();
   });
 
   test('radaren ser det før det begynner å søke', () => {
     const world = emptyWorld();
     setRadar(world, true);
-    addThreat(world, 11, 9);
-    expect(run(world, 1)).toEqual(['incoming']);
+    addThreat(world, 9, 9);
+    expect(run(world, 125)).toEqual(['incoming']);
+    expect(knownThreats(world)).toEqual([{ heard: null, position: null }]);
   });
 
   test('faller ned når skipet er utenfor søket', () => {

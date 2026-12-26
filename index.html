@@ -78,14 +78,31 @@
               <button data-nudge="1" aria-label="1 grad mot styrbord">+1</button>
             </div>
           </div>
-          <div id="panel-radar" class="panel" role="tabpanel" aria-labelledby="tab-radar" hidden>
-            <canvas id="scope" class="scope" role="img" aria-label="Radarbilde"></canvas>
+          <div id="panel-radar" class="panel aiming" role="tabpanel" aria-labelledby="tab-radar" hidden>
+            <canvas
+              id="scope"
+              class="scope dial"
+              role="slider"
+              tabindex="0"
+              aria-label="Retning for radarsektor"
+              aria-valuemin="0"
+              aria-valuemax="359"
+            ></canvas>
             <div class="readout">
               <p id="radar-status"></p>
-              <ul id="contacts" aria-label="Kontakter"></ul>
+              <p id="radar-search"></p>
             </div>
-            <div class="action">
-              <button id="radar-toggle"></button>
+            <div
+              id="gain"
+              class="lever dial value"
+              role="slider"
+              tabindex="0"
+              aria-label="Forsterkning"
+              aria-orientation="vertical"
+            ></div>
+            <div class="action nudge">
+              <button id="radar-toggle" class="wide"></button>
+              <button id="sector-toggle" class="wide">Sektor</button>
             </div>
           </div>
           <div id="panel-listening" class="panel" role="tabpanel" aria-labelledby="tab-listening" hidden>
@@ -152,7 +169,7 @@
             </div>
             <div
               id="seek-distance"
-              class="lever dial distance"
+              class="lever dial value"
               role="slider"
               tabindex="0"
               aria-label="Avstand til søket begynner"
@@ -175,10 +192,11 @@
             <div class="readout">
               <p id="drone-status"></p>
               <p id="drone-aim"></p>
+              <ul id="scouted" aria-label="Sett av droner"></ul>
             </div>
             <div
               id="drone-distance"
-              class="lever dial distance"
+              class="lever dial value"
               role="slider"
               tabindex="0"
               aria-label="Avstand dronen flyr"

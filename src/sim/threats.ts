@@ -15,6 +15,8 @@ export interface Threat {
   fooledBy: Point | null;
   /** Narremål det alt har gjennomskuet. */
   ignores: number[];
+  /** Om det har gitt ekko på radaren. */
+  echoed: boolean;
   /** Om spilleren har fått varsel. */
   noticed: boolean;
   lastHeat: number | null;
@@ -27,9 +29,11 @@ export interface Decoy {
   until: number;
 }
 
-/** Det spilleren vet om et missil på vei. Uten posisjon er bare retningen kjent. */
+/** Det spilleren vet om et missil på vei. Radaren viser det bare som et ekko. */
 export interface KnownThreat {
-  course: number;
+  /** Retningen til søkeren når den høres. */
+  heard: number | null;
+  /** Hvor det er når skipet eller en drone ser det. */
   position: Point | null;
 }
 
@@ -57,6 +61,7 @@ export function returnFire(world: World, clue: 'heard' | 'seen', course: number)
     phase: 'cruising',
     fooledBy: null,
     ignores: [],
+    echoed: false,
     noticed: false,
     lastHeat: null,
   });
@@ -76,7 +81,9 @@ export function advanceThreats(world: World, events: WorldEvent[]): void {
   world.decoys.burning = world.decoys.burning.filter((d) => world.time < d.until);
   world.threats = world.threats.filter((threat) => fly(world, threat, events));
   for (const threat of world.threats) {
-    if (threat.noticed || !knowledge(world, threat)) continue;
+    if (threat.noticed) continue;
+    const { heard, position } = knowledge(world, threat);
+    if (heard === null && !position && !threat.echoed) continue;
     threat.noticed = true;
     events.push({ type: 'incoming', course: bearingTo(world.vessel.position, threat.position) });
   }
@@ -137,23 +144,20 @@ function fly(world: World, threat: Threat, events: WorldEvent[]): boolean {
   return false;
 }
 
-function knowledge(world: World, threat: Threat): KnownThreat | null {
+function knowledge(world: World, { position, phase }: Threat): KnownThreat {
   const here = world.vessel.position;
-  const miles = distance(here, threat.position);
   const seen =
-    miles <= config.sightRange ||
-    (world.radar.on && !world.jammer.on && miles <= CONFIG.radar.range) ||
-    world.hangar.out.some(
-      (d) => distance(d.position, threat.position) <= CONFIG.drones.sightRange,
-    );
-  const heard = threat.phase !== 'cruising' && miles <= CONFIG.radar.exposureRange;
-  if (!seen && !heard) return null;
+    distance(here, position) <= config.sightRange ||
+    world.hangar.out.some((d) => distance(d.position, position) <= CONFIG.drones.sightRange);
+  const audible =
+    phase !== 'cruising' && distance(here, position) <= CONFIG.radar.exposureRange;
   return {
-    course: bearingTo(here, threat.position),
-    position: seen ? threat.position : null,
+    heard: audible ? bearingTo(here, position) : null,
+    position: seen ? position : null,
   };
 }
 
+/** Missilene spilleren er varslet om. */
 export function knownThreats(world: World): KnownThreat[] {
-  return world.threats.flatMap((threat) => knowledge(world, threat) ?? []);
+  return world.threats.filter((t) => t.noticed).map((t) => knowledge(world, t));
 }

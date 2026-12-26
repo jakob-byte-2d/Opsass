@@ -44,7 +44,7 @@ export function tuneRadio(world: World, frequency: number): void {
 
 /** Et depot slutter å sende når spilleren har funnet det. */
 function activeDepots(world: World) {
-  return world.depots.filter((d) => !d.track.identified);
+  return world.depots.filter((d) => d.track.number === null);
 }
 
 /** Fra 0 (bare støy) til 1 (midt på en sender). */

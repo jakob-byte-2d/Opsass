@@ -30,7 +30,6 @@ export function setSeekDistance(world: World, miles: number): void {
   world.launcher.seekFrom = Math.min(config.maxSeekFrom, Math.max(config.minSeekFrom, rounded));
 }
 
-/** Retter skuddet mot et punkt. Søket begynner litt før, så målet kommer inn i synsfeltet. */
 export function canLaunch(world: World): boolean {
   return world.launcher.stock > 0 && world.defeat === null;
 }

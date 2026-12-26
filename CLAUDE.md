@@ -8,7 +8,7 @@ Mobilspill om å navigere og kjempe med luftskip. Les `DESIGN.md` før du endrer
 - Bygg små, spillbare steg, og ikke utover milepælen som står i `DESIGN.md`.
 - Oppdater `DESIGN.md` i samme endring når et designvalg tas. Hold det Jakob har bestemt adskilt fra forslag.
 - Spillet foregår i luften og skal ha kamp. Det har ingen byer.
-- Navn og verden er ikke valgt. Bruk nøytrale navn i koden: `vessel`, `stranger`, `depot`, `contact`, `bearing`.
+- Navn og verden er ikke valgt. Bruk nøytrale navn i koden: `vessel`, `stranger`, `depot`, `echo`, `bearing`.
 - Bruk egne navn, egen grafikk og egen verden. Funksjonene kan ligne på HighFleet, men ikke hent navn, tekst eller grafikk derfra.
 
 ## Kommandoer
@@ -34,6 +34,7 @@ Mobilspill om å navigere og kjempe med luftskip. Les `DESIGN.md` før du endrer
 - Skill mellom det spilleren har bestemt (`orderedCourse`, `orderedSpeed`) og det skipet gjør (`heading`, `speed`).
 - Kurs er grader med klokka fra nord, fart er knop, og avstand er nautiske mil.
 - Kursstripa beregnes med de samme reglene som flytter skipet (`predictTrack`), så den aldri viser noe annet enn det som skjer.
-- Visningen henter det spilleren vet fra `contacts()`, `radioClues()`, `heatSources()`, `knownThreats()`, `intercept()` og `bearings`. Den skal aldri vise noe fra `depots`, `stranger`, `coded` eller `threats` som spilleren ikke har oppdaget.
+- Kartet er bare verden sett ovenfra: landskap, det spilleren kan se (`sights()`), egne missiler og droner, og kursstripa. Alt instrumentene måler, vises i fanene.
+- Visningen henter det spilleren vet fra `sights()`, `echoes`, `radioClues()`, `heatSources()`, `knownThreats()`, `intercept()` og `bearings`. Den skal aldri vise noe fra `depots`, `stranger`, `coded` eller `threats` som spilleren ikke har oppdaget.
 - Tall som styrer balansen, hører hjemme i `src/sim/config.ts`. Kjør testene etter endringer der, og oppdater tallene i `DESIGN.md`.
 - Prøv endringer i en stående mobilskjerm. Knapper skal være minst 44 px høye.

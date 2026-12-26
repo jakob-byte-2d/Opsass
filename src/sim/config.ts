@@ -29,8 +29,24 @@ export const CONFIG = {
   },
 
   radar: {
-    /** Kortere enn `depots.minStep`, så ingenting synes fra startpunktet. */
+    /** Med full forsterkning. Kortere enn `depots.minStep`, så ingenting synes fra startpunktet. */
     range: 12,
+    /** Uten forsterkning. */
+    minRange: 4,
+    startGain: 0.7,
+    /** Så langt innenfor rekkevidden må et mål være for alltid å gi ekko. */
+    fringe: 1,
+    /** Standardavvik i grader og nautiske mil. */
+    courseError: 0.8,
+    rangeError: 0.08,
+    /** Falske ekko per runde, med full forsterkning og med jammeren på. */
+    noise: 24,
+    jammedNoise: 200,
+    /** Et ekko falmer over tre runder. */
+    echoSeconds: 360,
+    sectorWidth: 60,
+    /** Andelen av støyen som er igjen i en sektor, der strålen kommer innom oftere. */
+    sectorNoise: 0.3,
     /** Radaren kan høres mye lenger unna enn den selv ser. */
     exposureRange: 24,
     /** En runde tar to minutter, fire sekunder på klokka ved 1×. */

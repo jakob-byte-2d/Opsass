@@ -6,8 +6,8 @@ import { orderCourse, orderSpeed } from '../src/sim/vessel';
 import {
   advanceWorld,
   allDepotsFound,
-  contacts,
   createWorld,
+  sights,
   type World,
   type WorldEvent,
 } from '../src/sim/world';
@@ -80,13 +80,13 @@ describe('droner', () => {
     sendDrone(world);
     const events = run(world, TRIP);
     expect(events).toContainEqual({ type: 'scouted', number: 1, kind: 'depot' });
-    expect(contacts(world)).toMatchObject([{ kind: 'depot', visited: false }]);
+    expect(sights(world)).toMatchObject([{ kind: 'depot', visited: false }]);
     expect(allDepotsFound(world)).toBe(false);
     expect(world.launcher.stock).toBe(CONFIG.missiles.startStock);
 
     world.vessel.position = world.depots[0].position;
     expect(run(world, 1)).toContainEqual({ type: 'discovered', number: 1, remaining: 2 });
-    expect(contacts(world)[0].visited).toBe(true);
+    expect(sights(world)[0].visited).toBe(true);
   });
 
   test('ser det fremmede skipet uten å avsløre spilleren', () => {

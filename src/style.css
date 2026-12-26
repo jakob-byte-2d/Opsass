@@ -148,6 +148,10 @@ dd.warning {
   white-space: nowrap;
 }
 
+#radar-toggle {
+  min-width: 68px;
+}
+
 .controls {
   padding: 0 0 calc(12px + env(safe-area-inset-bottom));
 }
@@ -231,6 +235,7 @@ dd.warning {
 /* Lange lister ruller i stedet for å dekke knappene. */
 .readout {
   overflow-y: auto;
+  overflow-wrap: anywhere;
   font-size: 14px;
   line-height: 1.4;
 }
@@ -277,7 +282,6 @@ button:disabled {
 }
 
 #jammer-toggle,
-#radar-toggle,
 #bearings-toggle {
   min-width: 128px;
   padding: 0 10px;
@@ -425,12 +429,12 @@ button:disabled {
   grid-template-columns: 188px minmax(0, 1fr) 56px;
 }
 
-.lever.distance .track::before,
-.lever.distance .actual {
+.lever.value .track::before,
+.lever.value .actual {
   left: 22px;
 }
 
-.lever.distance .handle {
+.lever.value .handle {
   right: 4px;
   left: 4px;
   font-size: 16px;
@@ -501,8 +505,8 @@ button:disabled {
     grid-template-columns: 176px minmax(0, 1fr) 48px;
   }
 
-  .lever.distance .track::before,
-  .lever.distance .actual {
+  .lever.value .track::before,
+  .lever.value .actual {
     left: 18px;
   }
 

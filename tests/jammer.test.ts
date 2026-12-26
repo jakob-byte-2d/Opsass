@@ -2,13 +2,12 @@ import { expect, test } from 'vitest';
 import { CONFIG } from '../src/sim/config';
 import { pointAlong } from '../src/sim/geometry';
 import { setJammer } from '../src/sim/jammer';
+import { setRadar } from '../src/sim/radar';
 import { knownThreats } from '../src/sim/threats';
 import { orderSpeed } from '../src/sim/vessel';
 import {
   advanceWorld,
-  contacts,
   createWorld,
-  setRadar,
   type World,
   type WorldEvent,
 } from '../src/sim/world';
@@ -74,9 +73,12 @@ test('blinder også egen radar', () => {
   setRadar(world, true);
   setJammer(world, true);
   run(world, 240);
-  expect(contacts(world)).toEqual([]);
+  const steady = () => world.echoes.filter((e) => e.course > 85 && e.course < 95 && Math.abs(e.miles - 6) < 0.4);
+  expect(steady().length).toBeLessThan(2);
+  expect(world.echoes.length).toBeGreaterThan(100);
   setJammer(world, false);
-  expect(run(world, 130)).toContain('contact');
+  run(world, 360);
+  expect(steady()).toHaveLength(3);
 });
 
 /** Et missil fra øst mot et skip som flyr nordover, eller ligger stille. */
@@ -94,6 +96,7 @@ function isHit(jam: boolean, move: boolean): boolean {
     phase: 'cruising',
     fooledBy: null,
     ignores: [],
+    echoed: false,
     noticed: false,
     lastHeat: null,
   });

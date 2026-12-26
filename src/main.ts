@@ -2,17 +2,16 @@ import '@fontsource/b612/latin-400.css';
 import '@fontsource/b612/latin-700.css';
 import './style.css';
 import { CONFIG } from './sim/config';
-import { bearingTo, distance, type Point } from './sim/geometry';
-import { intercept } from './sim/codes';
-import { cellCorner, type Cell } from './sim/grid';
+import { bearingTo, type Point } from './sim/geometry';
 import { aimDrone, recallDrones, sendDrone, setDroneDistance } from './sim/drones';
 import { aimInfrared } from './sim/infrared';
 import { setJammer } from './sim/jammer';
 import { aimMissile, launchMissile, setSeekDistance } from './sim/missiles';
-import { radioClues, tuneRadio } from './sim/radio';
+import { aimSector, setGain, setRadar, setSector } from './sim/radar';
+import { tuneRadio } from './sim/radio';
 import { dropDecoy } from './sim/threats';
 import { orderCourse, orderSpeed } from './sim/vessel';
-import { advanceWorld, createWorld, setRadar } from './sim/world';
+import { advanceWorld, createWorld } from './sim/world';
 import { Camera } from './view/camera';
 import { fitCanvas } from './view/canvas';
 import { drawMap } from './view/drawMap';
@@ -25,8 +24,6 @@ const TIME_FACTOR = 30;
 const MAX_FRAME_SECONDS = 0.1;
 /** Trykk oppå skipet gir ingen tydelig retning. */
 const TAP_DEAD_ZONE = 20;
-const WAKE_INTERVAL = 10;
-const WAKE_POINTS = 2000;
 
 const canvas = document.querySelector<HTMLCanvasElement>('#map')!;
 const ctx = canvas.getContext('2d')!;
@@ -34,10 +31,8 @@ const follow = document.querySelector<HTMLButtonElement>('#follow')!;
 const camera = new Camera();
 
 let world = createWorld(seedFromUrl() ?? randomSeed());
-let wake: Point[] = [];
 let timeScale = 1;
-let showBearings = true;
-let interceptShown = false;
+let showOldBearings = true;
 let pending = 0;
 let dirty = true;
 
@@ -53,8 +48,6 @@ function randomSeed(): number {
 
 function restart(): void {
   world = createWorld(randomSeed());
-  wake = [];
-  interceptShown = false;
   pending = 0;
   timeScale = 1;
   camera.following = true;
@@ -74,11 +67,12 @@ const hud = new Hud({
   onNudge: redraws((degrees) => orderCourse(world.vessel, world.vessel.orderedCourse + degrees)),
   onSpeed: redraws((knots) => orderSpeed(world.vessel, knots)),
   onTimeScale: redraws((scale) => (timeScale = scale)),
-  onRadar: redraws(() => {
-    setRadar(world, !world.radar.on);
-    if (world.radar.on && camera.following) camera.fit(CONFIG.radar.range);
-  }),
-  onToggleBearings: redraws(() => (showBearings = !showBearings)),
+  onRadar: redraws(() => setRadar(world, !world.radar.on)),
+  onGain: redraws((gain) => setGain(world, gain)),
+  onSector: redraws(() => setSector(world, !world.radar.sector.on)),
+  onSectorCourse: redraws((degrees) => aimSector(world, degrees)),
+  onSectorCourseBy: redraws((degrees) => aimSector(world, world.radar.sector.course + degrees)),
+  onToggleBearings: redraws(() => (showOldBearings = !showOldBearings)),
   onTune: redraws((frequency) => tuneRadio(world, frequency)),
   onTuneSteps: redraws((steps) =>
     tuneRadio(world, world.radio.frequency + steps * CONFIG.radio.step),
@@ -87,39 +81,18 @@ const hud = new Hud({
   onAimBy: redraws((degrees) => aimInfrared(world, world.infrared.course + degrees)),
   onMissileCourse: redraws((degrees) => aimMissile(world, degrees)),
   onMissileCourseBy: redraws((degrees) => aimMissile(world, world.launcher.course + degrees)),
-  onSeekDistance: redraws((miles) => {
-    setSeekDistance(world, miles);
-    showDistance(miles + CONFIG.missiles.seekLength);
-  }),
+  onSeekDistance: redraws((miles) => setSeekDistance(world, miles)),
   onLaunch: redraws(() => launchMissile(world)),
   onDroneCourse: redraws((degrees) => aimDrone(world, degrees)),
   onDroneCourseBy: redraws((degrees) => aimDrone(world, world.hangar.course + degrees)),
-  onDroneDistance: redraws((miles) => {
-    setDroneDistance(world, miles);
-    showDistance(miles + CONFIG.drones.sightRange);
-  }),
+  onDroneDistance: redraws((miles) => setDroneDistance(world, miles)),
   onSendDrone: redraws(() => sendDrone(world)),
   onRecallDrones: redraws(() => recallDrones(world)),
   onDecoy: redraws(() => dropDecoy(world)),
-  onJammer: redraws(() => {
-    setJammer(world, !world.jammer.on);
-    if (world.jammer.on && camera.following) camera.fit(CONFIG.jammer.range);
-  }),
+  onJammer: redraws(() => setJammer(world, !world.jammer.on)),
   onRestart: redraws(restart),
-  onTab: redraws(() => {
-    if (hud.openPanel === 'panel-missiles') {
-      showDistance(world.launcher.seekFrom + CONFIG.missiles.seekLength);
-    }
-    if (hud.openPanel === 'panel-drones') {
-      showDistance(world.hangar.distance + CONFIG.drones.sightRange);
-    }
-  }),
+  onTab: redraws(() => {}),
 });
-
-/** Zoomer ut når målet for et missil eller en drone ellers ville havnet utenfor kartet. */
-function showDistance(miles: number): void {
-  if (camera.following) camera.fit(miles);
-}
 
 /** Et trykk på kartet setter alltid kursen til skipet. Missiler og droner styres fra fanene. */
 function steerTo(screen: Point): void {
@@ -140,54 +113,20 @@ function advance(seconds: number): void {
       // Et skip på synsavstand krever raske valg, så hurtigspolingen stopper.
       // Et missil er framme på noen sekunder, så spilleren får tid til å velge.
       if (event.type === 'incoming') paused = true;
-      if (event.type === 'message') showClue(event.frequency);
-      if (event.type === 'intercepted') showIntercept();
       if (event.type === 'sighted') timeScale = Math.min(timeScale, 1);
     }
     if (world.defeat || paused) timeScale = 0;
     if (paused) pending = 0;
-    if (world.time % WAKE_INTERVAL === 0 && world.vessel.speed > 0) {
-      wake.push(world.vessel.position);
-      if (wake.length > WAKE_POINTS) wake.shift();
-    }
   }
-}
-
-/** Når ruta til et depot er kjent, zoomer kartet ut så spilleren ser hvor den er. */
-function showClue(frequency: number): void {
-  const clue = radioClues(world).find((c) => c.frequency === frequency);
-  if (!clue || clue.column === null || clue.row === null) return;
-  fitCell({ column: clue.column, row: clue.row });
-}
-
-/** Bare den første lesbare meldingen flytter kartet, for det kommer mange. */
-function showIntercept(): void {
-  const position = intercept(world)?.position;
-  if (!position || interceptShown) return;
-  interceptShown = true;
-  fitCell(position);
-}
-
-function fitCell(cell: Cell): void {
-  if (!camera.following) return;
-  const corner = cellCorner(cell);
-  camera.fit(distance(world.vessel.position, corner) + CONFIG.grid.cellSize);
 }
 
 function render(): void {
   if (camera.following) camera.center = world.vessel.position;
   follow.hidden = camera.following;
   const { clientWidth: width, clientHeight: height } = canvas;
-  const showInfrared = hud.openPanel === 'panel-infrared';
-  const showAim = hud.openPanel === 'panel-missiles';
-  const showDroneAim = hud.openPanel === 'panel-drones';
-  drawMap(
-    { ctx, width, height, camera, showBearings, showInfrared, showAim, showDroneAim },
-    world,
-    wake,
-  );
-  hud.update(world, { timeScale, showBearings });
-  dirty = false;
+  const isUnfinished = drawMap({ ctx, width, height, camera }, world);
+  hud.update(world, { timeScale, showOldBearings });
+  dirty = isUnfinished;
 }
 
 function resize(): void {

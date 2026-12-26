@@ -1,27 +1,28 @@
 import { CONFIG } from '../sim/config';
 import { intercept, type Intercept } from '../sim/codes';
-import { bearingTo, distance } from '../sim/geometry';
+import type { Point } from '../sim/geometry';
+import { cellCorner, cellOf, type Cell } from '../sim/grid';
 import { heatSources } from '../sim/infrared';
 import { canJam } from '../sim/jammer';
 import { canLaunch } from '../sim/missiles';
+import { radarReach } from '../sim/radar';
 import { radioClues, radioStrength } from '../sim/radio';
 import { knownThreats } from '../sim/threats';
-import { allDepotsFound, contacts, type Clue, type World, type WorldEvent } from '../sim/world';
+import { allDepotsFound, sights, type Clue, type World, type WorldEvent } from '../sim/world';
 import { fitCanvas } from './canvas';
 import { Compass } from './compass';
 import { attachDial } from './dial';
-import { DistanceSlider } from './distanceSlider';
 import {
   angleToFrequency,
   drawInfraredScope,
-  drawAimScope,
+  drawDroneScope,
+  drawLauncherScope,
   drawJammerGauge,
   drawListeningScope,
   drawRadarScope,
   drawRadioDial,
 } from './drawScope';
 import {
-  contactName,
   formatAge,
   formatCell,
   formatClock,
@@ -29,12 +30,12 @@ import {
   formatFrequency,
   formatHeat,
   formatKnots,
-  formatMiles,
+  formatPlace,
 } from './format';
 import { SpeedLever } from './lever';
-import { PALETTE } from './palette';
 import { attachRepeat } from './repeat';
 import { Tabs } from './tabs';
+import { ValueSlider } from './valueSlider';
 
 const NOTICE_MS = 5000;
 /** Så mange peilinger får plass i lista. */
@@ -44,7 +45,7 @@ const SIGNAL_FRESH = (2 * 360) / CONFIG.radar.degreesPerSecond;
 
 export interface ViewState {
   timeScale: number;
-  showBearings: boolean;
+  showOldBearings: boolean;
 }
 
 function byId<T extends HTMLElement>(id: string): T {
@@ -59,6 +60,11 @@ export interface HudActions {
   onSpeed: (knots: number) => void;
   onTimeScale: (scale: number) => void;
   onRadar: () => void;
+  onGain: (gain: number) => void;
+  /** Slår sektoren av eller på. */
+  onSector: () => void;
+  onSectorCourse: (degrees: number) => void;
+  onSectorCourseBy: (degrees: number) => void;
   onToggleBearings: () => void;
   onTune: (frequency: number) => void;
   /** Endrer frekvensen med et antall trinn. */
@@ -93,7 +99,9 @@ export class Hud {
   private readonly radarLamp = byId('radar-lamp');
   private readonly radarStatus = byId('radar-status');
   private readonly radarToggle = byId('radar-toggle');
-  private readonly contactList = byId('contacts');
+  private readonly radarSearch = byId('radar-search');
+  private readonly sectorToggle = byId('sector-toggle');
+  private readonly gainSlider: ValueSlider;
   private readonly scope = byId<HTMLCanvasElement>('scope');
   private readonly scopeCtx = this.scope.getContext('2d')!;
   private readonly listeningLamp = byId('listening-lamp');
@@ -121,6 +129,7 @@ export class Hud {
   private readonly dronesLamp = byId('drones-lamp');
   private readonly droneStatus = byId('drone-status');
   private readonly droneAim = byId('drone-aim');
+  private readonly scoutedList = byId('scouted');
   private readonly droneScope = byId<HTMLCanvasElement>('drone-scope');
   private readonly droneCtx = this.droneScope.getContext('2d')!;
   private readonly sendButton = byId<HTMLButtonElement>('send-drone');
@@ -133,8 +142,8 @@ export class Hud {
   private readonly jammerCtx = this.jammerScope.getContext('2d')!;
   private readonly jammerToggle = byId<HTMLButtonElement>('jammer-toggle');
   private readonly hull = byId('hull');
-  private readonly seekSlider: DistanceSlider;
-  private readonly droneSlider: DistanceSlider;
+  private readonly seekSlider: ValueSlider;
+  private readonly droneSlider: ValueSlider;
   private readonly tabs: Tabs;
   private noticeTimer = 0;
   private readonly compass: Compass;
@@ -155,20 +164,33 @@ export class Hud {
     this.decoyButton.addEventListener('click', actions.onDecoy);
     this.jammerToggle.addEventListener('click', actions.onJammer);
     const { missiles, drones } = CONFIG;
-    this.seekSlider = new DistanceSlider(
+    this.seekSlider = new ValueSlider(
       byId('seek-distance'),
-      missiles.minSeekFrom,
-      missiles.maxSeekFrom,
-      missiles.seekStep,
+      {
+        min: missiles.minSeekFrom,
+        max: missiles.maxSeekFrom,
+        step: missiles.seekStep,
+        unit: 'nautiske mil',
+      },
       actions.onSeekDistance,
     );
-    this.droneSlider = new DistanceSlider(
+    this.droneSlider = new ValueSlider(
       byId('drone-distance'),
-      drones.minDistance,
-      drones.maxDistance,
-      drones.distanceStep,
+      {
+        min: drones.minDistance,
+        max: drones.maxDistance,
+        step: drones.distanceStep,
+        unit: 'nautiske mil',
+      },
       actions.onDroneDistance,
     );
+    this.gainSlider = new ValueSlider(
+      byId('gain'),
+      { min: 0, max: 100, step: 5, unit: 'prosent' },
+      (percent) => actions.onGain(percent / 100),
+    );
+    attachDial(this.scope, actions.onSectorCourse, actions.onSectorCourseBy);
+    this.sectorToggle.addEventListener('click', actions.onSector);
     this.launchButton.addEventListener('click', actions.onLaunch);
     attachDial(this.infraredScope, actions.onAim, actions.onAimBy);
     for (const button of document.querySelectorAll<HTMLButtonElement>('[data-tune]')) {
@@ -195,7 +217,7 @@ export class Hud {
     return this.tabs.active;
   }
 
-  update(world: World, { timeScale, showBearings }: ViewState): void {
+  update(world: World, { timeScale, showOldBearings }: ViewState): void {
     const { vessel } = world;
     this.heading.textContent = formatCourse(vessel.heading);
     this.speed.textContent = formatKnots(vessel.speed);
@@ -207,7 +229,7 @@ export class Hud {
     this.hint.hidden = underway || this.openPanel !== 'panel-helm' || !this.notice.hidden;
     this.restart.hidden = !world.defeat && !allDepotsFound(world);
     this.updateRadar(world);
-    this.updateListening(world, showBearings);
+    this.updateListening(world, showOldBearings);
     this.updateRadio(world);
     this.updateInfrared(world);
     this.updateLauncher(world);
@@ -221,32 +243,27 @@ export class Hud {
   }
 
   private updateRadar(world: World): void {
-    const { on } = world.radar;
+    const { on, gain, sector } = world.radar;
     this.radarLamp.hidden = !on;
     // Skjult panel har ingen størrelse, og trenger ikke tegnes.
     if (this.scope.clientWidth === 0) return;
-    this.radarToggle.textContent = on ? 'Slå av radar' : 'Slå på radar';
+    this.radarToggle.textContent = on ? 'Slå av' : 'Slå på';
     press(this.radarToggle, on);
-    const { range, exposureRange } = CONFIG.radar;
-    this.radarStatus.textContent = on
-      ? `Ser ${range} nm, høres på ${exposureRange} nm.`
-      : 'Radaren er av.';
-    const from = world.vessel.position;
-    const rows = contacts(world).map((contact) => {
-      const course = formatCourse(bearingTo(from, contact.position));
-      const miles = formatMiles(distance(from, contact.position));
-      const age = world.time - contact.lastSeen;
-      const moves = contact.kind === 'unknown' || contact.kind === 'vessel';
-      const isOld = moves && formatAge(age) !== 'nå';
-      const state = contact.kind === 'depot' && !contact.visited ? 'ikke besøkt' : '';
-      return row(contactName(contact), `${course}, ${miles}`, isOld ? formatAge(age) : state);
-    });
-    this.contactList.replaceChildren(...rows);
+    press(this.sectorToggle, sector.on);
+    this.gainSlider.update(Math.round(gain * 100));
+    this.scope.setAttribute('aria-valuenow', String(sector.course));
+    this.scope.setAttribute('aria-valuetext', formatCourse(sector.course));
+    const { exposureRange } = CONFIG.radar;
+    this.radarStatus.textContent = on ? `På. Høres på ${exposureRange} nm.` : 'Av.';
+    this.radarSearch.textContent =
+      `Rekker ${Math.round(radarReach(gain))} nm\n` +
+      (sector.on ? `Søker mot ${formatCourse(sector.course)}` : 'Søker rundt') +
+      `\nForsterkning ${Math.round(gain * 100)} %`;
     fitCanvas(this.scope, this.scopeCtx);
     drawRadarScope(this.scopeCtx, this.scope.clientWidth, world);
   }
 
-  private updateListening(world: World, showBearings: boolean): void {
+  private updateListening(world: World, showOldBearings: boolean): void {
     const { bearings } = world;
     const last = bearings.at(-1);
     const hearing = last !== undefined && world.time - last.time <= SIGNAL_FRESH;
@@ -255,8 +272,8 @@ export class Hud {
     this.listeningStatus.textContent = hearing
       ? 'Hører en fremmed radar. Avstanden er ukjent.'
       : 'Lytter. Ingen radar å høre nå.';
-    this.bearingsToggle.textContent = showBearings ? 'Skjul linjer' : 'Vis linjer';
-    press(this.bearingsToggle, showBearings);
+    this.bearingsToggle.textContent = showOldBearings ? 'Skjul gamle' : 'Vis gamle';
+    press(this.bearingsToggle, showOldBearings);
     this.bearingList.replaceChildren(
       ...bearings
         .slice(-LISTED_BEARINGS)
@@ -264,7 +281,7 @@ export class Hud {
         .map((b) => row(formatCourse(b.course), formatAge(world.time - b.time))),
     );
     fitCanvas(this.listeningScope, this.listeningCtx);
-    drawListeningScope(this.listeningCtx, this.listeningScope.clientWidth, world);
+    drawListeningScope(this.listeningCtx, this.listeningScope.clientWidth, world, showOldBearings);
   }
 
   private updateRadio(world: World): void {
@@ -277,12 +294,28 @@ export class Hud {
     if (strength === 1) this.radioStatus.textContent = 'Klart signal. Vent på meldingen.';
     else if (strength > 0) this.radioStatus.textContent = 'Svakt signal. Senderen er nær.';
     else this.radioStatus.textContent = 'Bare støy. Drei for å søke.';
+    const here = world.vessel.position;
+    const own = cellOf(here);
+    this.radioStatus.textContent += `\nDu er i ${formatCell(own.column, own.row)}.`;
     const message = intercept(world);
     this.clueList.replaceChildren(
       ...radioClues(world).map((clue) =>
-        row(`${formatFrequency(clue.frequency)} MHz`, `Depot i ${formatCell(clue.column, clue.row)}`),
+        row(
+          `${formatFrequency(clue.frequency)} MHz`,
+          `Depot i ${formatCell(clue.column, clue.row)}`,
+          clue.column === null || clue.row === null
+            ? ''
+            : formatPlace(here, cellCenter({ column: clue.column, row: clue.row })),
+        ),
       ),
-      ...(message ? [row(`${formatFrequency(message.frequency)} MHz`, readIntercept(message))] : []),
+      ...(message ? [
+            row(
+              `${formatFrequency(message.frequency)} MHz`,
+              readIntercept(message),
+              message.position ? formatPlace(here, cellCenter(message.position)) : '',
+              message.position ? formatAge(world.time - message.time) : '',
+            ),
+          ] : []),
     );
     fitCanvas(this.radioDial, this.radioCtx);
     drawRadioDial(this.radioCtx, this.radioDial.clientWidth, world);
@@ -317,11 +350,7 @@ export class Hud {
     this.seekSlider.update(seekFrom);
     this.launchButton.disabled = !canLaunch(world);
     fitCanvas(this.launcherScope, this.launcherCtx);
-    drawAimScope(this.launcherCtx, this.launcherScope.clientWidth, world, {
-      course,
-      reach: seekFrom / CONFIG.missiles.maxSeekFrom,
-      color: PALETTE.dangerOnDark,
-    });
+    drawLauncherScope(this.launcherCtx, this.launcherScope.clientWidth, world);
   }
 
   private updateDrones(world: World): void {
@@ -333,14 +362,21 @@ export class Hud {
     this.droneStatus.textContent = `${ready} klar` + (out.length > 0 ? `, ${out.length} ute` : '');
     this.droneAim.textContent = `Retning ${formatCourse(course)}\nFlyr ${miles} nm ut`;
     this.droneSlider.update(miles);
+    // Det dronene har sett, kan ligge langt utenfor kartet.
+    this.scoutedList.replaceChildren(
+      ...sights(world)
+        .filter((s) => !s.visited && s.kind !== 'wreck')
+        .map((s) =>
+          row(
+            s.kind === 'depot' ? `Depot ${s.number}` : `Skip ${s.number}`,
+            formatPlace(world.vessel.position, s.position),
+          ),
+        ),
+    );
     this.sendButton.disabled = ready === 0 || world.defeat !== null;
     this.recallButton.disabled = out.every((drone) => drone.phase === 'home');
     fitCanvas(this.droneScope, this.droneCtx);
-    drawAimScope(this.droneCtx, this.droneScope.clientWidth, world, {
-      course,
-      reach: miles / CONFIG.drones.maxDistance,
-      color: PALETTE.droneOnDark,
-    });
+    drawDroneScope(this.droneCtx, this.droneScope.clientWidth, world);
   }
 
   /** Narremålet ligger på kartet, så det er ett trykk unna uansett fane. */
@@ -403,12 +439,10 @@ const CAUGHT_BY: Record<Clue, string> = {
 
 function describe(event: WorldEvent, world: World): string {
   switch (event.type) {
-    case 'contact':
-      return `Ny kontakt på radaren: K${event.number}`;
     case 'signal':
       return `Fremmed radar i retning ${formatCourse(event.course)}`;
     case 'sighted':
-      return `Skip ${event.number} er et fremmed skip. Kom deg unna eller skyt.`;
+      return 'Et fremmed skip er på synsavstand. Kom deg unna eller skyt.';
     case 'discovered':
       return event.remaining === 0
         ? 'Alle depotene er funnet.'
@@ -440,8 +474,8 @@ function describe(event: WorldEvent, world: World): string {
       return 'Skipet er reparert.';
     case 'scouted':
       return event.kind === 'depot'
-        ? `Dronen ser et depot: Depot ${event.number}. Fly dit for å finne det.`
-        : `Dronen ser et fremmed skip: Skip ${event.number}`;
+        ? `Dronen ser et depot. Retningen står i Droner. Fly dit for å finne det.`
+        : 'Dronen ser et fremmed skip.';
     case 'droneHome':
       return 'Dronen er om bord igjen.';
     case 'droneLost':
@@ -461,6 +495,12 @@ function row(title: string, ...details: string[]): HTMLElement {
   name.textContent = title;
   item.append(name, details.filter(Boolean).join(', '));
   return item;
+}
+
+function cellCenter(cell: Cell): Point {
+  const corner = cellCorner(cell);
+  const half = CONFIG.grid.cellSize / 2;
+  return { x: corner.x + half, y: corner.y + half };
 }
 
 function press(button: HTMLElement, pressed: boolean): void {
