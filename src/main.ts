@@ -17,6 +17,7 @@ import { advanceWorld, createWorld, isOver } from './sim/world';
 import { Camera } from './view/camera';
 import { fitCanvas } from './view/canvas';
 import { drawMap } from './view/drawMap';
+import { Exhaust } from './view/exhaust';
 import { Ending } from './view/ending';
 import { Hud } from './view/hud';
 import { attachMapInput } from './view/input';
@@ -44,6 +45,7 @@ const follow = document.querySelector<HTMLButtonElement>('#follow')!;
 const overview = document.querySelector<HTMLButtonElement>('#overview')!;
 const camera = new Camera();
 const speaker = new Speaker();
+const exhaust = new Exhaust();
 
 let world = createWorld(seedFromUrl() ?? randomSeed());
 let timeScale = 1;
@@ -73,6 +75,7 @@ function randomSeed(): number {
 
 function restart(): void {
   world = createWorld(randomSeed());
+  exhaust.reset();
   selectedMark = pointed = null;
   pending = 0;
   timeScale = resumeScale = 1;
@@ -253,7 +256,7 @@ function render(): void {
   follow.hidden = camera.following;
   overview.hidden = !camera.following;
   const { clientWidth: width, clientHeight: height } = canvas;
-  const view = { ctx, width, height, camera, selectedMark, tab: hud.tab, tools: toolsIn(hud.tab, world), adjusted: hud.coupled ?? adjusted, pointed: pointed?.cell ?? null };
+  const view = { ctx, width, height, camera, selectedMark, tab: hud.tab, tools: toolsIn(hud.tab, world), adjusted: hud.coupled ?? adjusted, pointed: pointed?.cell ?? null, exhaust };
   const isUnfinished = drawMap(view, world);
   hud.update(world, { timeScale, selectedMark });
   dirty = isUnfinished;
@@ -271,7 +274,9 @@ function resize(): void {
 
 let last = performance.now();
 function frame(now: number): void {
-  advance(Math.min(MAX_FRAME_SECONDS, Math.max(0, now - last) / 1000));
+  const dt = Math.min(MAX_FRAME_SECONDS, Math.max(0, now - last) / 1000);
+  advance(dt);
+  if (timeScale > 0 && !isOver(world)) { exhaust.update(world, dt, camera.scale); dirty = true; }
   last = now;
   speaker.update(world, timeScale === 0);
   if (holding) aimedAt = now;

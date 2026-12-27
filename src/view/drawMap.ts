@@ -7,6 +7,7 @@ import { knownThreats } from '../sim/threats';
 import { predictTrack, type Vessel } from '../sim/vessel';
 import { sights, type Sight, type World } from '../sim/world';
 import { drawAirship } from './airship';
+import type { Exhaust } from './exhaust';
 import type { Camera } from './camera';
 import { drawDepot } from './drawDepot';
 import { drawMission, drawSearchArea } from './drawMission';
@@ -37,6 +38,7 @@ export interface MapView {
   adjusted: Tool | null;
   /** Ruta til en melding spilleren har trykket på. */
   pointed: Cell | null;
+  exhaust?: Exhaust;
 }
 
 /**
@@ -65,7 +67,10 @@ export function drawMap(view: MapView, world: World): boolean {
   for (const salvo of world.salvos) drawSalvo(view, salvo);
   for (const { position, course } of world.missiles) drawDart(view, position, course);
   for (const { position } of knownThreats(world)) if (position) drawFlare(view, position);
-  drawAirship(ctx, camera.toScreen(world.vessel.position), world.vessel.heading, true, camera.scale);
+  view.exhaust?.draw(view);
+  drawAirship(ctx, camera.toScreen(world.vessel.position), world.vessel.heading, true, camera.scale, {
+    upgrades: world.upgrades, phase: view.exhaust?.rotation, throttle: Math.max(world.vessel.speed, world.vessel.orderedSpeed) / CONFIG.fullSpeed, damage: 1 - world.hull / world.maxHull,
+  });
   for (const { course } of knownThreats(world)) drawWarning(view, world.vessel.position, course);
   drawCellNames(view);
   return isUnfinished;
@@ -200,7 +205,7 @@ function drawCourse({ ctx, camera }: MapView, vessel: Vessel): void {
   // Svak nok til å ligge under det sensorene viser.
   ctx.globalAlpha = 0.6;
   ctx.strokeStyle = PALETTE.course;
-  ctx.lineWidth = idle ? 3 : 4;
+  ctx.lineWidth = idle ? 1.5 : 2;
   ctx.lineJoin = 'round';
   ctx.setLineDash(idle ? [10, 8] : []);
   ctx.beginPath();

@@ -83,10 +83,17 @@ export class CourseTape extends RollingScale {
     ctx.lineTo(bow - 7, height);
     ctx.fill();
 
-    ctx.fillStyle = color;
+    const glass = ctx.createLinearGradient(0, 4, 0, height - 14);
+    glass.addColorStop(0, '#27291d');
+    glass.addColorStop(.46, color);
+    glass.addColorStop(1, '#6d5b49');
+    ctx.fillStyle = glass;
     ctx.beginPath();
     ctx.roundRect(middle - box, 4, box * 2, height - 18, 5);
     ctx.fill();
+    ctx.strokeStyle = '#a19a7e';
+    ctx.lineWidth = 1;
+    ctx.stroke();
     ctx.fillRect(middle - 1.5, 0, 3, 6);
     ctx.fillStyle = PALETTE.ink;
     ctx.font = `700 11px ${FONT}`;

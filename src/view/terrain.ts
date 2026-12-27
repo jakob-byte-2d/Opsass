@@ -164,6 +164,18 @@ function* paint({ level, column, row }: Tile): Generator<void, HTMLCanvasElement
     if (++count % 100 === 0) yield;
   }
   drawRails(ctx, city.rails(), box, scale);
+  // Svakt filmkorn og lokal kontrast også over trær og ruiner, lagret i flisen.
+  ctx.resetTransform();
+  const photo = ctx.getImageData(0, 0, SIZE, SIZE);
+  for (let y = 0; y < SIZE; y++) {
+    for (let x = 0; x < SIZE; x++) {
+      const i = (y * SIZE + x) * 4;
+      const grain = (hash(x + column * SIZE, y + row * SIZE, level + 113) - .5) * 8;
+      for (let c = 0; c < 3; c++) photo.data[i+c] = Math.max(0, Math.min(255, (photo.data[i+c] - 80) * 1.07 + 78 + grain));
+    }
+    if (y % 16 === 0) yield;
+  }
+  ctx.putImageData(photo, 0, 0);
   return canvas;
 }
 

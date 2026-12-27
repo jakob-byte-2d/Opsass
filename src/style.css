@@ -1019,3 +1019,76 @@ button:disabled {
   text-transform: uppercase;
   letter-spacing: 0.02em;
 }
+
+/* Night Intercept – fysisk metall, innfelte instrumenter og lysmaling. */
+:root {
+ --deep:#292a25;--deeper:#10140f;--raised:#383931;--edge:#716c5d;
+ --text:#eee5c7;--muted:#bcbba3;--accent:#e4ca75;--course:#d983ab;
+ --metal:linear-gradient(165deg,#414139,#303129 45%,#21231e);
+ --plate:url('./assets/metal.svg'),radial-gradient(ellipse at 10% 0,#65423644,transparent 35%),linear-gradient(145deg,#33342e,#20221d);
+ --bezel:inset 0 1px 1px #8b8472,inset 0 -2px 2px #10120e,0 2px 3px #070907;
+ --well:inset 0 2px 6px #080a07,inset 0 -1px #716b55;
+}
+#app {background:var(--plate);border-inline:1px solid #555248;}
+header {position:relative;padding-top:calc(18px + env(safe-area-inset-top));}
+header::before {content:'OPSASS  /  NIGHT INTERCEPT';position:absolute;top:calc(2px + env(safe-area-inset-top));left:10px;font-size:10px;letter-spacing:.14em;color:#b7ac90;pointer-events:none;}
+button {border:1px solid #6d6758;border-radius:5px;background:var(--metal);box-shadow:var(--bezel);text-shadow:0 1px #111;}
+button:not(:disabled):active {box-shadow:inset 0 2px 5px #000,inset 0 -1px #777362;filter:brightness(.86);}
+button[aria-pressed='true'] {background:linear-gradient(#ad8d42,#e3c66b 45%,#a38438);color:#211c10;text-shadow:none;}
+.messages,.wheel,.tape,.log {border:2px solid #555347;border-radius:7px;background:linear-gradient(125deg,#d3ddb00a,transparent 40%),#12190f;box-shadow:var(--well);}
+.messages {color:#d4dea6;}
+.messages.new,.messages.notice {background:#302813;color:#f0d779;}
+.messages.alarm {background:linear-gradient(#702d20,#36130d);color:#fff1cf;}
+.given {color:#bdc7a0;}
+.menu-open {border-radius:6px;}
+.map {margin:0 6px;border:4px solid #44443a;border-radius:13px;overflow:hidden;background:#1b251f;box-shadow:0 0 0 1px #8a8270,0 0 0 3px #11130f;}
+.map::before {border-radius:9px;background:radial-gradient(ellipse at 8% 2%,#a03c2a26,transparent 24%),linear-gradient(115deg,#d7dbc00a,transparent 38%);box-shadow:inset 0 0 22px 4px #080d0b88;opacity:1;}
+.bottom {z-index:2;}
+.map.paused::after {border:1px solid #c5ad68;border-radius:9px;z-index:1;}
+.follow,.mark-menu {background:var(--metal);}
+.resume,.restart {background:linear-gradient(#c7a557,#e2c77b 45%,#8b7037);color:#1d1a11;text-shadow:none;border-color:#b9a56d;}
+.controls {padding:5px 5px calc(7px + env(safe-area-inset-bottom));}
+.helm {background:transparent;gap:3px;}
+.helm .couple {margin:3px 0;}
+.tape,.wheel {border:3px solid #4f4e40;box-shadow:0 0 0 1px #77705b,var(--well);}
+.tabs {gap:5px;background:transparent;border:0;margin:5px 0;}
+.tabs button {border:1px solid #6a6759;border-radius:5px;background:var(--metal);color:#c8c2a9;box-shadow:var(--bezel);letter-spacing:.025em;}
+.tabs button[aria-selected='true'] {background:linear-gradient(#383727,#302e20);color:#f2d78c;box-shadow:inset 0 2px 2px #090b09,inset 0 -2px #d6b85e,0 0 6px #c29c3728;text-shadow:0 0 6px #c29c3777;}
+.deck {border:1px solid #555347;border-radius:8px;background:#171b1588;box-shadow:inset 0 1px #777160;}
+.status {gap:4px;}
+.status div {gap:4px;}
+.status dt {font-size:11px;}
+#clock {border:1px solid #66634e;padding:1px 4px;border-radius:3px;background:#0d120d;color:#e9d796;box-shadow:var(--well);}
+.gauge {height:17px;border:1px solid #696451;border-radius:4px;background:repeating-linear-gradient(90deg,#b3b096 0 1px,transparent 1px calc((100% - 1px)/4)) bottom/100% 6px no-repeat,#11150f;box-shadow:var(--well);}
+.gauge.hull {background:repeating-linear-gradient(90deg,#b3b096 0 1px,transparent 1px calc((100% - 1px)/4)) bottom/100% 6px no-repeat,linear-gradient(90deg,#8a3020 var(--red),#11150f var(--red));}
+.gauge i {background:#e4d28d;box-shadow:0 0 3px #dec77a88;transition:left 120ms linear;top:1px;bottom:1px;}
+.log {padding:2px 4px;color:#c9d4a1;}
+.log button,.log button:disabled {border:0;border-bottom:1px solid #777c5b55;border-radius:0;background:none;box-shadow:none;color:#d5dea7;text-shadow:none;margin:0;padding-inline:4px;}
+.log span {color:#aeb899;}
+.log.new button:first-child {color:#f1d17b;background:#5a4a1933;}
+.row {background:linear-gradient(90deg,#35362b66,transparent);border-left-width:3px;}
+.row.locked {background:repeating-linear-gradient(135deg,#23251f55 0 5px,#14161155 5px 10px);border-left-color:#666457;}
+.couple[aria-pressed='true'] {background:var(--metal);box-shadow:inset 0 0 0 1px var(--color),var(--bezel);}
+.couple::before,.lamp {border:1px solid #777060;box-shadow:inset 0 1px 2px #000;}
+.couple[aria-pressed='true']::before,.lamp {box-shadow:0 0 7px var(--color,var(--accent)),inset 0 1px #fff8;}
+.row .rocker {border:1px solid #6e6957;background:#12150f;box-shadow:var(--well);}
+.rocker[aria-checked='false'] span:first-child,.rocker[aria-checked='true'] span:last-child {background:linear-gradient(#5a5849,#32352a);box-shadow:0 2px #11150e,inset 0 1px #777561;}
+.rocker span::before {background:#24291f;border:1px solid #514d3d;}
+.row .launch,.decoy {background:linear-gradient(#8b422d,#50251c);}
+.lever {border:1px solid #756e58;border-radius:6px;background:linear-gradient(90deg,#1a1c15,#35362c 25%,#22241c);box-shadow:var(--well);}
+.lever .track::before {background:#0a0d09;box-shadow:inset 1px 0 3px #000,0 0 0 1px #666350;}
+.lever .actual {background:linear-gradient(90deg,#8b7950,#c0b17b);width:5px;}
+.lever .handle {background:repeating-linear-gradient(90deg,#ffffff0b 0 1px,#00000018 1px 3px),linear-gradient(#aaa18b,#6c6657 24%,#34342d 52%,#6f6a5a 75%,#292a24);border:1px solid #9e9272;border-radius:5px;color:#f6e7bd;box-shadow:0 3px 5px #000,inset 0 1px #c8bea2;text-shadow:0 1px #111;}
+.lever .mark.chosen {color:#fff0c3;text-shadow:0 1px #000;}
+.time button[aria-pressed='true'] {box-shadow:inset 0 1px 4px #674d18,0 0 7px #a47b3b55;}
+.menu {background:var(--metal);border:1px solid #8e8268;box-shadow:0 8px 30px #000;}
+.menu::backdrop {background:#090d09cc;}
+.menu .primary {background:linear-gradient(#dfc47c,#967837);}
+@media(max-width:359px),(max-height:600px) {
+ header {padding-top:calc(6px + env(safe-area-inset-top));}
+ header::before {display:none;}
+ .controls {padding-inline:2px;}
+ .tabs button {font-size:12px;}
+ .status dt {font-size:10px;}
+}
+@media(prefers-reduced-motion:reduce) {.gauge i {transition:none;}}
