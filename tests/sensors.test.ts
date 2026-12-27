@@ -53,19 +53,6 @@ describe('rutenett', () => {
 });
 
 describe('radio', () => {
-  /** Så mange meldinger operasjonen sender i løpet av tiden. */
-  function listen(world: World, messages: number): number {
-    return run(world, messages * radio.messageSeconds).filter((e) => e.type === 'message').length;
-  }
-
-  /** Et skip som ikke finner spilleren mens testen lytter. */
-  function quietWorld(seed = 1): World {
-    const world = equippedWorld(seed);
-    world.strangers[0].vessel.maxSpeed = 0;
-    world.strangers[0].vessel.speed = 0;
-    return world;
-  }
-
   test('står på operasjonsfrekvensen fra start, og den er på et trinn i båndet', () => {
     for (const seed of SEEDS) {
       const { radio: own } = equippedWorld(seed);
@@ -95,19 +82,6 @@ describe('radio', () => {
     });
     expect(strengths).toEqual([...strengths].sort((a, b) => a - b));
     expect(strengths.at(-1)).toBe(1);
-  });
-
-  test('operasjonen melder hvor fienden er sett, og loggen husker de siste', () => {
-    const world = quietWorld();
-    expect(listen(world, 8)).toBe(8);
-    expect(world.radio.log).toHaveLength(radio.loggedSightings);
-    expect(world.radio.log.at(-1)!.cell).toEqual(cellOf(world.strangers[0].vessel.position));
-  });
-
-  test('et ødelagt skip meldes ikke', () => {
-    const world = quietWorld();
-    world.strangers[0].destroyed = true;
-    expect(listen(world, 3)).toBe(0);
   });
 });
 

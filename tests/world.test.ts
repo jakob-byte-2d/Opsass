@@ -37,7 +37,7 @@ function placeStranger(world: World, course: number, miles: number, radarOn: boo
 
 /** Hendelsene fra radar, lytting og syn. Radio og infrarødt har egne tester. */
 function withoutSensors(events: WorldEvent[]): WorldEvent[] {
-  return events.filter((e) => e.type !== 'heat' && !['message', 'intercepted'].includes(e.type));
+  return events.filter((e) => e.type !== 'heat' && !['contact', 'intercepted'].includes(e.type));
 }
 
 /** En verden der depotene ligger på faste steder rundt skipet, og ingen andre er i nærheten. */

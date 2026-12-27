@@ -18,7 +18,7 @@ import {
 } from './format';
 import { SpeedLever } from './lever';
 import { PALETTE } from './palette';
-import { RadioPanel } from './radioPanel';
+import { contactText, RadioPanel } from './radioPanel';
 import { RangeSlider } from './rangeSlider';
 import { Tabs } from './tabs';
 import { STEERING, type Tab, type Tool } from './tools';
@@ -313,10 +313,12 @@ export class Hud {
   }
 
   announce(event: WorldEvent, world: World): void {
-    if (event.type === 'message' || (event.type === 'intercepted' && event.intercept.message)) {
+    if (event.type === 'intercepted' && event.intercept.message) {
       this.radio.flash();
       return;
     }
+    // Loggen har den også, så den går ikke foran et missil.
+    if (event.type === 'contact' && this.isUrgent) return;
     if (event.type === 'caught' || event.type === 'shotDown') return;
     this.notice.textContent = describe(event, world);
     this.notice.hidden = false;
@@ -344,11 +346,13 @@ const FITTED: Record<Upgrade, string> = {
   hull: `Armour fitted. You also got ${CONFIG.hull.decoys} decoys.`,
 };
 
-/** Disse vises i radioen eller på sluttskjermen. */
-type Silent = 'message' | 'caught' | 'shotDown';
+/** Disse vises på sluttskjermen. */
+type Silent = 'caught' | 'shotDown';
 
 function describe(event: Exclude<WorldEvent, { type: Silent }>, world: World): string {
   switch (event.type) {
+    case 'contact':
+      return contactText(event.cell);
     case 'signal':
       return `Enemy radar at ${formatCourse(event.course)}`;
     case 'tracked':

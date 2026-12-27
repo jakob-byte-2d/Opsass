@@ -87,6 +87,8 @@ export const CONFIG = {
     /** Et ekko falmer over tre runder. */
     echoSeconds: 180,
     sectorWidth: 60,
+    /** Så lenge må et skip ha vært borte fra radaren før det meldes på nytt. */
+    contactSeconds: 600,
     /** Med lengste rekkevidde. Radaren høres alltid dobbelt så langt unna som den ser. */
     exposureRange: 48,
     /** En runde tar ett minutt, to sekunder på klokka ved 1×. */
@@ -122,10 +124,8 @@ export const CONFIG = {
     minGap: 600,
     /** Så langt fra en sender begynner spilleren å høre at det er noe der. */
     bandwidth: 500,
-    /** Tid mellom hver melding fra operasjonen om hvor fienden er sett. */
-    messageSeconds: 600,
-    /** Så mange observasjoner av fienden, og så mange meldinger fra den, husker loggen. */
-    loggedSightings: 6,
+    /** Så mange skip plukket opp av radar, og så mange meldinger fra fienden, husker loggen. */
+    logged: 6,
   },
 
   /** Radioen til fienden. */

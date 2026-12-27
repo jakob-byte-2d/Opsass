@@ -24,7 +24,7 @@ function near(miles: number): World {
 }
 
 function types(events: WorldEvent[]): string[] {
-  return events.map((e) => e.type).filter((t) => t !== 'message' && t !== 'heat');
+  return events.map((e) => e.type).filter((t) => t !== 'contact' && t !== 'heat');
 }
 
 test('soldaten er nord på kartet, inne i søkeområdet og et stykke fra stasjonene', () => {

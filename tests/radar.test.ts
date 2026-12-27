@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { CONFIG } from '../src/sim/config';
 import { pointAlong, turnBetween } from '../src/sim/geometry';
+import { cellOf } from '../src/sim/grid';
 import { aimSector, heardAt, setRadar, setReach, setSector, type Echo } from '../src/sim/radar';
 import { advanceWorld, sights, type World } from '../src/sim/world';
 import { equippedWorld } from './helpers';
@@ -76,6 +77,31 @@ describe('ekko', () => {
     const world = worldWith(90, 13);
     setReach(world, 12);
     expect(collect(world, 5 * ROUND)).toEqual([]);
+  });
+});
+
+describe('beskjed om et skip på radaren', () => {
+  const contacts = (world: World, seconds: number) =>
+    Array.from({ length: seconds }, () => advanceWorld(world)).flat().filter((e) => e.type === 'contact');
+
+  test('kommer én gang så lenge radaren har det, og igjen når det har vært borte en stund', () => {
+    const world = worldWith(0, 900);
+    expect(contacts(world, 3 * ROUND)).toEqual([]);
+    placeStranger(world, 90, 10);
+    const cell = cellOf(world.strangers[0].vessel.position);
+    expect(contacts(world, radar.contactSeconds + 5 * ROUND)).toEqual([{ type: 'contact', cell }]);
+    expect(world.contacts).toEqual([{ time: expect.any(Number), cell }]);
+    placeStranger(world, 90, 900);
+    expect(contacts(world, radar.contactSeconds + ROUND)).toEqual([]);
+    placeStranger(world, 90, 10);
+    expect(contacts(world, 2 * ROUND)).toHaveLength(1);
+  });
+
+  test('kommer ikke når radaren er av', () => {
+    const world = worldWith(0, 900);
+    setRadar(world, false);
+    placeStranger(world, 90, 10);
+    expect(contacts(world, 5 * ROUND)).toEqual([]);
   });
 });
 

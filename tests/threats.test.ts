@@ -14,7 +14,7 @@ function run(world: World, seconds: number): WorldEvent['type'][] {
     .flat()
     .map((e) => e.type)
     // Radioen og infrarødt er ikke det som testes her.
-    .filter((type) => type !== 'heat' && type !== 'message');
+    .filter((type) => type !== 'heat' && type !== 'contact');
 }
 
 function emptyWorld(seed = 1): World {

@@ -1,8 +1,7 @@
 import { CONFIG } from './config';
-import { cellOf, type Cell } from './grid';
 import { beaconStrength } from './mission';
 import { randomBetween, type RandomSource } from './random';
-import { afloat, type World, type WorldEvent } from './world';
+import type { World } from './world';
 
 /** Radioen om bord. Operasjonen og fienden høres hele tiden, og hjulet leter etter nødsenderen. */
 export interface Radio {
@@ -10,29 +9,14 @@ export interface Radio {
   frequency: number;
   /** Operasjonsfrekvensen. Den er oppgitt fra start, og er lik hele spillet. */
   operation: number;
-  /** Når i syklusen operasjonen sender. */
-  offset: number;
-  /** Det spilleren har hørt fra operasjonen, eldste først. */
-  log: Report[];
-}
-
-/** En melding fra operasjonen om hvor fienden er sett. */
-export interface Report {
-  time: number;
-  cell: Cell;
 }
 
 const config = CONFIG.radio;
-const { minFrequency, maxFrequency, step, tuneStep, clearWithin, minGap, bandwidth, messageSeconds, loggedSightings } = config;
+const { minFrequency, maxFrequency, step, tuneStep, clearWithin, minGap, bandwidth } = config;
 
 export function createRadio(source: RandomSource): Radio {
   const operation = pickFrequency(source, []);
-  return {
-    frequency: operation,
-    operation,
-    offset: Math.floor(randomBetween(source, 0, messageSeconds)),
-    log: [],
-  };
+  return { frequency: operation, operation };
 }
 
 /** En tilfeldig frekvens et stykke unna de som er tatt. */
@@ -58,15 +42,4 @@ export function isTunedTo({ radio }: World, sender: number): boolean {
 export function radioStrength(world: World): number {
   const gap = Math.abs(world.mission.beacon - world.radio.frequency);
   return beaconStrength(world) * Math.max(0, 1 - gap / bandwidth);
-}
-
-/** Operasjonen melder hvor fienden er sett, ett skip om gangen. */
-export function receiveRadio(world: World, events: WorldEvent[]): void {
-  const { radio, time } = world;
-  const turn = (time + radio.offset) / messageSeconds;
-  const strangers = afloat(world);
-  if (strangers.length === 0 || !Number.isInteger(turn)) return;
-  const stranger = strangers[turn % strangers.length];
-  radio.log = [...radio.log, { time, cell: cellOf(stranger.vessel.position) }].slice(-loggedSightings);
-  events.push({ type: 'message' });
 }

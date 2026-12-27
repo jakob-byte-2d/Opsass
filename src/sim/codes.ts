@@ -102,7 +102,7 @@ export function receiveCoded(world: World, events: WorldEvent[]): void {
   coded.outbox = [];
   for (const transmission of spoken) {
     const isFirst = coded.log.length === 0;
-    coded.log = [...coded.log, transmission].slice(-CONFIG.radio.loggedSightings);
+    coded.log = [...coded.log, transmission].slice(-CONFIG.radio.logged);
     // Uten nøkkel er det bare den første som er en nyhet.
     if (isFirst || coded.hasKey) events.push({ type: 'intercepted', intercept: decode(coded, transmission) });
   }

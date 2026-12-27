@@ -31,7 +31,8 @@ Et mobilspill om å navigere og kjempe med luftskip, og senere kanskje en flåte
 - Jakob sa ja til knappen «Skive» på hvert verktøy og «Kurs» ved skiva, navn og farge på skiva, at den går tilbake til kurs når fanen byttes, frekvenshjul uten hopp, vippebrytere med lampe, visere for skrog, fart og signal, og skala langs avstandsskyverne, som nå bare gjelder radaren. At viserne er rette og ikke runde, er Claudes valg, siden Jakob ville ha bort sirklene.
 - Topplinja viser bare beskjeder, fra radioen og ellers i spillet. Skrog, tid og fart er flyttet ned i panelet, og kursen i grader er fjernet, siden den leses av gradeskiva.
 - At topplinja også viser de to frekvensene og åpner Radio, at den erstatter radiolinja i panelet, og at menyknappen blir stående til høyre for den, er Claudes tolkning.
-- Operasjonsfrekvensen er alltid oppgitt. Der får spilleren observasjoner av fienden.
+- Operasjonsfrekvensen er alltid oppgitt. Observasjonene av fienden derfra er fjernet.
+- Egen side melder ikke lenger jevnlig hvor fienden er sett. Spilleren får bare beskjed når radar plukker opp et fiendtlig skip. At det gjelder både egen radar og de allierte stasjonene, og at fiendens egen radio blir som før, er Claudes tolkning.
 - Fienden sender kryptert på en annen oppgitt frekvens. Spilleren får en nøkkel som gjør det mulig å lese signalene.
 - Radioen skal ha en liten logg. Et missil vises med en rød pil ved skipet, pause vises tydelig, og både seier og tap har en sluttskjerm. Utformingen er forslag.
 - Spillet har en menyknapp. Innholdet i menyen er forslag.
@@ -75,7 +76,7 @@ Topplinja, kartet, gradeskiva, fartsspaken og raden med skrog, tid og fart er al
 | Sensorer | Radar | Vippebrytere for av/på og 360°/sektor, «Skive» og rekkevidde. Ser langt, men avslører skipet |
 | | Infrarødt | «Skive». Passivt søk på kort hold, som ikke avslører skipet |
 | | Lytting | Går av seg selv. Gir retningen til andres radar, ikke avstand |
-| Radio | | Meldinger fra operasjonen, og krypterte signaler fra det fremmede skipet |
+| Radio | | Ordren, skip plukket opp av radar, og krypterte signaler fra det fremmede skipet |
 | Våpen | Missil | «Skive» for retning og avstand, og «Skyt» |
 | | Kanoner | Vippebryter for «Hold ild» og «Fri ild». De skyter selv på kort hold |
 | | Drone | «Skive» for retning og avstand, og «Send». «Kall hjem» kommer når en drone er ute. Et forslag |
@@ -207,7 +208,7 @@ At de finnes, at bildet til de allierte vises, og at de fientlige er skjult, har
 ### Radar
 
 - Et ekko er en bue uten navn. Den lyser når strålen treffer, og falmer over tre runder. Et mål i fart etterlater derfor et spor.
-- Spillet sier ikke hva et ekko er, og setter ingen markering av seg selv.
+- Når egen radar eller en alliert stasjon plukker opp et fiendtlig skip, sier topplinja hvilken rute det er i. Den sier det én gang, og ikke igjen før skipet har vært borte fra radaren i ti minutter. Ellers sier ikke spillet hva et ekko er, og det setter ingen markering av seg selv.
 - Alle ekko kommer fra noe som er der. Det er ingen støy.
 - **Rekkevidden** velges med en skyver, fra 8 til 24 nm. Skalaen over den viser hvor langt radaren ser, og den under hvor langt unna den høres. Radaren høres dobbelt så langt unna som den ser, så kort rekkevidde er tryggere. Dette erstatter forsterkningen, som ikke kostet noe uten støy.
 - **Sektor** søker i 60° i stedet for rundt. Strålen kommer tilbake oftere, og et skip utenfor sektoren hører ikke radaren. Den rettes med gradeskiva og følger skipet.
@@ -229,10 +230,10 @@ At den er tale på engelsk med sjargong og humor, og noen ganger oppgir steder, 
 
 - Operasjonen og fienden høres hele tiden. Hjulet er en egen mottaker for nødsenderen, og at den fortsatt må stilles inn, er Claudes tolkning. Alle tre frekvensene er oppgitt i topplinja. De er nye for hvert kart.
 - Hjulet ruller en skala under en fast nål, og hopper ikke til senderen. Viseren for nødsenderen slår ut fra 0,5 MHz unna, og er på topp midt på frekvensen. Pipene høres innen 0,06 MHz.
-- Operasjonen melder hvert tiende minutt hvilken rute et fremmed skip er i, ett skip om gangen etter tur. Meldingene om hvor depotene ligger, er fjernet.
+- Operasjonen gir bare ordren som gjelder. Meldingene om hvor depotene ligger, og de jevnlige meldingene om hvor fienden er sett, er fjernet.
 - Fanen viser hjulet, loggen og viseren for signalet.
-- Topplinja viser den siste meldingen i alle faner.
-- Loggen har meldinger fra begge sider, nyeste først: ordren som gjelder, de seks siste observasjonene og de seks siste meldingene fra fienden. Et trykk på en melding med en hel rute viser den på kartet.
+- Topplinja viser den siste ordren eller meldingen fra fienden i alle faner. Et skip på radaren står der som et varsel i fem sekunder, og deretter i loggen.
+- Loggen har meldinger fra begge sider, nyeste først: ordren som gjelder, de seks siste skipene plukket opp av radar og de seks siste meldingene fra fienden. Et trykk på en melding med en hel rute viser den på kartet.
 - Nye meldinger lyser opp i topplinja i stedet for å dekke kartet med tekst.
 
 ### Infrarødt
@@ -487,7 +488,6 @@ Kartet er et svart-hvitt flyfoto sett ovenfra, med mørke kanter og siktemerker.
 
 - Er 80 knop og et kart på 360 nm riktig? Tallene er forslag, og bør prøves på telefonen.
 - Skal missiler kunne ødelegge en fiendtlig radarstasjon?
-- Skal operasjonen bare melde fiender som en alliert stasjon ser? Nå melder den alltid hvor et fremmed skip er.
 - Hva skal dronene gjøre? Nå speider de. De kan også angripe, eller lure det fremmede skipet bort.
 - Er det for lett å følge skipet når koden først kan leses?
 - Skal soldaten også svare på radioen med tale?
