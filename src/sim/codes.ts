@@ -117,7 +117,11 @@ function sayRoutine(world: World): void {
   // Den som nettopp har sagt noe, trenger ikke melde seg.
   if (Object.values(coded.sent).some((s) => time - s.time < config.quietSeconds)) return;
   if (hunters.length > 0) {
-    say(world, 'search', hunters[turn % hunters.length]);
+    // Den som ser spilleren akkurat nå, leter ikke.
+    const searching = hunters.filter(
+      ({ hunt }) => hunt!.clue !== 'seen' || time - hunt!.time > config.inSightSeconds,
+    );
+    if (searching.length > 0) say(world, 'search', searching[turn % searching.length]);
     return;
   }
   // Skipene etter tur, og så en av stasjonene.

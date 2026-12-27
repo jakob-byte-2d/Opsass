@@ -39,7 +39,8 @@ export const CONFIG = {
     pickupRange: 2,
     /** Litt over «Slow», så skipet ikke må ned på nøyaktig 20 knop. */
     pickupSpeed: 21,
-    homeRange: 2,
+    /** Når ut over hele anlegget på kartet, som er 4,5 nm. */
+    homeRange: 5,
   },
 
   depots: {
@@ -53,8 +54,8 @@ export const CONFIG = {
     bandSpread: 4,
     sideMin: 26,
     sideMax: 66,
-    /** Så nær må skipet være for å legge til. */
-    dockRange: 2,
+    /** Så nær må skipet være for å legge til. Når ut over hele anlegget på kartet, som er 2,85 nm. */
+    dockRange: 4,
   },
 
   /** Radarstasjonene på bakken. x og y er nautiske mil fra midten, og y vokser sørover. */
@@ -134,6 +135,8 @@ export const CONFIG = {
     patrolSeconds: 480,
     /** Under jakt melder skipene som jakter, oftere. */
     huntSeconds: 300,
+    /** Litt over en radarrunde. Så lenge etter siste syn sier et skip ikke at det leter. */
+    inSightSeconds: 90,
     /** Rutinemeldingen utgår hvis noen har sagt noe så nylig. */
     quietSeconds: 150,
     /** Så lenge går det før det samme kan sies igjen. */
