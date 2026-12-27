@@ -11,7 +11,7 @@ export class Exhaust {
  private phase=0;
  reset():void{this.puffs=[];this.carry=0;this.phase=0;}
  get rotation():number{return this.phase;}
- update(world:World,dt:number):void {
+ update(world:World,dt:number,scale:number):void {
   const {vessel}=world, damage=1-world.hull/world.maxHull;
   const power=Math.max(0,vessel.orderedSpeed,vessel.speed)/CONFIG.fullSpeed;
   this.phase+=dt*(.5+power);
@@ -21,7 +21,8 @@ export class Exhaust {
   const angle=vessel.heading*Math.PI/180, s=Math.sin(angle),c=Math.cos(angle);
   while(this.carry>=1){this.carry--;if(this.puffs.length>=220)continue;
    const [mx,my]=MOTORS[Math.floor(Math.random()*MOTORS.length)];
-   const x=mx*.035,y=(my+12)*.035;
+   const offset=shipSize(Math.max(scale,4))/Math.max(scale,4);
+   const x=mx*offset,y=(my+12)*offset;
    const drift=.3+power*.65;
    this.puffs.push({x:vessel.position.x+x*c-y*s,y:vessel.position.y+x*s+y*c,
     vx:-s*drift+(Math.random()-.5)*.45,vy:c*drift+(Math.random()-.5)*.45,
