@@ -8,7 +8,7 @@ import voicesUrl from './voices.mp3?url';
 
 const STORED = 'opsass-sound';
 /** Opptaket som ligger bak meldinger uten nøkkel. Det er alltid det samme, så det ikke røper noe. */
-const SCRAMBLED = ['patrol0'];
+const SCRAMBLED = ['goose-patrol0'];
 /** Så mange meldinger kan vente mens en annen blir sagt. */
 const QUEUE = 2;
 /** Tid mellom pipene fra nødsenderen, langt unna og helt inntil. */
@@ -52,7 +52,7 @@ export class Speaker {
     if (this.isOn && this.voices) this.queue = [...this.queue, intercept].slice(-QUEUE);
   }
 
-  /** Kalles for hvert bilde. Lyden stopper med spillet, og når radioen stilles bort. */
+  /** Kalles for hvert bilde. Lyden stopper med spillet. */
   update(world: World, isPaused: boolean): void {
     const { ctx } = this;
     if (!ctx) return;
@@ -61,8 +61,7 @@ export class Speaker {
       return;
     }
     if (ctx.state === 'suspended') void ctx.resume();
-    if (!isTunedTo(world, world.coded.frequency)) this.hush();
-    else if (this.queue.length > 0 && ctx.currentTime >= this.speakingUntil) this.play(this.queue.shift()!);
+    if (this.queue.length > 0 && ctx.currentTime >= this.speakingUntil) this.play(this.queue.shift()!);
     const strength = isTunedTo(world, world.mission.beacon) ? beaconStrength(world) : 0;
     if (strength > 0 && ctx.currentTime >= this.nextBeep) {
       this.beep(strength);

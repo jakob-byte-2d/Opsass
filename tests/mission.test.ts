@@ -18,7 +18,7 @@ function run(world: World, seconds: number): WorldEvent[] {
 function near(miles: number): World {
   const world = equippedWorld(1);
   for (const depot of world.depots) depot.position = { x: 500, y: 500 };
-  world.stranger.vessel.position = { x: 900, y: 0 };
+  world.strangers[0].vessel.position = { x: 900, y: 0 };
   world.vessel.position = pointAlong(world.mission.soldier, 180, miles);
   return world;
 }
@@ -48,7 +48,7 @@ describe('letingen', () => {
     expect(radioStrength(close)).toBeGreaterThan(radioStrength(far));
     expect(radioStrength(out)).toBe(0);
     tuneRadio(close, close.radio.operation);
-    expect(radioStrength(close)).toBe(1);
+    expect(radioStrength(close)).toBe(0);
   });
 
   test('soldaten vises ikke før skipet eller en drone har sett dem', () => {

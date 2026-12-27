@@ -26,7 +26,7 @@ function emptyWorld(): World {
 }
 
 function parkStranger(world: World, course: number, miles: number): void {
-  const { stranger } = world;
+  const [stranger] = world.strangers;
   stranger.vessel.position = pointAlong(world.vessel.position, course, miles);
   stranger.vessel.speed = 0;
   stranger.vessel.maxSpeed = 0;
@@ -46,7 +46,7 @@ describe('droner', () => {
     let farthest = 0;
     let events: WorldEvent[] = [];
     for (let i = 0; i < 2 * TRIP && events.length === 0; i++) {
-      events = advanceWorld(world).filter((e) => e.type !== 'message');
+      events = advanceWorld(world).filter((e) => !['message', 'intercepted'].includes(e.type));
       const [drone] = world.hangar.out;
       if (drone) farthest = Math.max(farthest, drone.position.x);
     }
@@ -77,7 +77,7 @@ describe('droner', () => {
     setDroneDistance(world, 8);
     sendDrone(world);
     expect(run(world, TRIP)).toContainEqual(expect.objectContaining({ type: 'scouted' }));
-    expect(world.stranger.hunt).toBeNull();
+    expect(world.strangers[0].hunt).toBeNull();
     expect(world.hangar.ready).toBe(drones.count);
   });
 

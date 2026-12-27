@@ -1,10 +1,11 @@
 import { CONFIG } from './config';
 import { bearingTo, distance, normalizeCourse, pointAlong, turnBetween, type Point } from './geometry';
 import { randomNormal } from './random';
+import { uncover } from './stations';
 import { returnFire } from './threats';
 import { has } from './upgrades';
 import { courseAt, offsetTo } from './vessel';
-import { hunt, measureBearing, type World } from './world';
+import { afloat, hunt, measureBearing, type World, type WorldEvent } from './world';
 
 export interface Radar {
   on: boolean;
@@ -88,17 +89,17 @@ export function beamPasses(beam: number, direction: 1 | -1, target: number): boo
   return ahead >= 0 && ahead < config.degreesPerSecond;
 }
 
-export function sweepOwnRadar(world: World): void {
+export function sweepOwnRadar(world: World, events: WorldEvent[]): void {
   const { radar } = world;
   world.echoes = world.echoes.filter((e) => world.time - e.time < config.echoSeconds);
   if (!radar.on) return;
-  paintTargets(world);
+  paintTargets(world, events);
   exposeShip(world);
   turnBeam(world);
 }
 
-function paintTargets(world: World): void {
-  const { radar, stranger } = world;
+function paintTargets(world: World, events: WorldEvent[]): void {
+  const { radar } = world;
   const here = world.vessel.position;
   const paint = (position: Point): boolean => {
     const course = bearingTo(here, position);
@@ -108,8 +109,9 @@ function paintTargets(world: World): void {
     return true;
   };
   for (const { position } of world.depots) paint(position);
-  for (const { position } of world.stations) paint(position);
-  if (!stranger.destroyed) paint(stranger.vessel.position);
+  // En stasjon står stille og sender hele tiden, så radaren kjenner den igjen.
+  for (const station of world.stations) if (paint(station.position)) uncover(station, events);
+  for (const { vessel } of afloat(world)) paint(vessel.position);
   for (const threat of world.threats) {
     if (paint(threat.position)) threat.echoed = true;
   }
@@ -127,16 +129,18 @@ export function addEcho(world: World, origin: Point, target: Point, range: numbe
   });
 }
 
-/** Det fremmede skipet hører radaren bare når strålen treffer det. */
+/** Et fremmed skip hører radaren bare når strålen treffer det. */
 function exposeShip(world: World): void {
-  const { radar, stranger } = world;
+  const { radar } = world;
   const here = world.vessel.position;
-  const there = stranger.vessel.position;
-  if (stranger.destroyed || distance(here, there) > heardAt(radar.reach)) return;
-  if (!beamPasses(radar.beam, radar.direction, bearingTo(here, there))) return;
-  const course = measureBearing(world, there, here);
-  hunt(world, 'heard', pointAlong(there, course, CONFIG.stranger.chaseBearing));
-  returnFire(world, 'heard', course);
+  for (const stranger of afloat(world)) {
+    const there = stranger.vessel.position;
+    if (distance(here, there) > heardAt(radar.reach)) continue;
+    if (!beamPasses(radar.beam, radar.direction, bearingTo(here, there))) continue;
+    const course = measureBearing(world, there, here);
+    hunt(world, stranger, 'heard', pointAlong(there, course, CONFIG.stranger.chaseBearing));
+    returnFire(world, stranger, 'heard', course);
+  }
 }
 
 function turnBeam(world: World): void {

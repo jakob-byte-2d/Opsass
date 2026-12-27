@@ -25,7 +25,7 @@ function emptyWorld(seed = 1): World {
 }
 
 function placeStranger(world: World, course: number, miles: number): void {
-  const { stranger } = world;
+  const [stranger] = world.strangers;
   stranger.vessel.position = pointAlong(world.vessel.position, course, miles);
   stranger.vessel.speed = 0;
   stranger.vessel.maxSpeed = 0;
@@ -40,6 +40,7 @@ function addThreat(world: World, miles: number, seekFrom: number): Threat {
     course: 270,
     seekFrom,
     travelled: 0,
+    firedBy: 0,
     phase: 'cruising',
     fooledBy: null,
     ignores: [],
@@ -65,9 +66,9 @@ describe('det fremmede skipet skyter', () => {
     placeStranger(long, 90, 15);
     setRadar(long, true);
     run(long, threats.aimSeconds - 60);
-    expect(long.stranger.stock).toBe(threats.stock);
+    expect(long.strangers[0].stock).toBe(threats.stock);
     run(long, 360);
-    expect(long.stranger.stock).toBe(threats.stock - 1);
+    expect(long.strangers[0].stock).toBe(threats.stock - 1);
 
     const short = emptyWorld();
     placeStranger(short, 90, 15);
@@ -75,21 +76,22 @@ describe('det fremmede skipet skyter', () => {
     run(short, 200);
     setRadar(short, false);
     run(short, 3600);
-    expect(short.stranger.stock).toBe(threats.stock);
+    expect(short.strangers[0].stock).toBe(threats.stock);
   });
 
   test('ikke oftere enn det rekker å lade, og ikke flere enn det har', () => {
     const world = emptyWorld();
+    world.strangers[0].stock = 2;
     // For langt unna til å treffe, men nær nok til å høre.
     placeStranger(world, 90, 23.5);
     setReach(world, CONFIG.radar.range);
     setRadar(world, true);
     run(world, threats.aimSeconds + 130);
-    expect(world.stranger.stock).toBe(threats.stock - 1);
+    expect(world.strangers[0].stock).toBe(1);
     run(world, threats.reloadSeconds - 200);
-    expect(world.stranger.stock).toBe(threats.stock - 1);
+    expect(world.strangers[0].stock).toBe(1);
     run(world, 3 * threats.reloadSeconds + 600);
-    expect(world.stranger.stock).toBe(0);
+    expect(world.strangers[0].stock).toBe(0);
   });
 });
 

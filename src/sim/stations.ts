@@ -4,16 +4,16 @@ import { bearingTo, distance, normalizeCourse, type Point } from './geometry';
 import { addEcho, beamPasses } from './radar';
 import { randomBetween, type RandomSource } from './random';
 import { has } from './upgrades';
-import { hear, hunt, type World, type WorldEvent } from './world';
+import { afloat, hear, hunt, type World, type WorldEvent } from './world';
 
 /** En radarstasjon på bakken. Den står stille, og radaren er alltid på. */
 export interface Station {
-  /** Fra 1 og oppover. 0 er det fremmede skipet når noe peiles. */
+  /** Fra 1 og oppover. 0 og nedover er de fremmede skipene når noe peiles. */
   id: number;
   side: 'ally' | 'enemy';
   position: Point;
   beam: number;
-  /** De allierte er kjent fra start. De fientlige må skipet eller en drone se. */
+  /** De allierte er kjent fra start. De fientlige må finnes med radar eller en drone. */
   found: boolean;
   /** Når en fiendtlig stasjon sist så spilleren. */
   lastSaw: number | null;
@@ -64,11 +64,11 @@ function share(world: World, station: Station): void {
     addEcho(world, station.position, target, config.allyRange, true);
     return true;
   };
-  if (!world.stranger.destroyed) paint(world.stranger.vessel.position);
+  for (const { vessel } of afloat(world)) paint(vessel.position);
   for (const threat of world.threats) if (paint(threat.position)) threat.echoed = true;
 }
 
-/** En fiendtlig stasjon kan høres, og sender skipet sitt mot spilleren når den ser noe. */
+/** En fiendtlig stasjon kan høres, og sender det nærmeste skipet mot spilleren når den ser noe. */
 function watch(world: World, station: Station, events: WorldEvent[]): void {
   const here = world.vessel.position;
   if (!sweeps(station, here, CONFIG.radar.exposureRange)) return;
@@ -80,17 +80,22 @@ function watch(world: World, station: Station, events: WorldEvent[]): void {
   station.lastSaw = world.time;
   // Uten lytting merker ikke skipet at det blir sett.
   if (isNew && listens) events.push({ type: 'tracked', course: world.bearings.at(-1)!.course });
-  if (isNew) say(world, 'tracked', station.position);
-  if (!world.stranger.destroyed) hunt(world, 'station', here);
+  if (isNew) say(world, 'tracked', station);
+  const [nearest] = afloat(world).sort(
+    (a, b) => distance(a.vessel.position, here) - distance(b.vessel.position, here),
+  );
+  if (nearest) hunt(world, nearest, 'station', here);
 }
 
+/** En drone ser en stasjon. Skipet selv gjør det ikke, for fiendens posisjon kommer bare fra instrumentene. */
 function discover(world: World, station: Station, events: WorldEvent[]): void {
+  const isSeen = world.hangar.out.some((d) => distance(d.position, station.position) <= CONFIG.drones.sightRange);
+  if (isSeen) uncover(station, events);
+}
+
+/** Setter stasjonen på kartet, hvis den ikke er der. */
+export function uncover(station: Station, events: WorldEvent[]): void {
   if (station.found) return;
-  const eyes = [
-    { position: world.vessel.position, range: config.sightRange },
-    ...world.hangar.out.map(({ position }) => ({ position, range: CONFIG.drones.sightRange })),
-  ];
-  if (!eyes.some((eye) => distance(eye.position, station.position) <= eye.range)) return;
   station.found = true;
   events.push({ type: 'uncovered', position: station.position });
 }

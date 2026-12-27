@@ -14,8 +14,13 @@ models = pathlib.Path(sys.argv[1])
 folder = pathlib.Path(__file__).parent.parent / 'src/view/radio'
 tts = Kokoro(str(models / 'kokoro-v1.0.int8.onnx'), str(models / 'voices-v1.0.bin'))
 
-VOICES = {'vessel': ('am_fenrir', 1.12), 'station': ('am_puck', 1.15)}
-STATION_KINDS = {'station', 'tracked'}
+# Tre skip og radarstasjonene, som i lines.json.
+VOICES = {
+    'goose': ('am_fenrir', 1.12, 'en-us'),
+    'biscuit': ('bm_george', 1.08, 'en-gb'),
+    'thunder': ('af_bella', 1.12, 'en-us'),
+    'shack': ('am_puck', 1.15, 'en-us'),
+}
 LETTERS = ('Alpha Bravo Charlie Delta Echo Foxtrot Golf Hotel India Juliett Kilo Lima Mike November '
            'Oscar Papa Quebec Romeo Sierra Tango Uniform Victor Whiskey X-ray').split()
 DIGITS = 'zero one two three four five six seven eight niner'.split()
@@ -26,8 +31,8 @@ sound, offsets, at = [], {}, 0
 
 def add(name, text, speaker):
     global at
-    voice, speed = VOICES[speaker]
-    clip, rate = tts.create(text, voice=voice, speed=speed, lang='en-us')
+    voice, speed, lang = VOICES[speaker]
+    clip, rate = tts.create(text, voice=voice, speed=speed, lang=lang)
     assert rate == RATE
     # Klipper bort stillheten rundt, så klippene kan settes sammen til en posisjon.
     loud = np.flatnonzero(np.abs(clip) > 0.015)
@@ -37,9 +42,10 @@ def add(name, text, speaker):
     sound.extend([clip, GAP])
     at += len(clip) + len(GAP)
 
-for kind, lines in json.loads((folder / 'lines.json').read_text()).items():
-    for i, line in enumerate(lines):
-        add(f'{kind}{i}', line, 'station' if kind in STATION_KINDS else 'vessel')
+for speaker, kinds in json.loads((folder / 'lines.json').read_text()).items():
+    for kind, lines in kinds.items():
+        for i, line in enumerate(lines):
+            add(f'{speaker}-{kind}{i}', line, speaker)
 for speaker in VOICES:
     add(f'{speaker}-position', 'We are at', speaker)
     for i, letter in enumerate(LETTERS):

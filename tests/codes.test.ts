@@ -1,9 +1,9 @@
 import { expect, test } from 'vitest';
-import { interceptLog, say, type ChatterKind } from '../src/sim/codes';
+import { tuneRadio } from '../src/sim/radio';
+import { interceptLog, say, type ChatterKind, type Speaker } from '../src/sim/codes';
 import { CONFIG } from '../src/sim/config';
 import { pointAlong } from '../src/sim/geometry';
 import { cellOf } from '../src/sim/grid';
-import { radioStrength, tuneRadio } from '../src/sim/radio';
 import { advanceWorld, createWorld, destroyStranger, hunt, type World } from '../src/sim/world';
 import { clipsOf, lineOf } from '../src/view/radio/chatter';
 import LINES from '../src/view/radio/lines.json';
@@ -22,17 +22,15 @@ function kinds(world: World, seconds: number): (ChatterKind | undefined)[] {
   return run(world, seconds).map((i) => i.message?.kind);
 }
 
-function tuned(seed = 1, hasKey = true): World {
+function keyed(seed = 1, hasKey = true): World {
   const world = createWorld(seed);
-  tuneRadio(world, world.coded.frequency);
   world.coded.hasKey = hasKey;
   return world;
 }
 
 test('de tre frekvensene ligger fra hverandre i alle spill', () => {
   for (let seed = 1; seed <= 200; seed++) {
-    const world = tuned(seed);
-    expect(radioStrength(world)).toBe(1);
+    const world = keyed(seed);
     const all = [world.radio.operation, world.coded.frequency, world.mission.beacon].sort((a, b) => a - b);
     expect(all[1] - all[0]).toBeGreaterThanOrEqual(radio.minGap);
     expect(all[2] - all[1]).toBeGreaterThanOrEqual(radio.minGap);
@@ -40,7 +38,7 @@ test('de tre frekvensene ligger fra hverandre i alle spill', () => {
 });
 
 test('uten nøkkel er meldingen bare kode og varsles én gang, og nøkkelen leser også de gamle', () => {
-  const world = tuned(1, false);
+  const world = keyed(1, false);
   const heard = run(world, 3 * codes.patrolSeconds);
   expect(heard).toHaveLength(1);
   expect(heard[0].message).toBeNull();
@@ -50,19 +48,22 @@ test('uten nøkkel er meldingen bare kode og varsles én gang, og nøkkelen lese
   expect(interceptLog(world).every((i) => i.message !== null)).toBe(true);
 });
 
-test('på patrulje snakker både skipet og stasjonene, og sier av og til hvor de er', () => {
-  const world = tuned();
-  const places: { kind: ChatterKind; cell: unknown }[] = [];
-  for (let i = 0; i < 12 * codes.patrolSeconds; i++) {
+test('på patrulje snakker både skipene og stasjonene, og sier av og til hvor de er', () => {
+  const world = keyed();
+  const places: { speaker: unknown; kind: ChatterKind; cell: unknown }[] = [];
+  for (let i = 0; i < 24 * codes.patrolSeconds; i++) {
     for (const { message } of run(world, 1)) {
       if (!message) continue;
-      if (message.cell && message.kind === 'patrol') expect(message.cell).toEqual(cellOf(world.stranger.vessel.position));
+      if (message.cell && message.speaker !== 'station') {
+        expect(message.cell).toEqual(cellOf(world.strangers[message.speaker].vessel.position));
+      };
       if (message.cell && message.kind === 'station') {
         expect(world.stations.filter((s) => s.side === 'enemy').map((s) => cellOf(s.position))).toContainEqual(message.cell);
       }
       places.push(message);
     }
   }
+  expect(new Set(places.map((p) => p.speaker))).toEqual(new Set([0, 1, 2, 'station']));
   for (const kind of ['patrol', 'station'] as const) {
     const said = places.filter((p) => p.kind === kind);
     expect(said.some((p) => p.cell)).toBe(true);
@@ -70,29 +71,32 @@ test('på patrulje snakker både skipet og stasjonene, og sier av og til hvor de
   }
 });
 
-test('lytter spilleren et annet sted, går meldingen tapt', () => {
-  const world = tuned();
-  tuneRadio(world, world.radio.operation);
-  run(world, 2 * codes.patrolSeconds);
-  tuneRadio(world, world.coded.frequency);
-  expect(interceptLog(world)).toEqual([]);
+test('operasjonen og fienden høres samtidig, uansett hvor hjulet står', () => {
+  const world = keyed();
+  tuneRadio(world, radio.minFrequency);
+  const types = Array.from({ length: 2 * radio.messageSeconds }, () => advanceWorld(world)).flat().map((e) => e.type);
+  expect(types).toContain('message');
+  expect(types).toContain('intercepted');
 });
 
 test('skipet sier fra om nye spor, men ikke om det samme igjen med en gang', () => {
-  const world = tuned();
+  const world = keyed();
   const target = { x: 0, y: 0 };
-  hunt(world, 'heard', target);
-  hunt(world, 'heard', target);
+  const [stranger, other] = world.strangers;
+  hunt(world, stranger, 'heard', target);
+  hunt(world, stranger, 'heard', target);
   expect(kinds(world, 1)).toEqual(['heard']);
-  hunt(world, 'seen', target);
+  hunt(world, stranger, 'seen', target);
   expect(kinds(world, 1)).toEqual(['spotted']);
-  say(world, 'salvo', target);
-  say(world, 'salvo', target);
+  say(world, 'salvo', stranger);
+  say(world, 'salvo', stranger);
+  expect(kinds(world, 1)).toEqual(['salvo']);
+  say(world, 'salvo', other);
   expect(kinds(world, 1)).toEqual(['salvo']);
 });
 
 test('en stasjon som ser spilleren, roper på skipet, og skipet svarer', () => {
-  const world = tuned();
+  const world = keyed();
   world.stations = [
     { id: 1, side: 'enemy', position: pointAlong(world.vessel.position, 40, 5), beam: 215, found: false, lastSaw: null },
   ];
@@ -101,31 +105,33 @@ test('en stasjon som ser spilleren, roper på skipet, og skipet svarer', () => {
 });
 
 test('skipet leter under jakten, og sier fra når det gir opp', () => {
-  const world = tuned();
+  const world = keyed();
   world.stations = [];
-  world.stranger.vessel.maxSpeed = world.stranger.vessel.speed = 0;
-  hunt(world, 'heard', { x: 0, y: -300 });
+  world.strangers[0].vessel.maxSpeed = world.strangers[0].vessel.speed = 0;
+  world.strangers = [world.strangers[0]];
+  hunt(world, world.strangers[0], 'heard', { x: 0, y: -300 });
   const heard = kinds(world, CONFIG.stranger.memorySeconds + 5);
   expect(heard).toContain('search');
   expect(heard.at(-1)).toBe('lost');
 });
 
-test('et ødelagt skip slutter å sende, men stasjonene fortsetter', () => {
-  const world = tuned();
-  destroyStranger(world);
+test('ødelagte skip slutter å sende, men stasjonene fortsetter', () => {
+  const world = keyed();
+  world.strangers.forEach(destroyStranger);
   expect(new Set(kinds(world, 6 * codes.patrolSeconds))).toEqual(new Set(['station']));
-  world.stations = [];
-  expect(radioStrength(world)).toBe(0);
 });
 
 test('hver melding har korte ord og et opptak', () => {
-  for (const [kind, lines] of Object.entries(LINES) as [ChatterKind, string[]][]) {
-    lines.forEach((line, number) => {
-      expect(line.length).toBeLessThanOrEqual(80);
-      const message = { kind, number, cell: { column: 10, row: 13 } };
-      expect(lineOf(message)).toBe(`K14: ${line}`);
-      expect(clipsOf(message)).toHaveLength(5);
-      for (const clip of clipsOf(message)) expect(OFFSETS).toHaveProperty(clip);
-    });
-  }
+  const speakers: Speaker[] = [0, 1, 2, 'station'];
+  Object.values(LINES).forEach((kinds, i) => {
+    for (const [kind, lines] of Object.entries(kinds) as [ChatterKind, string[]][]) {
+      lines.forEach((line, number) => {
+        expect(line.length).toBeLessThanOrEqual(80);
+        const message = { speaker: speakers[i], kind, number, cell: { column: 10, row: 13 } };
+        expect(lineOf(message)).toBe(`K14: ${line}`);
+        expect(clipsOf(message)).toHaveLength(5);
+        for (const clip of clipsOf(message)) expect(OFFSETS).toHaveProperty(clip);
+      });
+    }
+  });
 });

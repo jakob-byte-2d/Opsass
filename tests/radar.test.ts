@@ -20,7 +20,7 @@ function worldWith(course: number, miles: number, seed = 1): World {
 }
 
 function placeStranger(world: World, course: number, miles: number): void {
-  const { stranger } = world;
+  const [stranger] = world.strangers;
   stranger.vessel.position = pointAlong(world.vessel.position, course, miles);
   stranger.vessel.speed = 0;
   stranger.vessel.maxSpeed = 0;
@@ -86,7 +86,7 @@ describe('rekkevidde', () => {
       placeStranger(world, 90, 15);
       setReach(world, reach);
       collect(world, ROUND + 1);
-      return world.stranger.hunt !== null;
+      return world.strangers[0].hunt !== null;
     };
     expect(hears(radar.range)).toBe(true);
     expect(hears(6)).toBe(false);
@@ -120,7 +120,7 @@ describe('sektor', () => {
       placeStranger(world, 90, 15);
       aimSector(world, sector);
       collect(world, 2 * ROUND);
-      return world.stranger.hunt !== null;
+      return world.strangers[0].hunt !== null;
     };
     expect(hears(90)).toBe(true);
     expect(hears(270)).toBe(false);

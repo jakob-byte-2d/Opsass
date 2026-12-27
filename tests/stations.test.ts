@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { CONFIG } from '../src/sim/config';
 import { distance, pointAlong, turnBetween } from '../src/sim/geometry';
-import { echoPosition } from '../src/sim/radar';
+import { echoPosition, setRadar } from '../src/sim/radar';
 import { knownStations, type Station } from '../src/sim/stations';
 import { sendDrone, setDroneDistance } from '../src/sim/drones';
 import { advanceWorld, createWorld, type World, type WorldEvent } from '../src/sim/world';
@@ -24,7 +24,10 @@ function worldWith(side: Station['side'], course: number, miles: number, world =
   return world;
 }
 
-function parkStranger({ stranger }: World, position: { x: number; y: number }): void {
+/** Bare ett fremmed skip, som står stille. */
+function parkStranger(world: World, position: { x: number; y: number }): void {
+  world.strangers = [world.strangers[0]];
+  const [stranger] = world.strangers;
   stranger.vessel.position = position;
   stranger.vessel.speed = stranger.vessel.maxSpeed = 0;
   stranger.radar.on = false;
@@ -54,7 +57,7 @@ describe('allierte stasjoner', () => {
       expect(echo.shared).toBe(true);
       expect(distance(echoPosition(echo), place)).toBeLessThan(1);
     }
-    expect(world.stranger.hunt).toBeNull();
+    expect(world.strangers[0].hunt).toBeNull();
     expect(world.bearings).toEqual([]);
   });
 
@@ -71,14 +74,14 @@ describe('fiendtlige stasjoner', () => {
     const near = worldWith('enemy', 40, stations.enemyRange - 0.5);
     const events = run(near, ROUND + 1);
     expect(events.filter((e) => e.type === 'tracked')).toHaveLength(1);
-    expect(near.stranger.hunt?.clue).toBe('station');
-    expect(near.stranger.target).toEqual(near.vessel.position);
+    expect(near.strangers[0].hunt?.clue).toBe('station');
+    expect(near.strangers[0].target).toEqual(near.vessel.position);
     // Varselet kommer én gang, ikke hver runde.
     expect(run(near, 5 * ROUND).filter((e) => e.type === 'tracked')).toEqual([]);
 
     const far = worldWith('enemy', 40, stations.enemyRange + 0.5);
     run(far, ROUND + 1);
-    expect(far.stranger.hunt).toBeNull();
+    expect(far.strangers[0].hunt).toBeNull();
   });
 
   test('høres lenger unna enn den ser, men bare med lytting om bord', () => {
@@ -91,7 +94,7 @@ describe('fiendtlige stasjoner', () => {
     const events = run(deaf, ROUND + 1);
     expect(deaf.bearings).toEqual([]);
     expect(events.filter((e) => e.type === 'tracked')).toEqual([]);
-    expect(deaf.stranger.hunt?.clue).toBe('station');
+    expect(deaf.strangers[0].hunt?.clue).toBe('station');
   });
 
   test('to radarer gir hver sin linje', () => {
@@ -102,17 +105,25 @@ describe('fiendtlige stasjoner', () => {
     expect(world.bearings).toHaveLength(4);
   });
 
-  test('oppdages av skipet på kort hold eller av en drone', () => {
-    const world = worldWith('enemy', 0, stations.sightRange + 0.5);
-    run(world, 10);
+  test('kommer på kartet når egen radar eller en drone finner den, men ikke av å fly forbi', () => {
+    const world = worldWith('enemy', 40, 2);
+    run(world, 2 * ROUND);
     expect(knownStations(world)).toEqual([]);
-    world.vessel.position = pointAlong(world.vessel.position, 0, 1);
-    expect(run(world, 1).map((e) => e.type)).toContain('uncovered');
+    setRadar(world, true);
+    expect(run(world, ROUND + 1).filter((e) => e.type === 'uncovered')).toHaveLength(1);
     expect(knownStations(world)).toHaveLength(1);
 
     const scouted = worldWith('enemy', 0, 15);
     setDroneDistance(scouted, 14);
     sendDrone(scouted);
     expect(run(scouted, 1200).map((e) => e.type)).toContain('uncovered');
+  });
+
+  test('sender bare det nærmeste skipet', () => {
+    const world = worldWith('enemy', 40, 5);
+    const far = createWorld(1).strangers[2];
+    world.strangers = [far, { ...world.strangers[0], vessel: { ...world.strangers[0].vessel, position: { x: 30, y: 50 } } }];
+    run(world, ROUND + 1);
+    expect(world.strangers.map((s) => s.hunt?.clue)).toEqual([undefined, 'station']);
   });
 });
