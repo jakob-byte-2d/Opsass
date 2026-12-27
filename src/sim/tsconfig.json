@@ -1,0 +1,9 @@
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    // Uten DOM: simuleringen skal ikke kunne røre skjerm, nettleser eller klokke.
+    "lib": ["ES2022"],
+    "types": []
+  },
+  "include": ["."]
+}

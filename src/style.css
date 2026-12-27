@@ -1,0 +1,954 @@
+:root {
+  --deep: #0b3a44;
+  --deeper: #062a32;
+  --raised: #17535f;
+  --text: #f1f7f4;
+  --muted: #a9c8c9;
+  --accent: #ffd23e;
+  --course: #ff7ab8;
+  color-scheme: dark;
+  font-family: 'B612', system-ui, sans-serif;
+  -webkit-text-size-adjust: 100%;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  overscroll-behavior: none;
+  background: var(--deeper);
+  color: var(--text);
+}
+
+button {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--raised);
+  color: var(--text);
+  font: inherit;
+  font-size: 15px;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button[aria-pressed='true'] {
+  background: var(--accent);
+  color: var(--deeper);
+  font-weight: 700;
+}
+
+button:focus-visible,
+input:focus-visible,
+.lever:focus-visible,
+.wheel:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+#app {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  height: 100dvh;
+  max-width: 640px;
+  margin: 0 auto;
+  background: var(--deep);
+}
+
+header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: calc(6px + env(safe-area-inset-top)) 8px 6px;
+}
+
+/* Det viktigste om skipet, øverst i panelet. Farten står rett over spaken. */
+.status {
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0;
+  line-height: 20px;
+}
+
+.status div {
+  display: flex;
+  gap: 6px;
+  align-items: baseline;
+}
+
+.status dt {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.status dd {
+  margin: 0;
+}
+
+/* Bredden er fast, så raden ikke rører seg når tallene endres. */
+#clock {
+  min-width: 5ch;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Rett viser med fem felt. Nåla står på verdien. */
+.gauge {
+  position: relative;
+  width: 84px;
+  height: 16px;
+  border-radius: 3px;
+  background:
+    repeating-linear-gradient(90deg, var(--muted) 0 1px, transparent 1px calc((100% - 1px) / 4)) bottom / 100% 6px no-repeat,
+    var(--deeper);
+}
+
+/* I det røde feltet er skipet skadet. */
+.gauge.hull {
+  background:
+    repeating-linear-gradient(90deg, var(--muted) 0 1px, transparent 1px calc((100% - 1px) / 4)) bottom / 100% 6px no-repeat,
+    linear-gradient(90deg, #b3261a 50%, var(--deeper) 50%);
+}
+
+.gauge i {
+  position: absolute;
+  top: -2px;
+  bottom: -2px;
+  left: calc(var(--share) * (100% - 3px));
+  width: 3px;
+  border-radius: 1px;
+  background: var(--accent);
+  box-shadow: 0 0 0 1px var(--deeper);
+}
+
+.menu-open {
+  width: 44px;
+  padding: 0;
+}
+
+.menu-open svg {
+  display: block;
+  width: 20px;
+  margin: 0 auto;
+  fill: currentColor;
+}
+
+/* Topplinja har fast høyde, med plass til to linjer under frekvensene, så kartet står stille. */
+.messages {
+  flex: 1;
+  min-width: 0;
+  height: 60px;
+  padding: 0 10px;
+  background: var(--deeper);
+  font-size: 14px;
+  line-height: 18px;
+  text-align: left;
+}
+
+.messages .text {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+/* Nye radiomeldinger og varsler lyser gult. Et missil på vei er rødt, og går foran. */
+.messages.new,
+.messages.notice,
+.log.new button:first-child {
+  background: var(--accent);
+  color: var(--deeper);
+}
+
+.messages.alarm {
+  background: #b3261a;
+  color: #fff;
+  font-weight: 700;
+}
+
+.messages:is(.new, .notice, .alarm) .given,
+.messages:is(.new, .notice, .alarm) .given .tuned,
+.log.new button:first-child span {
+  color: inherit;
+}
+
+.given {
+  display: flex;
+  gap: 12px;
+  color: var(--muted);
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.given .tuned {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+/* Like høy som de andre panelene, så kartet ikke flytter seg når fanen byttes. */
+.radio {
+  display: grid;
+  grid-template-rows: 44px minmax(0, 1fr) 44px;
+  gap: 4px;
+  height: 188px;
+}
+
+.radio .tuning {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.radio .gauge {
+  width: 100px;
+}
+
+.wheel {
+  overflow: hidden;
+  border-radius: 6px;
+  background: linear-gradient(90deg, #031a20, var(--deeper) 30% 70%, #031a20);
+  cursor: grab;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.wheel canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* Hele høyden kan dras i. */
+input[type='range'] {
+  --thumb: 16px;
+  display: block;
+  width: 100%;
+  height: 44px;
+  margin: 0;
+  border-radius: 4px;
+  appearance: none;
+  background: none;
+  touch-action: none;
+}
+
+input[type='range']::-webkit-slider-runnable-track {
+  height: 26px;
+  border-radius: 4px;
+  background: var(--deeper);
+}
+
+input[type='range']::-webkit-slider-thumb {
+  width: var(--thumb);
+  height: 26px;
+  border-radius: 4px;
+  appearance: none;
+  background: var(--accent);
+}
+
+.menu {
+  width: min(420px, calc(100vw - 28px));
+  max-height: calc(100dvh - 28px);
+  padding: 16px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 0;
+  border-radius: 10px;
+  background: var(--deep);
+  color: var(--text);
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+.menu::backdrop {
+  background: rgba(6, 42, 50, 0.75);
+}
+
+.menu h1 {
+  margin: 0 0 12px;
+  font-size: 20px;
+}
+
+.menu h2 {
+  margin: 18px 0 4px;
+  font-size: 15px;
+}
+
+.menu p,
+.menu dl,
+.menu dd {
+  margin: 0;
+  color: var(--muted);
+}
+
+.menu dt {
+  margin-top: 8px;
+  font-weight: 700;
+}
+
+.menu .choices {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.menu .primary {
+  background: var(--accent);
+  color: var(--deeper);
+  font-weight: 700;
+}
+
+.log {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.log button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  margin-bottom: 4px;
+  padding: 4px 10px;
+  font-size: 14px;
+  text-align: left;
+}
+
+.log button:disabled {
+  background: var(--deeper);
+  opacity: 1;
+}
+
+.log span {
+  flex: none;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.ending {
+  border-top: 8px solid #b3261a;
+}
+
+.ending.won {
+  border-top-color: var(--accent);
+}
+
+.ending h1 {
+  font-size: 26px;
+}
+
+.ending dl {
+  margin: 14px 0;
+}
+
+.ending dl div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.ending dd {
+  color: var(--text);
+}
+
+.map {
+  position: relative;
+  min-height: 0;
+}
+
+.map canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+
+/* Alt nederst på kartet stables, så knappene aldri dekker hverandre. */
+.bottom {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  left: 8px;
+  display: grid;
+  gap: 8px;
+  justify-items: center;
+  pointer-events: none;
+}
+
+.bottom button {
+  pointer-events: auto;
+}
+
+.corner {
+  display: flex;
+  align-items: end;
+  gap: 6px;
+  width: 100%;
+}
+
+.follow {
+  margin-left: auto;
+  background: var(--deep);
+}
+
+.restart {
+  margin-left: 20px;
+  background: var(--accent);
+  color: var(--deeper);
+  font-weight: 700;
+}
+
+.urgent {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+}
+
+.resume {
+  min-height: 52px;
+  background: var(--accent);
+  color: var(--deeper);
+  font-size: 13px;
+  line-height: 1.2;
+}
+
+.resume b {
+  display: block;
+  font-size: 16px;
+}
+
+/* Rammen gjør det tydelig at tiden står stille. */
+.map.paused::after {
+  position: absolute;
+  inset: 0;
+  border: 4px solid var(--accent);
+  content: '';
+  pointer-events: none;
+}
+
+.mark-menu {
+  display: flex;
+  gap: 2px;
+  padding: 4px;
+  border-radius: 8px;
+  background: var(--deep);
+}
+
+.mark-menu button {
+  min-width: 44px;
+  padding: 0 9px;
+  font-size: 14px;
+}
+
+.decoy {
+  min-height: 52px;
+  background: #b3261a;
+  color: #fff;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.controls {
+  padding: 0 0 calc(12px + env(safe-area-inset-bottom));
+}
+
+/* Knappen som kobler skiva tilbake til skipet, står alltid ved siden av den. */
+.helm {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  background: var(--deeper);
+}
+
+.helm .couple {
+  --color: var(--course);
+  margin: 5px 4px 5px 6px;
+  padding: 0 4px;
+  font-size: 13px;
+}
+
+/* Hele skiva får et skjær av fargen til det den er koblet til. */
+.tape {
+  height: 56px;
+  background: color-mix(in srgb, var(--coupled, var(--deeper)) 22%, var(--deeper));
+  cursor: grab;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.tape:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: -3px;
+}
+
+.tape canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.tabs {
+  display: flex;
+  border-top: 1px solid var(--raised);
+  background: var(--deeper);
+}
+
+.tabs button {
+  position: relative;
+  flex: 1;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--muted);
+  font-size: 15px;
+}
+
+.tabs button[aria-selected='true'] {
+  background: var(--deep);
+  box-shadow: inset 0 3px var(--accent);
+  color: var(--text);
+  font-weight: 700;
+}
+
+.tabs button:focus-visible {
+  outline-offset: -3px;
+}
+
+/* Lyser når systemet er på, også når en annen fane vises. */
+.lamp {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+/* Instrumentene til venstre, og fartsspaken i full høyde nede til høyre. */
+.deck {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 58px;
+  gap: 4px 8px;
+  padding: 6px 8px 0 10px;
+}
+
+/* Tiden deler den nederste raden med panelet. */
+.instruments {
+  position: relative;
+}
+
+.time {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+}
+
+/* Alle panelene er like høye, så kartet ikke flytter seg når fanen byttes. */
+.panel {
+  display: grid;
+  grid-template-rows: repeat(4, 44px);
+  gap: 4px;
+}
+
+/* Streken til venstre har samme farge som verktøyet har på kartet. */
+.row {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  min-width: 0;
+  padding-left: 7px;
+  border-left: 4px solid var(--color, var(--muted));
+}
+
+.row.last {
+  margin-right: 144px;
+}
+
+/* Resten av fargene settes sammen med fargen på gradeskiva. */
+.row.radar {
+  --color: var(--accent);
+}
+
+.row.listening {
+  --color: #a893ff;
+}
+
+.row.drone {
+  --color: #5cc8ea;
+}
+
+.row button {
+  flex: none;
+  padding: 0 9px;
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+.name {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: 13px;
+  line-height: 17px;
+  white-space: nowrap;
+}
+
+.name b,
+.name span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.name span {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+/* Skalaen står over sporet, og for radaren også under. Hele høyden kan dras i. */
+.range {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+}
+
+.range .scale {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  right: 8px;
+  left: 8px;
+  height: 18px;
+  pointer-events: none;
+}
+
+.range input + .scale {
+  top: auto;
+  bottom: 0;
+}
+
+.scale i {
+  position: absolute;
+  left: calc(var(--share) * 100%);
+  color: var(--muted);
+  font-size: 11px;
+  font-style: normal;
+  line-height: 13px;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+
+.scale i::after {
+  position: absolute;
+  top: 13px;
+  left: calc(50% - 0.5px);
+  width: 1px;
+  height: 4px;
+  background: var(--muted);
+  content: '';
+}
+
+.range input + .scale i {
+  top: 5px;
+}
+
+.range input + .scale i::after {
+  top: -4px;
+}
+
+.range input[type='range'] {
+  padding-top: 18px;
+}
+
+.range:has(input + .scale) input::-webkit-slider-runnable-track,
+.range:has(input + .scale) input::-webkit-slider-thumb {
+  height: 10px;
+}
+
+.range:has(input + .scale) input {
+  padding: 0;
+}
+
+/* Hva de to skalaene til radaren viser. */
+.legend {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  justify-content: space-between;
+  height: 44px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 13px;
+}
+
+/* Lampa lyser i fargen til det gradeskiva er koblet til. */
+.couple::before {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 5px;
+  border-radius: 50%;
+  background: var(--deeper);
+  content: '';
+}
+
+.couple[aria-pressed='true'] {
+  background: var(--raised);
+  box-shadow: inset 0 0 0 2px var(--color);
+  color: var(--text);
+}
+
+.couple[aria-pressed='true']::before {
+  background: var(--color);
+  box-shadow: 0 0 6px var(--color);
+}
+
+/* Vippebryter: siden som er valgt, er vippet opp og har lys i lampa. */
+.row .rocker {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  background: var(--deeper);
+}
+
+.rocker span {
+  display: grid;
+  flex: 1;
+  align-content: center;
+  justify-items: center;
+  padding: 0 6px;
+  border-radius: 4px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.rocker span::before {
+  width: 12px;
+  height: 4px;
+  margin-bottom: 4px;
+  border-radius: 2px;
+  background: var(--raised);
+  content: '';
+}
+
+.rocker[aria-checked='false'] span:first-child,
+.rocker[aria-checked='true'] span:last-child {
+  background: linear-gradient(#2a7280, var(--raised));
+  box-shadow: 0 2px 0 #02161b;
+  color: var(--text);
+  font-weight: 700;
+}
+
+.rocker[aria-checked='false'] span:first-child::before,
+.rocker[aria-checked='true'] span:last-child::before {
+  background: var(--accent);
+}
+
+[hidden] {
+  display: none !important;
+}
+
+button:disabled {
+  opacity: 0.45;
+}
+
+.row .launch {
+  background: #b3261a;
+  color: #fff;
+  font-weight: 700;
+}
+
+/* Hele feltet kan dras i. Sporet er kortere, så håndtaket får plass i begge ender. */
+.lever {
+  padding: 22px 0;
+  border-radius: 6px;
+  background: var(--deeper);
+  cursor: grab;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.lever .track {
+  position: relative;
+  height: 100%;
+}
+
+.lever .track::before,
+.lever .actual,
+.lever .blocked {
+  position: absolute;
+  left: 6px;
+  width: 8px;
+  border-radius: 3px;
+}
+
+.lever .track::before {
+  inset-block: 0;
+  background: var(--raised);
+  content: '';
+}
+
+.lever .actual {
+  bottom: 0;
+  background: var(--muted);
+}
+
+.lever .blocked {
+  top: 0;
+  background: repeating-linear-gradient(45deg, #ff9c84 0 3px, var(--deeper) 3px 6px);
+}
+
+.lever .mark {
+  position: absolute;
+  left: 19px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 20px;
+  transform: translateY(50%);
+}
+
+.lever .handle {
+  position: absolute;
+  right: 3px;
+  left: 3px;
+  height: 36px;
+  border-radius: 6px;
+  background: var(--accent);
+  color: var(--deeper);
+  line-height: 36px;
+  text-align: center;
+  transform: translateY(50%);
+}
+
+/* Navnet på det valgte trinnet ligger oppå håndtaket. Tallet vises bare mellom trinnene. */
+.lever .mark.chosen {
+  z-index: 1;
+  color: var(--deeper);
+  font-weight: 700;
+}
+
+.lever .mark.covered {
+  visibility: hidden;
+}
+
+.lever .track:has(.chosen) b {
+  display: none;
+}
+
+.time {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.time button {
+  min-width: 44px;
+  padding: 0;
+}
+
+.time svg {
+  display: block;
+  width: 16px;
+  margin: 0 auto;
+  fill: currentColor;
+}
+
+@media (max-width: 379px) {
+  .row button {
+    padding: 0 6px;
+    font-size: 13px;
+  }
+
+  .couple::before {
+    margin-right: 3px;
+  }
+
+  .mark-menu button {
+    padding: 0 2px;
+    font-size: 12px;
+  }
+
+  .decoy {
+    padding: 0 8px;
+    font-size: 13px;
+    white-space: normal;
+  }
+
+  .resume {
+    padding: 0 10px;
+  }
+}
+
+@media (max-width: 359px), (max-height: 600px) {
+  .tape {
+    height: 54px;
+  }
+
+  .helm {
+    grid-template-columns: 56px minmax(0, 1fr);
+  }
+
+  .gauge {
+    width: 72px;
+  }
+
+  .rocker span {
+    padding: 0 4px;
+    font-size: 11px;
+  }
+
+  .deck {
+    grid-template-columns: minmax(0, 1fr) 52px;
+    gap: 4px 5px;
+    padding: 6px 5px 0;
+  }
+
+  .row {
+    gap: 3px;
+    padding-left: 4px;
+    border-left-width: 3px;
+  }
+
+  .row button {
+    padding: 0 4px;
+    font-size: 12px;
+  }
+
+  .couple::before {
+    width: 7px;
+    height: 7px;
+  }
+
+  .name {
+    font-size: 12px;
+  }
+
+  .name span {
+    font-size: 11px;
+  }
+
+
+
+  .messages {
+    font-size: 13px;
+  }
+
+  .lever .mark {
+    left: 17px;
+    font-size: 11px;
+  }
+}
