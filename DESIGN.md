@@ -17,6 +17,7 @@ Et mobilspill om å navigere og kjempe med luftskip, og senere kanskje en flåte
 - Spilleren hører operasjonsfrekvensen og frekvensen til fienden samtidig.
 - Historien lages uten språkmodell. Jakob har sagt ja til at stemmene er laget på forhånd med et KI-verktøy.
 - All tekst i spillet er på engelsk. Dokumentasjon og kommentarer er fortsatt på norsk. Navnene i dette dokumentet er derfor de norske.
+- Spillet lagres automatisk, så en påbegynt tur kan fortsette etter at appen er lukket. Detaljene er forslag.
 - Spillet foregår i luften.
 - Spillet skal ha kamp. Dette erstatter det første valget om et spill uten kampdel.
 - Systemene ligger i faner mellom kartet og panelet under, og får samme funksjoner som i HighFleet. Infrarødt brukes, ikke sonar.
@@ -185,7 +186,16 @@ At de finnes, at bildet til de allierte vises, og at de fientlige er skjult, har
 ### Menyen
 
 - Menyknappen ligger øverst til høyre. Spillet står stille mens menyen er åpen, og fortsetter i samme fart etterpå.
+- Menyen sier også om spillet blir lagret.
 - Menyen har «Fortsett», lyd av og på, «Nytt kart» og en kort hjelp til kartet, fanene og radioen. «Nytt kart» krever to trykk, siden det ikke kan angres.
+
+### Lagring
+
+- Spillet lagres på enheten hvert andre sekund, når appen legges bort, når kartet er slutt og når et nytt kart begynner. Det er ett spill om gangen, og ingen lagring å gå tilbake til.
+- Når appen åpnes igjen, fortsetter turen der den var. Spillet står på pause til spilleren trykker «Fortsett». Et kart som er slutt, viser sluttskjermen igjen.
+- Utsnittet av kartet, fanen og farten på tiden lagres ikke.
+- Passer ikke det lagrede spillet med en ny utgave av spillet, begynner et nytt kart. `VERSION` i `src/sim/save.ts` økes når det trengs.
+- Med `?seed=` i adressen blir ingenting lagret eller hentet.
 
 ### Markeringer
 
@@ -472,4 +482,4 @@ Kartet er et dempet landskap sett ovenfra, med mørk petroleumsfarge rundt. Gult
 
 ## Ikke bygget ennå
 
-Lagring, annen lyd enn radioen og vær er ikke med. Landskapet påvirker ikke spillet. På radaren mangler peilelinje og avstandsring til måling, og følging av mål. Lukkes appen, starter skipet på nytt.
+Annen lyd enn radioen og vær er ikke med. Landskapet påvirker ikke spillet. På radaren mangler peilelinje og avstandsring til måling, og følging av mål.

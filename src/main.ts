@@ -9,7 +9,7 @@ import { addMark, removeMark, setMarkKind } from './sim/marks';
 import { launchMissile } from './sim/missiles';
 import { echoPosition, setRadar, setReach, setSector } from './sim/radar';
 import { tuneRadio } from './sim/radio';
-import { dropDecoy } from './sim/threats';
+import { dropDecoy, knownThreats } from './sim/threats';
 import { orderCourse, orderSpeed } from './sim/vessel';
 import { CONFIG } from './sim/config';
 import { advanceWorld, createWorld, isOver } from './sim/world';
@@ -21,6 +21,7 @@ import { Hud } from './view/hud';
 import { attachMapInput } from './view/input';
 import { attachMenu } from './view/menu';
 import { Speaker } from './view/radio/speaker';
+import { Store } from './view/store';
 import { STEERING, toolReach, toolsIn, type Tool } from './view/tools';
 
 /** Sekunder i spillet per sekund på klokka ved 1×. */
@@ -44,8 +45,14 @@ const overview = document.querySelector<HTMLButtonElement>('#overview')!;
 const camera = new Camera();
 const speaker = new Speaker();
 
-let world = createWorld(seedFromUrl() ?? randomSeed());
-let timeScale = 1;
+const fixedSeed = seedFromUrl();
+/** Et bestemt kart er til feilsøking, og skal ikke røre spillet som er lagret. */
+const store = fixedSeed === null ? new Store() : null;
+const saved = store?.load() ?? null;
+
+let world = saved ?? createWorld(fixedSeed ?? randomSeed());
+/** Et lagret spill venter til spilleren er klar. */
+let timeScale = saved ? 0 : 1;
 /** Farten tiden hadde da menyen ble åpnet. */
 let resumeScale = 1;
 let selectedMark: number | null = null;
@@ -80,6 +87,7 @@ function restart(): void {
   openTab();
   hud.clearNotice();
   speaker.hush();
+  store?.save(world);
 }
 
 /** Spillet venter mens menyen er åpen, og går så videre i samme fart. */
@@ -241,6 +249,7 @@ function advance(seconds: number): void {
     }
     if (isOver(world)) {
       timeScale = pending = 0;
+      store?.save(world);
       hud.clearNotice();
       ending.show(world);
     } else if (paused) timeScale = pending = 0;
@@ -273,6 +282,7 @@ function frame(now: number): void {
   advance(Math.min(MAX_FRAME_SECONDS, Math.max(0, now - last) / 1000));
   last = now;
   speaker.update(world, timeScale === 0);
+  store?.update(world, now);
   if (holding) aimedAt = now;
   if (adjusted && now - aimedAt > AIM_MS) {
     adjusted = null;
@@ -296,6 +306,7 @@ attachMenu({
     return speaker.on;
   },
   isSoundOn: speaker.on,
+  isSaved: () => store?.works ?? false,
 });
 document.addEventListener('pointerdown', () => (holding = true));
 for (const end of ['pointerup', 'pointercancel']) {
@@ -307,8 +318,16 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
     timeScale = 0;
     dirty = true;
+    store?.save(world);
   }
 });
+window.addEventListener('pagehide', () => store?.save(world));
+if (saved) {
+  // Varslet om et missil på vei er ikke en del av spillet som er lagret.
+  const [threat] = knownThreats(world);
+  if (isOver(world)) ending.show(world);
+  else if (threat) hud.announce({ type: 'incoming', course: threat.course }, world);
+}
 new ResizeObserver(resize).observe(canvas);
 void document.fonts.ready.then(() => (dirty = true));
 requestAnimationFrame(frame);
