@@ -157,9 +157,9 @@ export class Hud {
     this.reachSlider = new RangeSlider(byId('radar-reach'), {
       min: radar.minRange,
       max: radar.range,
-      step: 1,
-      ticks: [4, 5, 6, 7, 8, 9, 10, 11, 12],
-      numbers: [4, 6, 8, 10, 12],
+      step: 2,
+      ticks: [8, 10, 12, 14, 16, 18, 20, 22, 24],
+      numbers: [8, 12, 16, 20, 24],
       below: heardAt,
       describe: (miles) => `Sees ${miles} nm, heard at ${heardAt(miles)} nm`,
       onValue: actions.onReach,
@@ -362,9 +362,9 @@ function describe(event: Exclude<WorldEvent, { type: Silent }>, world: World): s
     case 'docked':
       return FITTED[event.upgrade] + (event.repaired ? ' Hull repaired.' : '');
     case 'located':
-      return `Soldier found at ${formatCell(cellOf(event.position))}. Go there and slow down to 6 knots.`;
+      return `Soldier found at ${formatCell(cellOf(event.position))}. Go there and slow down to 20 knots.`;
     case 'tooFast':
-      return 'Too fast to pick up the soldier. Slow down to 6 knots.';
+      return 'Too fast to pick up the soldier. Slow down to 20 knots.';
     case 'aboard':
       return 'Soldier on board. Now fly back to base.';
     case 'heat':

@@ -73,8 +73,8 @@ describe('ekko', () => {
   });
 
   test('kommer ikke fra et mål utenfor rekkevidden', () => {
-    const world = worldWith(90, 6.5);
-    setReach(world, 6);
+    const world = worldWith(90, 13);
+    setReach(world, 12);
     expect(collect(world, 5 * ROUND)).toEqual([]);
   });
 });
@@ -83,13 +83,13 @@ describe('rekkevidde', () => {
   test('lenger gjør at radaren høres lenger unna', () => {
     const hears = (reach: number) => {
       const world = worldWith(0, 900);
-      placeStranger(world, 90, 15);
+      placeStranger(world, 90, 30);
       setReach(world, reach);
       collect(world, ROUND + 1);
       return world.strangers[0].hunt !== null;
     };
     expect(hears(radar.range)).toBe(true);
-    expect(hears(6)).toBe(false);
+    expect(hears(12)).toBe(false);
     expect(heardAt(radar.range)).toBe(radar.exposureRange);
   });
 
@@ -117,7 +117,7 @@ describe('sektor', () => {
   test('blir ikke hørt av et skip utenfor sektoren', () => {
     const hears = (sector: number) => {
       const world = worldWith(0, 900);
-      placeStranger(world, 90, 15);
+      placeStranger(world, 90, 30);
       aimSector(world, sector);
       collect(world, 2 * ROUND);
       return world.strangers[0].hunt !== null;

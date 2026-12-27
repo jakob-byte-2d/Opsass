@@ -3,10 +3,12 @@ import type { Vessel } from '../sim/vessel';
 import { attachSlide, part } from './slide';
 
 /** Så mange knop dekker håndtaket til hver side. */
-const HANDLE_KNOTS = 4;
+const HANDLE_KNOTS = 16;
+/** Et drag velger farten i steg på så mange knop. */
+const DRAG_STEP = 5;
 
 /**
- * Fartsspaken. Et trykk velger nærmeste trinn, og et drag velger enhver hel knop.
+ * Fartsspaken. Et trykk velger nærmeste trinn, og et drag velger farten i steg på 5 knop.
  * Håndtaket er farten spilleren har valgt, og søylen er farten skipet har nå.
  */
 export class SpeedLever {
@@ -39,9 +41,9 @@ export class SpeedLever {
     element.setAttribute('aria-valuemax', String(CONFIG.fullSpeed));
 
     attachSlide(element, this.track, {
-      onDrag: (share) => onSpeed(Math.round(share * CONFIG.fullSpeed)),
+      onDrag: (share) => onSpeed(Math.round((share * CONFIG.fullSpeed) / DRAG_STEP) * DRAG_STEP),
       onTap: (share) => onSpeed(nearestStep(share * CONFIG.fullSpeed)),
-      onStep: (step) => onSpeed(this.ordered + step),
+      onStep: (step) => onSpeed(this.ordered + step * DRAG_STEP),
     });
   }
 

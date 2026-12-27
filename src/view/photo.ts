@@ -7,7 +7,7 @@ const ROOFS = [160, 142, 170, 128, 136];
 const CROWNS = [58, 74, 92, 110, 122];
 const MOSS = [88, 70, 106];
 /** Så langt når skyggen mot øst og syd for hver mil huset er høyt. */
-const SHADOW = { x: 0.55, y: 0.42 };
+export const SHADOW = { x: 0.55, y: 0.42 };
 /** Så mye av sørveggen synes, for hver mil huset er høyt. */
 const LEAN = 0.3;
 /** Under så mange piksler per mil tegnes husene uten detaljer. */
@@ -20,7 +20,7 @@ export function grey(brightness: number): [number, number, number] {
   return [brightness * 1.02, brightness * 0.99, brightness * 0.92];
 }
 
-function tone(brightness: number, alpha = 1): string {
+export function tone(brightness: number, alpha = 1): string {
   return `rgb(${grey(brightness).map(Math.round).join(' ')} / ${alpha})`;
 }
 
@@ -282,7 +282,7 @@ function disc(ctx: CanvasRenderingContext2D, radius: number, color: string): voi
 }
 
 /** En ujevn, bladete form. */
-function leafy(ctx: CanvasRenderingContext2D, x: number, y: number, radius: number, version: number): void {
+export function leafy(ctx: CanvasRenderingContext2D, x: number, y: number, radius: number, version: number): void {
   const lobes = 14;
   ctx.beginPath();
   for (let i = 0; i < lobes; i++) {

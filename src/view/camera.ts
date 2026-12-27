@@ -1,10 +1,10 @@
 import type { Point } from '../sim/geometry';
 
 /** Så mange nautiske mil vises på skjermens korteste side før spilleren zoomer. */
-const DEFAULT_SPAN = 22;
+const DEFAULT_SPAN = 28;
 /** Langt nok ut til å se hele kartet, og en drone helt ute. */
-const MIN_ZOOM = 0.12;
-const MAX_ZOOM = 11;
+const MIN_ZOOM = 0.07;
+const MAX_ZOOM = 14;
 
 /** Luft rundt et punkt som skal synes, med plass til knappene nederst. */
 const REVEAL_MARGIN = { x: 40, y: 90 };

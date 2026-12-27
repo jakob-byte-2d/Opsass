@@ -42,7 +42,7 @@ describe('droner', () => {
     sendDrone(world);
     expect(world.hangar.ready).toBe(drones.count - 1);
     orderCourse(world.vessel, 200);
-    orderSpeed(world.vessel, 20);
+    orderSpeed(world.vessel, 80);
     let farthest = 0;
     let events: WorldEvent[] = [];
     for (let i = 0; i < 2 * TRIP && events.length === 0; i++) {
@@ -64,7 +64,7 @@ describe('droner', () => {
 
   test('avstanden holdes innenfor grensene', () => {
     const world = emptyWorld();
-    setDroneDistance(world, 99);
+    setDroneDistance(world, 999);
     expect(world.hangar.distance).toBe(drones.maxDistance);
     setDroneDistance(world, 0);
     expect(world.hangar.distance).toBe(drones.minDistance);
@@ -72,9 +72,9 @@ describe('droner', () => {
 
   test('ser det fremmede skipet uten å avsløre spilleren', () => {
     const world = emptyWorld();
-    parkStranger(world, 90, 10);
+    parkStranger(world, 90, 20);
     aimDrone(world, 90);
-    setDroneDistance(world, 8);
+    setDroneDistance(world, 16);
     sendDrone(world);
     expect(run(world, TRIP)).toContainEqual(expect.objectContaining({ type: 'scouted' }));
     expect(world.strangers[0].hunt).toBeNull();
@@ -83,9 +83,9 @@ describe('droner', () => {
 
   test('blir skutt ned hvis den kommer for nær, og skipet leter der', () => {
     const world = emptyWorld();
-    parkStranger(world, 90, 10);
+    parkStranger(world, 90, 20);
     aimDrone(world, 90);
-    setDroneDistance(world, 10);
+    setDroneDistance(world, 20);
     sendDrone(world);
     expect(run(world, TRIP).map((e) => e.type)).toContain('droneLost');
     expect(world.hangar).toMatchObject({ ready: drones.count - 1, out: [] });

@@ -203,7 +203,7 @@ export function createWorld(seed: number): World {
     launcher: {
       stock: 0,
       offset: 0,
-      seekFrom: 10,
+      seekFrom: CONFIG.missiles.startSeekFrom,
     },
     missiles: [],
     guns: createGuns(),
@@ -353,7 +353,7 @@ function advanceStranger(world: World, stranger: Stranger): void {
   const { vessel, radar } = stranger;
   const config = CONFIG.stranger;
 
-  const arrived = distance(vessel.position, stranger.target) < 0.5;
+  const arrived = distance(vessel.position, stranger.target) < CONFIG.stranger.arriveRange;
   if (stranger.hunt && (arrived || world.time - stranger.hunt.time > config.memorySeconds)) {
     stranger.hunt = null;
     stranger.target = patrolPoint(world, stranger.id, world);

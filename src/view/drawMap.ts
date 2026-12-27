@@ -12,14 +12,16 @@ import { drawDepot } from './drawDepot';
 import { drawMission, drawSearchArea } from './drawMission';
 import { drawCoverageOfStations, drawStations } from './drawStation';
 import { drawTools } from './drawTools';
+import { drawVeil } from './drawVeil';
+import { drawFacilities } from './facility';
 import { FONT, PALETTE } from './palette';
 import { drawTerrain } from './terrain';
 import type { Tab, Tool } from './tools';
 
 /** Stripa beregnes så langt fram, og fortsetter så rett fram ut av skjermen. */
-const PREDICT_SECONDS = 3600;
+const PREDICT_SECONDS = 1800;
 const PREDICT_INTERVAL = 10;
-const FAR = 400;
+const FAR = 1000;
 
 export interface MapView {
   ctx: CanvasRenderingContext2D;
@@ -38,13 +40,15 @@ export interface MapView {
 }
 
 /**
- * Kartet er verden sett ovenfra med rutenett: landskapet, søkeområdet, basen, depotene, stasjonene, det spilleren kan se, kursstripa, egne
+ * Kartet er verden sett ovenfra med rutenett: landskapet med anleggene, dempet der ingen ser, søkeområdet, basen, depotene, stasjonene, det spilleren kan se, kursstripa, egne
  * markeringer, og siktene og bildene til verktøyene i den åpne fanen.
  * Returnerer true når landskapet trenger ett bilde til.
  */
 export function drawMap(view: MapView, world: World): boolean {
   const { ctx, width, height, camera } = view;
   const isUnfinished = drawTerrain(ctx, width, height, camera, world.seed);
+  drawFacilities(view, world);
+  drawVeil(view, world);
   drawGrid(view);
   drawSearchArea(view, world);
   drawCoverageOfStations(view, world);
@@ -61,7 +65,7 @@ export function drawMap(view: MapView, world: World): boolean {
   for (const salvo of world.salvos) drawSalvo(view, salvo);
   for (const { position, course } of world.missiles) drawDart(view, position, course);
   for (const { position } of knownThreats(world)) if (position) drawFlare(view, position);
-  drawAirship(ctx, camera.toScreen(world.vessel.position), world.vessel.heading, true);
+  drawAirship(ctx, camera.toScreen(world.vessel.position), world.vessel.heading, true, camera.scale);
   for (const { course } of knownThreats(world)) drawWarning(view, world.vessel.position, course);
   drawCellNames(view);
   return isUnfinished;
@@ -210,7 +214,7 @@ function drawCourse({ ctx, camera }: MapView, vessel: Vessel): void {
 }
 
 function drawSight(view: MapView, { kind, position, heading }: Sight): void {
-  if (kind === 'vessel') drawAirship(view.ctx, view.camera.toScreen(position), heading, false);
+  if (kind === 'vessel') drawAirship(view.ctx, view.camera.toScreen(position), heading, false, view.camera.scale);
   else drawWreck(view, position);
 }
 
@@ -267,7 +271,7 @@ function drawDart({ ctx, camera }: MapView, position: Point, course: number): vo
 function drawSalvo({ ctx, camera }: MapView, { own, origin, courses, travelled }: Salvo): void {
   ctx.lineCap = 'round';
   for (const course of courses) {
-    const from = camera.toScreen(pointAlong(origin, course, Math.max(0, travelled - 0.3)));
+    const from = camera.toScreen(pointAlong(origin, course, Math.max(0, travelled - 0.6)));
     const to = camera.toScreen(pointAlong(origin, course, travelled));
     for (const [color, width] of [[PALETTE.ink, 5], [own ? PALETTE.beam : PALETTE.dangerOnDark, 2.5]] as const) {
       ctx.strokeStyle = color;

@@ -125,8 +125,8 @@ describe('infrarødt', () => {
   test('følger med når skipet svinger', () => {
     const world = emptyWorld();
     aimInfrared(world, 330);
-    world.vessel.speed = 20;
-    orderSpeed(world.vessel, 20);
+    world.vessel.speed = 80;
+    orderSpeed(world.vessel, 80);
     orderCourse(world.vessel, 100);
     run(world, 600);
     expect(infraredCourse(world)).toBeCloseTo(world.vessel.heading - 30);
@@ -149,7 +149,7 @@ describe('infrarødt', () => {
 
   test('avslører verken spilleren eller hva kilden er', () => {
     const world = emptyWorld();
-    moveStranger(world, 90, 6);
+    moveStranger(world, 90, 12);
     world.strangers[0].vessel.speed = 0;
     aimInfrared(world, 90);
     const events = run(world, 60);
@@ -161,7 +161,7 @@ describe('infrarødt', () => {
 
   test('varsler ikke på nytt når spilleren dreier sensoren bort og tilbake', () => {
     const world = emptyWorld();
-    moveStranger(world, 0, 6);
+    moveStranger(world, 0, 12);
     world.strangers[0].vessel.maxSpeed = world.strangers[0].vessel.speed = 0;
     expect(run(world, 5)).toHaveLength(1);
     aimInfrared(world, 180);

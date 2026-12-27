@@ -45,7 +45,7 @@ const URBAN = 0.44;
 const DISTRICT = 15;
 const BLOCK = 1.25;
 /** Høybanene går så langt fra midten av kartet. */
-const RAIL_END = 110;
+const RAIL_END = 260;
 const RAIL_STEP = 0.2;
 
 /** Fra 0 til 1. */

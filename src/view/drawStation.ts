@@ -4,6 +4,7 @@ import type { World } from '../sim/world';
 import { circle, shade } from './canvas';
 import type { MapView } from './drawMap';
 import { beamGlow, drawEchoes } from './drawTools';
+import { signPlace } from './facility';
 import { PALETTE } from './palette';
 
 const { allyRange, enemyRange } = CONFIG.stations;
@@ -40,7 +41,7 @@ export function drawStations(view: MapView, world: World): void {
 }
 
 function drawMast({ ctx, camera }: MapView, { side, position }: Station): void {
-  const p = camera.toScreen(position);
+  const p = signPlace(camera, position, 'station');
   ctx.save();
   ctx.translate(p.x, p.y);
   // Firkantet, så den skiller seg fra depotene.

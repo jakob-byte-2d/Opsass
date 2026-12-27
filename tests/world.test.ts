@@ -186,7 +186,7 @@ describe('lytting', () => {
   test('den nyeste linja oppdateres, og eldre linjer blir stående med avstand i tid', () => {
     const world = worldWith();
     // Skipet følger det fremmede på avstand, så det aldri blir sett.
-    for (let i = 0; i < 3600; i++) {
+    for (let i = 0; i < 1800; i++) {
       placeStranger(world, 90, 20, true);
       advanceWorld(world);
     }
@@ -212,7 +212,7 @@ describe('det fremmede skipet', () => {
       const world = createWorld(seed);
       expect(world.strangers).toHaveLength(CONFIG.stranger.areas.length);
       for (const { vessel, id } of world.strangers) {
-        expect(distance(world.vessel.position, vessel.position)).toBeGreaterThanOrEqual(40);
+        expect(distance(world.vessel.position, vessel.position)).toBeGreaterThanOrEqual(100);
         const { from, to } = CONFIG.stranger.areas[id];
         expect(vessel.position.y).toBeGreaterThanOrEqual(from);
         expect(vessel.position.y).toBeLessThan(to);
@@ -222,7 +222,7 @@ describe('det fremmede skipet', () => {
 
   test('jakter når det hører spillerens radar, og flyr mot den', () => {
     const world = worldWith();
-    placeStranger(world, 90, 15, false);
+    placeStranger(world, 90, 40, false);
     run(world, ROUND);
     expect(world.strangers[0].hunt).toBeNull();
     setRadar(world, true);
@@ -248,7 +248,7 @@ describe('det fremmede skipet', () => {
 
   test('gir opp når det ikke får nye spor', () => {
     const world = worldWith();
-    placeStranger(world, 90, 20, false);
+    placeStranger(world, 90, 45, false);
     setReach(world, radar.range);
     setRadar(world, true);
     run(world, ROUND + 1);

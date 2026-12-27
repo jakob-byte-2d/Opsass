@@ -3,6 +3,7 @@ import type { World } from '../sim/world';
 import type { Point } from '../sim/geometry';
 import { circle, shade } from './canvas';
 import type { MapView } from './drawMap';
+import { signPlace } from './facility';
 import { FONT, PALETTE } from './palette';
 
 /** Et hus og en person, i en rute på 24. */
@@ -27,14 +28,14 @@ export function drawSearchArea({ ctx, camera }: MapView, { mission }: World): vo
 /** Basen, og soldaten når den er funnet. */
 export function drawMission(view: MapView, world: World): void {
   const isHomeward = world.mission.aboardAt !== null;
-  drawPlace(view, world.mission.base, HOUSE, 'Base', isHomeward);
+  const base = signPlace(view.camera, world.mission.base, 'base');
+  drawPlace(view, base, HOUSE, 'Base', isHomeward);
   const soldier = knownSoldier(world);
-  if (soldier) drawPlace(view, soldier, PERSON, 'Soldier', true);
+  if (soldier) drawPlace(view, view.camera.toScreen(soldier), PERSON, 'Soldier', true);
 }
 
 /** Det neste stedet spilleren skal til, er gult. */
-function drawPlace({ ctx, camera }: MapView, position: Point, icon: Path2D, name: string, isNext: boolean): void {
-  const p = camera.toScreen(position);
+function drawPlace({ ctx }: MapView, p: Point, icon: Path2D, name: string, isNext: boolean): void {
   ctx.save();
   ctx.translate(p.x, p.y);
   ctx.beginPath();

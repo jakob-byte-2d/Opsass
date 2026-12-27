@@ -1,6 +1,6 @@
 import type { Camera } from './camera';
 import { City, hash, layered, mix, TREE_SPACING } from './city';
-import { DETAILED, drawBuilding, drawBuildingShadows, drawRails, drawTree, grey } from './photo';
+import { drawBuilding, drawBuildingShadows, drawRails, drawTree, grey } from './photo';
 
 /** Landskapet er et svart-hvitt flyfoto av byen. Det er bare til å se på, og påvirker ikke spillet. */
 
@@ -162,11 +162,6 @@ function* paint({ level, column, row }: Tile): Generator<void, HTMLCanvasElement
   for (; next < trees.length; next++) {
     drawTree(ctx, trees[next], scale);
     if (++count % 100 === 0) yield;
-  }
-  if (scale < DETAILED) {
-    // Langt ute er byen bare et mønster, og må dempes så tegnene på kartet synes.
-    ctx.fillStyle = 'rgba(20, 20, 18, 0.4)';
-    ctx.fillRect(left, top, miles, miles);
   }
   drawRails(ctx, city.rails(), box, scale);
   return canvas;

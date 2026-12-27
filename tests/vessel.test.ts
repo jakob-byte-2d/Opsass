@@ -51,12 +51,12 @@ describe('fart', () => {
 
   test('farten bygger seg opp gradvis og treffer ordren nøyaktig', () => {
     const vessel = createVessel();
-    orderSpeed(vessel, 13);
+    orderSpeed(vessel, 50);
     run(vessel, 30);
     expect(vessel.speed).toBeGreaterThan(0);
-    expect(vessel.speed).toBeLessThan(13);
+    expect(vessel.speed).toBeLessThan(50);
     run(vessel, 200);
-    expect(vessel.speed).toBe(13);
+    expect(vessel.speed).toBe(50);
   });
 
   test('20 knop gir 20 nautiske mil på en time', () => {
@@ -66,7 +66,7 @@ describe('fart', () => {
   });
 
   test('skipet glir videre etter stopp før det ligger stille', () => {
-    const vessel = sailing(20);
+    const vessel = sailing(CONFIG.fullSpeed);
     orderSpeed(vessel, 0);
     run(vessel, 300);
     expect(vessel.speed).toBe(0);
@@ -124,9 +124,9 @@ describe('kurs', () => {
 });
 
 test('kursstripa viser den veien skipet faktisk går', () => {
-  const vessel = sailing(13);
+  const vessel = sailing(50);
   orderCourse(vessel, 140);
-  orderSpeed(vessel, 20);
+  orderSpeed(vessel, CONFIG.fullSpeed);
   const track = predictTrack(vessel, 600, 60);
   expect(track).toHaveLength(11);
   expect(vessel.position).toEqual({ x: 0, y: 0 });
