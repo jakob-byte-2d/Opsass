@@ -24,9 +24,7 @@ export class SpeedLever {
   ) {
     this.marks = CONFIG.speeds.map(({ name, knots }) => {
       const mark = part('mark');
-      const speed = document.createElement('small');
-      speed.textContent = `${knots}`;
-      mark.append(name, speed);
+      mark.append(name);
       mark.style.bottom = percent(knots);
       return { knots, element: mark };
     });

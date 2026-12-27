@@ -25,12 +25,12 @@
 
       <section class="map" aria-label="Kart">
         <canvas id="map"></canvas>
-        <p id="hint" class="hint">Trykk på kartet eller rull gradeskiva for å velge kurs. Sett farten med spaken til høyre.</p>
+        <p id="hint" class="hint">Trykk på kartet eller rull gradeskiva for å velge kurs. Sett farten med spaken nede til høyre.</p>
         <p id="notice" class="hint" role="status" hidden></p>
-        <div id="lever" class="lever dial throttle" role="slider" tabindex="0" aria-label="Valgt fart" aria-orientation="vertical" aria-valuemin="0"></div>
         <div class="bottom">
           <div class="corner">
             <p id="tap-mode" class="tap-mode"></p>
+            <button id="ahead" class="ahead" hidden>Rett fram</button>
             <button id="restart" class="restart" hidden>Nytt kart</button>
             <button id="follow" class="follow" hidden>Følg skipet</button>
           </div>
@@ -69,96 +69,73 @@
           </button>
         </div>
         <div class="deck">
-          <button id="radio-line" class="radio-line" aria-label="Åpne radioen">
-            <span class="given"><span class="operation"><span>Operasjon</span> <span></span></span> <span class="enemy"><span>Fiende</span> <span></span></span></span>
-            <span class="text"></span>
-          </button>
-          <div id="panel-sensors" class="panel" role="tabpanel" aria-labelledby="tab-sensors">
-            <div class="choice">
-              <div class="options" role="group" aria-label="Sensor">
-                <button id="choose-radar">Radar<i id="radar-lamp" class="lamp" hidden></i></button>
-                <button id="choose-infrared">Infrarødt<i id="infrared-lamp" class="lamp" hidden></i></button>
-              </div>
-            </div>
-            <div id="mode-radar" class="mode sliding">
-              <div id="radar-dial" class="compass dial radar" role="slider" tabindex="0" aria-label="Retning for radarsektor" aria-valuemin="0" aria-valuemax="359"></div>
-              <div class="readout">
-                <p id="radar-status"></p>
-                <p id="radar-search"></p>
-              </div>
-              <div id="radar-reach" class="lever dial value" role="slider" tabindex="0" aria-label="Rekkevidde for radar" aria-orientation="vertical"></div>
-              <div class="action">
-                <button id="radar-toggle"></button>
-                <button id="sector-toggle">Sektor</button>
-                <button id="radar-ahead" hidden>Rett fram</button>
-              </div>
-            </div>
-            <div id="mode-infrared" class="mode">
-              <div id="infrared-dial" class="compass dial infrared" role="slider" tabindex="0" aria-label="Retning for infrarødt" aria-valuemin="0" aria-valuemax="359"></div>
-              <div class="readout">
-                <p id="infrared-status"></p>
-              </div>
-              <div class="action">
-                <button id="infrared-ahead" hidden>Rett fram</button>
-              </div>
-            </div>
-          </div>
-          <div id="panel-radio" class="panel radio" role="tabpanel" aria-labelledby="tab-radio">
-            <div class="tuning">
-              <b class="frequency"></b>
-              <span class="bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+          <div class="instruments">
+            <button id="radio-line" class="radio-line" aria-label="Åpne radioen">
               <span class="given"><span class="operation"><span>Operasjon</span> <span></span></span> <span class="enemy"><span>Fiende</span> <span></span></span></span>
-            </div>
-            <input type="range" aria-label="Frekvens" />
-            <div class="log" role="group" aria-label="Meldinger"></div>
-            <p class="reception"></p>
-          </div>
-          <div id="panel-weapons" class="panel" role="tabpanel" aria-labelledby="tab-weapons">
-            <div class="choice">
-              <div class="options" role="group" aria-label="Våpen">
-                <button id="choose-missile">Missil<i id="missile-lamp" class="lamp" hidden></i></button>
-                <button id="choose-drone">Drone<i id="drone-lamp" class="lamp" hidden></i></button>
+              <span class="text"></span>
+            </button>
+            <div id="panel-sensors" class="panel" role="tabpanel" aria-labelledby="tab-sensors">
+              <div class="row radar" role="group" aria-label="Radar">
+                <p class="name"><b>Radar</b><span id="radar-status"></span></p>
+                <button id="radar-toggle"></button>
+                <button data-sector="off" aria-label="Søk hele runden">360°</button>
+                <button data-sector="on">Sektor</button>
+                <button data-aim="radar" class="aim" aria-label="Sikt med radarsektoren">Sikt</button>
               </div>
-              <div class="options" role="group" aria-label="Kanoner">
+              <div class="row radar">
+                <label id="radar-reach" class="range"><span></span><input type="range" aria-label="Rekkevidde for radar" /></label>
+              </div>
+              <div class="row infrared" role="group" aria-label="Infrarødt">
+                <p class="name"><b>Infrarødt</b><span id="infrared-status"></span></p>
+                <button data-aim="infrared" class="aim" aria-label="Sikt med infrarødt">Sikt</button>
+              </div>
+              <div class="row listening last">
+                <p class="name"><b>Lytting</b><span id="listening-status"></span></p>
+              </div>
+            </div>
+            <div id="panel-radio" class="radio" role="tabpanel" aria-labelledby="tab-radio">
+              <div class="tuning">
+                <b class="frequency"></b>
+                <span class="bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+                <span class="given"><span class="operation"><span>Operasjon</span> <span></span></span> <span class="enemy"><span>Fiende</span> <span></span></span></span>
+              </div>
+              <input type="range" aria-label="Frekvens" />
+              <div class="log" role="group" aria-label="Meldinger"></div>
+              <p class="reception"></p>
+            </div>
+            <div id="panel-weapons" class="panel" role="tabpanel" aria-labelledby="tab-weapons">
+              <div class="row missile" role="group" aria-label="Missil">
+                <p class="name"><b id="launcher-name"></b><span id="launcher-status"></span></p>
+                <label id="seek-distance" class="range"><span></span><input type="range" aria-label="Avstand til søket begynner" /></label>
+                <button data-aim="missile" class="aim" aria-label="Sikt med missil">Sikt</button>
+                <button id="launch" class="launch" aria-label="Skyt missil">Skyt</button>
+              </div>
+              <div class="row guns" role="group" aria-label="Kanoner">
+                <p class="name"><b id="gun-name"></b><span id="gun-status"></span></p>
                 <button data-fire="hold" aria-label="Hold ild med kanonene">Hold ild</button>
                 <button data-fire="free" aria-label="Fri ild med kanonene">Fri ild</button>
               </div>
-            </div>
-            <div id="mode-missile" class="mode sliding">
-              <div id="missile-dial" class="compass dial missile" role="slider" tabindex="0" aria-label="Retning for missil" aria-valuemin="0" aria-valuemax="359"></div>
-              <div class="readout">
-                <p id="launcher-status"></p>
-                <p id="launcher-aim"></p>
-                <p id="gun-status"></p>
+              <div class="row drone" role="group" aria-label="Drone">
+                <p class="name"><b id="drone-name"></b><span id="drone-status"></span></p>
+                <label id="drone-distance" class="range"><span></span><input type="range" aria-label="Avstand dronen flyr" /></label>
+                <button data-aim="drone" class="aim" aria-label="Sikt med drone">Sikt</button>
+                <button id="send-drone" aria-label="Send drone">Send</button>
               </div>
-              <div id="seek-distance" class="lever dial value" role="slider" tabindex="0" aria-label="Avstand til søket begynner" aria-orientation="vertical"></div>
-              <div class="action">
-                <button id="launch" class="launch" aria-label="Skyt missil">Skyt</button>
-                <button id="missile-ahead" hidden>Rett fram</button>
+              <div class="row drone last">
+                <p id="drone-trips" class="name"><span>Ingen ute</span></p>
+                <button id="recall-drones" aria-label="Kall dronene hjem" hidden>Kall hjem</button>
+                <button id="mark-scouted" aria-label="Merk det dronene ser" hidden>Merk</button>
               </div>
             </div>
-            <div id="mode-drone" class="mode sliding">
-              <div id="drone-dial" class="compass dial drone" role="slider" tabindex="0" aria-label="Retning for drone" aria-valuemin="0" aria-valuemax="359"></div>
-              <div class="readout">
-                <p id="drone-status"></p>
-                <p id="drone-aim"></p>
-                <button id="drone-ahead" hidden>Rett fram</button>
-                <button id="mark-scouted" hidden>Merk</button>
-              </div>
-              <div id="drone-distance" class="lever dial value" role="slider" tabindex="0" aria-label="Avstand dronen flyr" aria-orientation="vertical"></div>
-              <div class="action">
-                <button id="send-drone">Send ut</button>
-                <button id="recall-drones">Kall hjem</button>
-              </div>
+            <div class="time" role="group" aria-label="Tidshastighet">
+              <button data-time="0" aria-label="Pause">
+                <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2h4v12H3zM9 2h4v12H9z" /></svg>
+              </button>
+              <button data-time="1">1×</button>
+              <button data-time="4">4×</button>
             </div>
           </div>
-          <div class="time" role="group" aria-label="Tidshastighet">
-            <button data-time="0" aria-label="Pause">
-              <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2h4v12H3zM9 2h4v12H9z" /></svg>
-            </button>
-            <button data-time="1">1×</button>
-            <button data-time="4">4×</button>
-          </div>
+          <div id="lever" class="lever" role="slider" tabindex="0" aria-label="Valgt fart" aria-orientation="vertical" aria-valuemin="0"></div>
         </div>
       </footer>
       <dialog id="menu" class="menu" aria-labelledby="menu-title">
@@ -170,13 +147,13 @@
         <h2>Mål</h2>
         <p>Finn de tre depotene før det fremmede skipet tar deg igjen eller skyter deg ned. Et nytt depot reparerer skipet og gir våpen.</p>
         <h2>Kartet</h2>
-        <p>Et trykk setter kursen med Radar og i Radio, og retter siktet med Infrarødt, Missil og Drone. Nederst på kartet står det hva et trykk gjør nå. Hold inne for å lage en markering. Dra for å flytte kartet, og zoom med to fingre.</p>
+        <p>Et trykk setter kursen. Er «Sikt» på for et verktøy, retter trykket det i stedet. Nederst på kartet står det hva et trykk gjør nå. Hold inne for å lage en markering. Dra for å flytte kartet, og zoom med to fingre.</p>
         <h2>Styring</h2>
-        <p>Rull gradeskiva over fanene for å sette kursen. Spaken til høyre på kartet setter farten.</p>
+        <p>Rull gradeskiva over fanene for å sette kursen. Spaken nede til høyre setter farten.</p>
         <h2>Fanene</h2>
-        <p>Det en sensor ser, vises på kartet mens den er valgt. Alt du retter, følger skipet når det svinger.</p>
+        <p>Det verktøyene i fanen ser eller dekker, vises på kartet i samme farge som raden i panelet. Alt du retter, følger skipet når det svinger.</p>
         <dl>
-          <dt>Sensorer</dt><dd>Radaren viser ekko av alt i nærheten, men kan høres. Lengre rekkevidde høres lenger unna. Hold inne på et ekko for å merke det. Infrarødt ser varme på kort hold uten å røpe deg, men viser bare retningen. Lilla linjer peker mot en fremmed radar.</dd>
+          <dt>Sensorer</dt><dd>Radaren viser ekko av alt i nærheten, men kan høres. Lengre rekkevidde høres lenger unna. Hold inne på et ekko for å merke det. Infrarødt ser varme på kort hold uten å røpe deg, men viser bare retningen. Lyttingen gir fiolette linjer mot en fremmed radar.</dd>
           <dt>Radio</dt><dd>Operasjonen melder om depoter og fienden. To meldinger gir ruta et depot ligger i, og den merkes på kartet. Trykk på en melding for å se stedet. Fienden sender kryptert, og depotene gir deg nøkkelen.</dd>
           <dt>Våpen</dt><dd>Velg retning og avstand for et missil eller en drone. Dronen speider der du sender den, og kommer hjem igjen. Kanonene skyter selv på kort hold når de har fri ild.</dd>
         </dl>

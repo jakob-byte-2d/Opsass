@@ -18,7 +18,7 @@ import { Ending } from './view/ending';
 import { Hud } from './view/hud';
 import { attachMapInput } from './view/input';
 import { attachMenu } from './view/menu';
-import { STEERING, tapTarget, toolReach, type Tool } from './view/tools';
+import { STEERING, TAB_TOOLS, toolReach, type Tool } from './view/tools';
 
 /** Sekunder i spillet per sekund på klokka ved 1×. */
 const TIME_FACTOR = 30;
@@ -42,7 +42,8 @@ let timeScale = 1;
 /** Farten tiden hadde da menyen ble åpnet. */
 let resumeScale = 1;
 let selectedMark: number | null = null;
-let isAiming = false;
+/** Verktøyet spilleren stiller inn akkurat nå. */
+let adjusted: Tool | null = null;
 let aimedAt = 0;
 /** Holder spilleren fingeren på et instrument, blir siktet stående tydelig. */
 let holding = false;
@@ -89,33 +90,41 @@ function redraws<T extends unknown[]>(action: (...args: T) => void): (...args: T
   };
 }
 
-/** En handling som stiller inn et instrument, og derfor viser siktet tydelig. Kartet ligger i ro. */
-function aims<T extends unknown[]>(action: (...args: T) => void): (...args: T) => void {
+/** En handling som stiller inn et verktøy, og derfor viser siktet tydelig. Kartet ligger i ro. */
+function aims<T extends unknown[]>(tool: Tool, action: (...args: T) => void): (...args: T) => void {
   return redraws((...args: T) => {
     action(...args);
-    isAiming = true;
-    aimedAt = performance.now();
+    highlight(tool);
   });
 }
 
 /** En ny avstand kan nå utenfor kartet. Da zoomer det ut, hvis ikke spilleren har flyttet det. */
-function reaches<T extends unknown[]>(action: (...args: T) => void): (...args: T) => void {
-  return aims((...args: T) => {
+function reaches<T extends unknown[]>(tool: Tool, action: (...args: T) => void): (...args: T) => void {
+  return aims(tool, (...args: T) => {
     action(...args);
-    if (camera.following) showReach();
+    showReach(tool);
   });
 }
 
-/** Zoomer ut så hele siktet synes. Det varer til spilleren bytter fane eller flytter kartet. */
-function showReach(): void {
-  if (hud.tool) camera.peek(world.vessel.position, toolReach(hud.tool, world));
+function highlight(tool: Tool): void {
+  adjusted = tool;
+  aimedAt = performance.now();
+}
+
+/**
+ * Zoomer ut så hele siktet synes. Det varer til spilleren bytter fane eller flytter kartet.
+ * Har spilleren alt flyttet det, blir det liggende.
+ */
+function showReach(tool: Tool): void {
+  if (camera.following) camera.peek(world.vessel.position, toolReach(tool, world));
 }
 
 function openTab(): void {
-  isAiming = false;
+  adjusted = null;
+  hud.resetAim();
   camera.endPeek();
-  // Har spilleren flyttet kartet, blir det liggende.
-  if (camera.following) showReach();
+  const [first] = TAB_TOOLS[hud.tab];
+  if (first) showReach(first);
 }
 
 const hud = new Hud({
@@ -123,10 +132,10 @@ const hud = new Hud({
   onSpeed: redraws((knots) => orderSpeed(world.vessel, knots)),
   onTimeScale: redraws((scale) => (timeScale = scale)),
   onRadar: redraws(() => setRadar(world, !world.radar.on)),
-  onReach: reaches((miles) => setReach(world, miles)),
-  onSector: aims(() => setSector(world, !world.radar.sector.on)),
-  onAim: (tool, course) => aimTool(tool, course),
-  onAimAhead: (tool) => aimTool(tool, world.vessel.heading),
+  onReach: reaches('radar', (miles) => setReach(world, miles)),
+  onSector: aims('radar', (on) => setSector(world, on)),
+  onArm: redraws(arm),
+  onAimAhead: redraws((tool) => aimTool(tool, world.vessel.heading)),
   onMarkScouted: redraws(markScouted),
   onMarkKind: redraws((kind) => {
     if (selectedMark !== null) setMarkKind(world, selectedMark, kind);
@@ -138,10 +147,10 @@ const hud = new Hud({
   onMarkClose: redraws(() => (selectedMark = null)),
   onTune: redraws((frequency) => tuneRadio(world, frequency)),
   onMarkMessage: redraws((position, kind) => markPlace(position, kind)),
-  onSeekDistance: reaches((miles) => setSeekDistance(world, miles)),
+  onSeekDistance: reaches('missile', (miles) => setSeekDistance(world, miles)),
   onLaunch: redraws(() => launchMissile(world)),
-  onFreeFire: aims((on) => setFreeFire(world, on)),
-  onDroneDistance: reaches((miles) => setDroneDistance(world, miles)),
+  onFreeFire: redraws((on) => setFreeFire(world, on)),
+  onDroneDistance: reaches('drone', (miles) => setDroneDistance(world, miles)),
   onSendDrone: redraws(() => sendDrone(world)),
   onRecallDrones: redraws(() => recallDrones(world)),
   onDecoy: redraws(() => dropDecoy(world)),
@@ -150,17 +159,28 @@ const hud = new Hud({
 });
 const ending = new Ending(redraws(restart));
 
-/** Et trykk på kartet retter verktøyet som er valgt. Med radaren og i Radio gjelder det skipet. */
+/** «Sikt» på et verktøy er slått på eller av. Radaren må ha en sektor for å kunne rettes. */
+function arm(tool: Tool | null): void {
+  adjusted = null;
+  if (!tool) return;
+  if (tool === 'radar') setSector(world, true);
+  highlight(tool);
+  showReach(tool);
+}
+
+/** Et trykk på kartet retter verktøyet med «Sikt» på. Uten et slikt gjelder det skipet. */
 function tapMap(screen: Point): void {
   const here = camera.toScreen(world.vessel.position);
   if (Math.hypot(screen.x - here.x, screen.y - here.y) < TAP_DEAD_ZONE) return;
   const course = bearingTo(here, screen);
-  const tool = tapTarget(hud.tool);
-  if (tool) aimTool(tool, course);
+  if (hud.aimed) aimTool(hud.aimed, course);
   else orderCourse(world.vessel, course);
 }
 
-const aimTool = aims((tool: Tool, course: number) => STEERING[tool].aim(world, course));
+function aimTool(tool: Tool, course: number): void {
+  STEERING[tool].aim(world, course);
+  highlight(tool);
+}
 
 /** Avstanden mellom to steder på kartet, målt på skjermen. */
 function screenDistance(position: Point, screen: Point): number {
@@ -204,7 +224,7 @@ function markPlace(position: Point, kind: MarkKind): void {
 
 /** En markering satt fra en fane kan ligge utenfor det kartet viser. */
 function selectAndReveal(mark: Mark): void {
-  isAiming = false;
+  adjusted = null;
   selectedMark = mark.id;
   camera.reveal(world.vessel.position, mark.position);
 }
@@ -235,8 +255,7 @@ function render(): void {
   if (camera.following) camera.center = world.vessel.position;
   follow.hidden = camera.following;
   const { clientWidth: width, clientHeight: height } = canvas;
-  const { tool } = hud;
-  const view = { ctx, width, height, camera, selectedMark, tool, isAiming };
+  const view = { ctx, width, height, camera, selectedMark, tools: TAB_TOOLS[hud.tab], adjusted };
   const isUnfinished = drawMap(view, world);
   hud.update(world, { timeScale, selectedMark });
   dirty = isUnfinished;
@@ -257,8 +276,8 @@ function frame(now: number): void {
   advance(Math.min(MAX_FRAME_SECONDS, Math.max(0, now - last) / 1000));
   last = now;
   if (holding) aimedAt = now;
-  if (isAiming && now - aimedAt > AIM_MS) {
-    isAiming = false;
+  if (adjusted && now - aimedAt > AIM_MS) {
+    adjusted = null;
     dirty = true;
   }
   if (dirty) render();

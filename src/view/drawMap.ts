@@ -24,15 +24,15 @@ export interface MapView {
   camera: Camera;
   /** Markeringen spilleren holder på med. */
   selectedMark: number | null;
-  /** Verktøyet som er valgt i den åpne fanen. */
-  tool: Tool | null;
-  /** Om spilleren stiller det inn akkurat nå. */
-  isAiming: boolean;
+  /** Verktøyene i den åpne fanen. */
+  tools: readonly Tool[];
+  /** Verktøyet spilleren stiller inn akkurat nå. */
+  adjusted: Tool | null;
 }
 
 /**
  * Kartet er verden sett ovenfra med rutenett: landskapet, det spilleren kan se, kursstripa, egne
- * markeringer, og siktet og bildet til verktøyet i den åpne fanen.
+ * markeringer, og siktene og bildene til verktøyene i den åpne fanen.
  * Returnerer true når landskapet trenger ett bilde til.
  */
 export function drawMap(view: MapView, world: World): boolean {

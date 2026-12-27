@@ -69,7 +69,7 @@ export class RadioPanel {
     this.lineText.textContent = message
       ? `${message.text}, ${formatAge(world.time - message.time)}`
       : status;
-    this.status.textContent = message ? `Siste for ${formatAge(world.time - message.time)}.` : status;
+    this.status.textContent = message ? `Siste melding ${formatAge(world.time - message.time)}` : status;
     this.entries = entries(world);
     this.showLog(world);
   }

@@ -29,58 +29,59 @@ const COLORS: Record<Tool, string> = {
   drone: PALETTE.drone,
 };
 
-/** Siktet til det valgte verktøyet, og det sensoren viser akkurat nå. */
+/** Siktene til verktøyene i den åpne fanen, og det sensorene viser akkurat nå. */
 export function drawTools(view: MapView, world: World): void {
-  const { tool } = view;
-  if (tool === null) return;
-  drawCoverage(view, world, tool);
-  if (tool === 'radar') {
-    drawBeam(view, world);
+  const { tools } = view;
+  for (const tool of tools) drawCoverage(view, world, tool);
+  if (tools.includes('radar')) drawBeam(view, world);
+  if (tools.includes('infrared')) drawHeat(view, world);
+  // Lyttingen har ikke noe sikte, og vises sammen med de andre sensorene.
+  if (tools.includes('radar')) {
+    drawBearings(view, world);
     drawEchoes(view, world);
-  } else if (tool === 'infrared') drawHeat(view, world);
-  // Lyttingen går av seg selv, og vises sammen med begge sensorene.
-  if (tool === 'radar' || tool === 'infrared') drawBearings(view, world);
+  }
+  if (tools.includes('missile')) drawGunRange(view, world);
 }
 
 /** Det verktøyet dekker eller sikter på. */
-function drawCoverage({ ctx, camera, isAiming }: MapView, world: World, tool: Tool): void {
-  const strength = isAiming ? 1 : FAINT;
+function drawCoverage({ ctx, camera, adjusted }: MapView, world: World, tool: Tool): void {
+  const strength = adjusted === tool ? 1 : FAINT;
   const here = camera.toScreen(world.vessel.position);
   const { scale } = camera;
   ctx.strokeStyle = ctx.fillStyle = COLORS[tool];
   ctx.lineWidth = 2.5;
   ctx.globalAlpha = strength;
   ctx.lineJoin = 'round';
-  if (tool === 'radar') {
-    traceRadar(ctx, here, world, scale);
-    shade(ctx, strength);
-  } else if (tool === 'infrared') {
+  if (tool === 'radar') traceRadar(ctx, here, world, scale);
+  else if (tool === 'infrared') {
     const { vesselRange, depotRange, fieldOfView } = CONFIG.infrared;
     const course = infraredCourse(world);
     // Den ytre buen gjelder skip, og den indre depoter.
-    wedge(ctx, here, vesselRange * scale, course, fieldOfView);
-    shade(ctx, strength);
     wedge(ctx, here, depotRange * scale, course, fieldOfView);
     ctx.stroke();
+    wedge(ctx, here, vesselRange * scale, course, fieldOfView);
   } else if (tool === 'missile') {
     const course = launcherCourse(world);
     const { seekFrom } = world.launcher;
     ray(ctx, course, 0, seekFrom * scale, here);
     traceSeekField(ctx, here, course, seekFrom, scale);
-    shade(ctx, strength);
   } else {
     const course = hangarCourse(world);
     const { distance } = world.hangar;
     ray(ctx, course, 0, distance * scale, here);
     circle(ctx, CONFIG.drones.sightRange * scale, pointAlong(here, course, distance * scale));
-    shade(ctx, strength);
   }
-  if (tool === 'missile' || tool === 'drone') {
-    // Kanonene dekker en ring rundt skipet, og hører til begge valgene i Våpen.
-    ctx.strokeStyle = ctx.fillStyle = PALETTE.ink;
-    circle(ctx, CONFIG.guns.range * scale, here);
-    shade(ctx, strength);
-  }
+  shade(ctx, strength);
+  ctx.globalAlpha = 1;
+}
+
+/** Kanonene dekker en ring rundt skipet. */
+function drawGunRange({ ctx, camera }: MapView, world: World): void {
+  ctx.strokeStyle = ctx.fillStyle = PALETTE.ink;
+  ctx.lineWidth = 2.5;
+  ctx.globalAlpha = FAINT;
+  circle(ctx, CONFIG.guns.range * camera.scale, camera.toScreen(world.vessel.position));
+  shade(ctx, FAINT);
   ctx.globalAlpha = 1;
 }
 
