@@ -141,8 +141,8 @@ export const CONFIG = {
     quietSeconds: 150,
     /** Så lenge går det før det samme kan sies igjen. */
     repeatSeconds: 240,
-    /** Hvor ofte senderen sier hvor den er. 1 er hver gang, 2 er hver andre. */
-    tellsPosition: { patrol: 2, station: 2, tracked: 1, respond: 1, search: 2, lost: 1 },
+    /** Hvor ofte senderen sier hvor den er. 1 er hver gang, 2 er hver andre. Rutinemeldinger sier det aldri. */
+    tellsPosition: { tracked: 1, respond: 1, search: 2, lost: 1 },
   },
 
   infrared: {

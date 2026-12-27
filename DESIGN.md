@@ -14,6 +14,7 @@ Et mobilspill om å navigere og kjempe med luftskip, og senere kanskje en flåte
 - Det er faste radarstasjoner på kartet, både allierte og fientlige. Spilleren ser radarbildet til de allierte. De fientlige er skjult til spilleren oppdager dem.
 - Spilleren får nøkkelen til fiendens kode tidlig. Da kan meldingene om at fienden leter, finner og skyter, både leses og høres, og noen ganger oppgir de hvor de er. Radioen til fienden skal være tale på engelsk, med sjargong, gjerne litt uprofesjonell og morsom.
 - Informasjon om hvor fienden er, kommer bare fra radarobservasjoner og radioen. Infrarødt, lytting og droner kan fortsatt vise fienden når spilleren bruker dem. Spillet røper den ikke på andre måter.
+- Fienden røper aldri på rutinepatrulje hvor den er. Den oppgir ruta bare når den jakter, mister spilleren eller en stasjon ser spilleren. Før kom den første ruta alt rundt 40 sekunder etter nøkkelen ved 1×.
 - Spilleren hører operasjonsfrekvensen og frekvensen til fienden samtidig.
 - Historien lages uten språkmodell. Jakob har sagt ja til at stemmene er laget på forhånd med et KI-verktøy.
 - All tekst i spillet er på engelsk. Dokumentasjon og kommentarer er fortsatt på norsk. Navnene i dette dokumentet er derfor de norske.
@@ -220,7 +221,7 @@ At de finnes, at bildet til de allierte vises, og at de fientlige er skjult, har
 At den er tale på engelsk med sjargong og humor, og noen ganger oppgir steder, har Jakob bestemt. Ordene, kallenavnene og tallene er forslag.
 
 - Skipene og de fiendtlige stasjonene deler én frekvens. Hvert skip har egen stemme og væremåte: «Big Goose» i syd er klossete, «Soggy Biscuit» på midten er tungsindig og høflig, og «Lady Thunder» i nord er selvsikker. Stasjonene heter «the shack». Alt de sier, kommer av noe som skjer: de er på patrulje, hører radaren til spilleren, blir varslet av en stasjon, leter, ser spilleren, skyter, treffer, bommer, skyter ned en drone, oppdager et missil eller gir opp.
-- Rutinemeldinger kommer hvert åttende minutt i spillet, fra skipene etter tur og så en stasjon. Under jakt kommer de hvert femte, fra dem som jakter. Et skip som ser spilleren akkurat nå, sier ikke at det leter. Annenhver rutinemelding fra den samme oppgir ruta, og kan derfor røpe en skjult stasjon. En stasjon som ser spilleren, et skip som svarer, og et skip som gir opp, oppgir den alltid.
+- Rutinemeldinger kommer hvert åttende minutt i spillet, fra skipene etter tur og så en stasjon. Under jakt kommer de hvert femte, fra dem som jakter. Et skip som ser spilleren akkurat nå, sier ikke at det leter. Rutinemeldingene på patrulje oppgir aldri ruta. Et skip som leter, oppgir den annenhver gang. En stasjon som ser spilleren, et skip som svarer, og et skip som gir opp, oppgir den alltid.
 - Den samme sier ikke det samme igjen før etter fire minutter.
 - Det første depotet på reisen gir nøkkelen, som også leser de gamle meldingene i loggen. Uten nøkkel vises bare bokstavgrupper, og talen er forvrengt. Den gamle koden, som kunne knekkes, er fjernet, siden meldingene ikke lenger bare er to ruter.
 - Hver av dem har to til fem formuleringer for hver type melding i `src/view/radio/lines.json`. Simuleringen velger hva som sies, og visningen velger ordene.
@@ -490,7 +491,6 @@ Kartet er et svart-hvitt flyfoto sett ovenfra, med mørke kanter og siktemerker.
 - Er 80 knop og et kart på 360 nm riktig? Tallene er forslag, og bør prøves på telefonen.
 - Skal missiler kunne ødelegge en fiendtlig radarstasjon?
 - Hva skal dronene gjøre? Nå speider de. De kan også angripe, eller lure det fremmede skipet bort.
-- Er det for lett å følge skipet når koden først kan leses?
 - Skal soldaten også svare på radioen med tale?
 - Er tre narremål og ett treff med skade passe vanskelig?
 - Hvor tregt skal skipet svare på ny kurs og fart?
