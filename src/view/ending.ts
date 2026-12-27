@@ -3,6 +3,7 @@ import { attachDialog, openDialog } from './dialog';
 import { formatClock, formatShare } from './format';
 
 const CAUGHT_BY: Record<Clue, string> = {
+  station: 'A radar station gave you away.',
   heard: 'It heard your radar.',
   seen: 'It spotted you.',
   missile: 'It followed your missile back to you.',

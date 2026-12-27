@@ -11,6 +11,8 @@ export const PALETTE = {
   mark: '#4a2fb0',
   radar: '#8a5a00',
   bearing: '#6a4fc4',
+  ally: '#14704a',
+  allyBeam: '#7dffb8',
   drone: '#0a6b8a',
   danger: '#c62f1d',
   dangerOnDark: '#ff7a66',

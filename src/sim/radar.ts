@@ -27,11 +27,13 @@ export interface OwnRadar extends Radar {
 
 /** Et lysende punkt på skjermen. Målt fra skipet da det kom. */
 export interface Echo {
-  /** Der skipet var da ekkoet kom. */
+  /** Der radaren var da ekkoet kom. */
   origin: Point;
   course: number;
   miles: number;
   time: number;
+  /** Om det kom fra en alliert stasjon, og ikke fra radaren om bord. */
+  shared: boolean;
 }
 
 const config = CONFIG.radar;
@@ -102,26 +104,26 @@ function paintTargets(world: World): void {
     const course = bearingTo(here, position);
     const miles = distance(here, position);
     if (miles > radar.reach || !beamPasses(radar.beam, radar.direction, course)) return false;
-    addEcho(
-      world,
-      course + randomNormal(world) * config.courseError,
-      miles + randomNormal(world) * config.rangeError,
-    );
+    addEcho(world, here, position, config.range, false);
     return true;
   };
   for (const { position } of world.depots) paint(position);
+  for (const { position } of world.stations) paint(position);
   if (!stranger.destroyed) paint(stranger.vessel.position);
   for (const threat of world.threats) {
     if (paint(threat.position)) threat.echoed = true;
   }
 }
 
-function addEcho(world: World, course: number, miles: number): void {
+/** Et ekko fra en radar ved `origin`, med litt feil i retning og avstand. */
+export function addEcho(world: World, origin: Point, target: Point, range: number, shared: boolean): void {
+  const miles = distance(origin, target) + randomNormal(world) * config.rangeError;
   world.echoes.push({
-    origin: world.vessel.position,
-    course: normalizeCourse(course),
-    miles: Math.min(config.range, Math.max(0, miles)),
+    origin,
+    course: normalizeCourse(bearingTo(origin, target) + randomNormal(world) * config.courseError),
+    miles: Math.min(range, Math.max(0, miles)),
     time: world.time,
+    shared,
   });
 }
 

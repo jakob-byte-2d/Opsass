@@ -23,6 +23,7 @@ import {
 } from './radar';
 import { createRadio, receiveRadio, type Radio } from './radio';
 import { random, randomBetween, randomNormal, type RandomSource } from './random';
+import { advanceStations, placeStations, type Station } from './stations';
 import { advanceThreats, returnFire, type Decoy, type Threat } from './threats';
 import { FIRST_UPGRADE, has, install, LATER_UPGRADES, resupply, type Upgrade } from './upgrades';
 import { advanceSecond, createVessel, orderCourse, orderSpeed, type Vessel } from './vessel';
@@ -43,7 +44,7 @@ export interface Depot {
 }
 
 /** Sporet som fikk det fremmede skipet til å jakte. */
-export type Clue = 'heard' | 'seen' | 'missile' | 'drone';
+export type Clue = 'station' | 'heard' | 'seen' | 'missile' | 'drone';
 
 export interface Stranger {
   vessel: Vessel;
@@ -65,6 +66,8 @@ export interface Stranger {
 
 /** Retningen til en fremmed radar, målt der skipet var da. */
 export interface Bearing {
+  /** Hvilken radar linja hører til. 0 er det fremmede skipet, og resten er stasjoner. */
+  source: number;
   origin: Point;
   course: number;
   time: number;
@@ -88,9 +91,10 @@ export interface World {
   /** Vinkelen er fra baugen til der sensoren peker. Positiv er styrbord. */
   infrared: { offset: number };
   depots: Depot[];
+  stations: Station[];
   stranger: Stranger;
   coded: CodedStation;
-  /** Eldste først. Den siste oppdateres hver gang radaren høres. */
+  /** Eldste først. Den nyeste fra hver radar oppdateres når den høres. */
   bearings: Bearing[];
   launcher: Launcher;
   missiles: Missile[];
@@ -121,6 +125,10 @@ export type WorldEvent =
   | { type: 'docked'; upgrade: Upgrade; repaired: boolean }
   | { type: 'sighted' }
   | { type: 'signal'; course: number }
+  /** En fiendtlig radarstasjon har fått øye på spilleren. */
+  | { type: 'tracked'; course: number }
+  /** Skipet eller en drone ser en fiendtlig stasjon. */
+  | { type: 'uncovered'; position: Point }
   /** En melding på operasjonsfrekvensen. Innholdet hentes fra `operationMessage()`. */
   | { type: 'message' }
   | { type: 'heat'; course: number }
@@ -148,6 +156,7 @@ export function createWorld(seed: number): World {
   const vessel = createVessel({ ...CONFIG.journey.start });
   const depots = placeDepots(source, vessel.position);
   const stranger = createStranger(source, vessel.position, depots);
+  const stations = placeStations(source, depots.map((d) => d.position));
   const radio = createRadio(source);
   const coded = createCodedStation(source, [radio.operation]);
   return {
@@ -162,6 +171,7 @@ export function createWorld(seed: number): World {
     radio,
     infrared: { offset: 0 },
     depots,
+    stations,
     stranger,
     coded,
     bearings: [],
@@ -290,6 +300,7 @@ export function advanceWorld(world: World): WorldEvent[] {
   if (world.defeat) return events;
   sweepOwnRadar(world);
   sweepStrangerRadar(world, events);
+  advanceStations(world, events);
   receiveRadio(world, events);
   receiveCoded(world, events);
   watchHeat(world, events);
@@ -337,7 +348,7 @@ function sweepStrangerRadar(world: World, events: WorldEvent[]): void {
   const there = stranger.vessel.position;
   const miles = distance(here, there);
   if (beamPasses(stranger.radar.beam, 1, bearingTo(there, here)) && miles <= CONFIG.radar.exposureRange) {
-    if (has(world, 'listening')) hear(world, there, events);
+    if (has(world, 'listening')) hear(world, 0, there, events);
     if (miles <= CONFIG.stranger.radarRange) {
       hunt(world, 'seen', here);
       returnFire(world, 'seen', bearingTo(there, here));
@@ -346,16 +357,18 @@ function sweepStrangerRadar(world: World, events: WorldEvent[]): void {
   stranger.radar.beam = normalizeCourse(stranger.radar.beam + CONFIG.radar.degreesPerSecond);
 }
 
-/** Peiler radaren. Den nyeste linja oppdateres, og med jevne mellomrom blir én stående. */
-function hear(world: World, there: Point, events: WorldEvent[]): void {
-  const { bearings, vessel, time } = world;
+/** Peiler en radar. Den nyeste linja til hver radar oppdateres, og med jevne mellomrom blir én stående. */
+export function hear(world: World, source: number, there: Point, events: WorldEvent[]): void {
+  const { vessel, time } = world;
   const { logSeconds, silenceSeconds } = CONFIG.listening;
   const origin = vessel.position;
-  const bearing = { origin, course: measureBearing(world, origin, there), time };
-  const [previous, last] = [bearings.at(-2), bearings.at(-1)];
+  const bearing = { source, origin, course: measureBearing(world, origin, there), time };
+  const [last, previous] = world.bearings.filter((b) => b.source === source).reverse();
   if (!last || time - last.time > silenceSeconds) events.push({ type: 'signal', course: bearing.course });
-  if (previous && last && last.time - previous.time < logSeconds) bearings.pop();
-  bearings.push(bearing);
+  if (previous && last.time - previous.time < logSeconds) {
+    world.bearings = world.bearings.filter((b) => b !== last);
+  }
+  world.bearings.push(bearing);
 }
 
 export function measureBearing(world: World, from: Point, to: Point): number {

@@ -152,6 +152,7 @@ describe('oppgraderinger', () => {
 
   test('radar, lytting og infrarødt virker ikke før de er om bord', () => {
     const world = createWorld(1);
+    world.stations = [];
     placeStranger(world, 0, 6, true);
     setRadar(world, true);
     run(world, ROUND + 1);
