@@ -1,150 +1,63 @@
 import type { Point } from '../sim/geometry';
+import type { Upgrade } from '../sim/upgrades';
 
-/**
- * Et tenkt framtidsskip bygget som militært utstyr fra 1940-tallet: et pansret skrog som holdes oppe av
- * fire rotorer i ringer, med naglede plater, kanontårn, glassnese og striper. Sett rett ovenfra med
- * baugen opp, og tegnet i piksler.
- */
-const HULL = new Path2D('M0-36C4-35 6.5-30 7-23L9-12 9 12 6 27 3.5 34h-7L-6 27-9 12-9-12-7-23C-6.5-30-4-35 0-36z');
-const SHADED_SIDE = new Path2D('M3-37V36H12V-37z');
-/** Vingene bærer rotorene. */
-const WINGS = new Path2D('M8-17L20-13V-5L8-3zM8 5l12 3v8L8 19zM-8-17L-20-13V-5L-8-3zM-8 5l-12 3v8L-8 19z');
-const FINS = new Path2D('M5 25l9 6v7l-10-3zM-5 25l-9 6v7l10-3z');
-const ROTORS = [[20, -10], [-20, -10], [20, 13], [-20, 13]] as const;
-const ROTOR = 8.5;
-/** Skjøtene mellom platene. */
-const SEAMS = new Path2D('M-10-20H10M-10-7H10M-10 8H10M-10 20H10M-5-20V20M5-20V20');
-const NOSE = new Path2D('M0-34C3-33 4.6-29 5-24H-5C-4.6-29-3-33 0-34z');
-const NOSE_FRAMES = new Path2D('M0-34v10M-4.6-28h9.2');
-const BRIDGE = new Path2D('M-3.6-3.5L-2-6h4l1.6 2.5V5h-7.2z');
-const EXHAUST = new Path2D('M-4.5 33h3v4h-3zM1.5 33h3v4h-3z');
-
-const LINE = '#0f0f0c';
-const CREAM = '#e9e2c0';
-const STEEL = '#8f8d80';
-const GLASS = '#b9d0cf';
-const OWN = { hull: '#7d8058', side: '#565a3b', wing: '#6a6e49' };
-const STRANGER = { hull: '#b5341f', side: '#7f2212', wing: '#982a18' };
-
-/** Skipet blir litt mindre når kartet zoomes ut, så det ikke dekker alt rundt. `scale` er piksler per nautisk mil. */
-export function drawAirship(ctx: CanvasRenderingContext2D, { x, y }: Point, heading: number, isOwn: boolean, scale: number): void {
-  const size = Math.min(1, 0.45 + scale * 0.028);
-  const colors = isOwn ? OWN : STRANGER;
-  const turn = (heading * Math.PI) / 180;
-  ctx.save();
-  // Skyggen på bakken viser at skipet flyr.
-  ctx.translate(x + 14 * size, y + 18 * size);
-  ctx.rotate(turn);
-  ctx.scale(size, size);
-  ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
-  for (const part of [HULL, WINGS, FINS]) ctx.fill(part);
-  for (const at of ROTORS) disc(ctx, at, ROTOR);
-  ctx.restore();
-
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.rotate(turn);
-  ctx.scale(size, size);
-  ctx.lineJoin = 'round';
-  // En lys kant utenfor den mørke, så skipet synes mot alt.
-  ctx.strokeStyle = CREAM;
-  ctx.lineWidth = 4;
-  for (const part of [WINGS, FINS, HULL]) ctx.stroke(part);
-  ctx.fillStyle = CREAM;
-  for (const at of ROTORS) disc(ctx, at, ROTOR + 2);
-
-  ctx.strokeStyle = LINE;
-  ctx.lineWidth = 1.4;
-  ctx.fillStyle = LINE;
-  ctx.fill(EXHAUST);
-  ctx.fillStyle = colors.wing;
-  for (const part of [WINGS, FINS]) {
-    ctx.fill(part);
-    ctx.stroke(part);
-  }
-  drawStripes(ctx);
-  for (const at of ROTORS) drawRotor(ctx, at, colors.wing);
-
-  ctx.fillStyle = colors.hull;
-  ctx.fill(HULL);
-  ctx.save();
-  ctx.clip(HULL);
-  ctx.fillStyle = colors.side;
-  ctx.fill(SHADED_SIDE);
-  ctx.globalAlpha = 0.55;
-  ctx.lineWidth = 0.6;
-  ctx.stroke(SEAMS);
-  ctx.restore();
-  ctx.lineWidth = 1.4;
-  ctx.stroke(HULL);
-
-  ctx.fillStyle = GLASS;
-  ctx.fill(NOSE);
-  ctx.lineWidth = 0.8;
-  ctx.stroke(NOSE);
-  ctx.stroke(NOSE_FRAMES);
-  ctx.fillStyle = STEEL;
-  ctx.fill(BRIDGE);
-  ctx.stroke(BRIDGE);
-  ctx.fillStyle = LINE;
-  ctx.fillRect(-2.2, -4.6, 4.4, 1.6);
-  drawTurret(ctx, -14, -1);
-  drawTurret(ctx, 15, 1);
-  ctx.restore();
+const HULL = new Path2D('M0-47C11-45 15-29 15-10L14 17Q12 36 0 47Q-12 36-14 17L-15-10C-15-29-11-45 0-47Z');
+const WINGS = new Path2D('M-11-23L-31-17-31-9-11-4ZM11-23L31-17 31-9 11-4ZM-12 5L-30 12-30 20-10 24ZM12 5L30 12 30 20 10 24Z');
+const TAIL = new Path2D('M-8 29L-21 39-21 46-4 41ZM8 29L21 39 21 46 4 41Z');
+export const MOTORS = [[-29,-13],[29,-13],[-29,16],[29,16]] as const;
+export function shipSize(scale:number):number {return Math.min(1.18, .24+scale*.055);}
+interface Fittings { upgrades?: readonly Upgrade[]; phase?:number; throttle?:number; damage?:number; }
+function disk(ctx:CanvasRenderingContext2D,x:number,y:number,r:number):void {ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();}
+function metal(ctx:CanvasRenderingContext2D,x:number,w:number,enemy:boolean):CanvasGradient {
+ const g=ctx.createLinearGradient(x-w/2,0,x+w/2,0);
+ for(const [at,c] of [[0,'#242824'],[.18,enemy?'#69483a':'#666957'],[.36,'#a19d82'],[.53,enemy?'#815648':'#777b67'],[.78,'#42473e'],[1,'#20251f']] as const)g.addColorStop(at,c);
+ return g;
 }
-
-/** Svarte og lyse striper over vingene, som på fly under invasjoner. */
-function drawStripes(ctx: CanvasRenderingContext2D): void {
-  ctx.save();
-  ctx.clip(WINGS);
-  for (const side of [-1, 1]) {
-    for (const [away, color] of [[9, CREAM], [10.6, LINE], [12.2, CREAM]] as const) {
-      ctx.fillStyle = color;
-      ctx.fillRect(side * away - 0.8, -20, 1.6, 42);
-    }
-  }
-  ctx.restore();
-}
-
-/** En rotor i en pansret ring, med gule tupper på bladene. */
-function drawRotor(ctx: CanvasRenderingContext2D, at: readonly [number, number], ring: string): void {
-  ctx.fillStyle = LINE;
-  disc(ctx, at, ROTOR);
-  ctx.save();
-  ctx.translate(at[0], at[1]);
-  for (let i = 0; i < 3; i++) {
-    ctx.rotate((Math.PI * 2) / 3);
-    ctx.fillStyle = STEEL;
-    ctx.fillRect(-0.9, -6, 1.8, 6);
-    ctx.fillStyle = '#ffd23e';
-    ctx.fillRect(-0.9, -6, 1.8, 1.5);
-  }
-  ctx.fillStyle = CREAM;
-  disc(ctx, [0, 0], 1.5);
-  ctx.beginPath();
-  ctx.arc(0, 0, ROTOR - 1, 0, Math.PI * 2);
-  ctx.strokeStyle = ring;
-  ctx.lineWidth = 2;
-  ctx.stroke();
-  ctx.beginPath();
-  ctx.arc(0, 0, ROTOR, 0, Math.PI * 2);
-  ctx.strokeStyle = LINE;
-  ctx.lineWidth = 0.9;
-  ctx.stroke();
-  ctx.restore();
-}
-
-/** Et tårn med to løp, mot baugen (-1) eller hekken (1). */
-function drawTurret(ctx: CanvasRenderingContext2D, y: number, way: -1 | 1): void {
-  ctx.fillStyle = LINE;
-  for (const x of [-1.9, 0.7]) ctx.fillRect(x, Math.min(y, y + way * 9), 1.2, 9);
-  disc(ctx, [0, y], 4.4);
-  ctx.fillStyle = STEEL;
-  disc(ctx, [0, y], 3.3);
-}
-
-function disc(ctx: CanvasRenderingContext2D, [x, y]: readonly [number, number], radius: number): void {
-  ctx.beginPath();
-  ctx.arc(x, y, radius, 0, Math.PI * 2);
-  ctx.fill();
+/** Originalt fartøy, sett ovenfra. Utstyr kommer kun fra kjente oppgraderinger. */
+export function drawAirship(ctx:CanvasRenderingContext2D,{x,y}:Point,heading:number,isOwn:boolean,scale:number,fit:Fittings={}):void {
+ const size=shipSize(scale), phase=fit.phase??0, throttle=fit.throttle??.65, damage=fit.damage??0, upgrades=fit.upgrades??[];
+ const enemy=!isOwn;
+ ctx.save();ctx.translate(x,y);ctx.rotate(heading*Math.PI/180);ctx.scale(size,size);
+ if(size<.48){
+  ctx.fillStyle=enemy?'#ed7963':'#e6dec0';ctx.strokeStyle='#101511';ctx.lineWidth=3;
+  ctx.beginPath();ctx.moveTo(0,-19);ctx.lineTo(10,15);ctx.lineTo(0,10);ctx.lineTo(-10,15);ctx.closePath();ctx.stroke();ctx.fill();ctx.restore();return;
+ }
+ // Skarp slagskygge og fysiske motordeler.
+ ctx.save();ctx.translate(9,12);ctx.fillStyle='#070a0788';ctx.shadowBlur=5;ctx.shadowColor='#0008';ctx.fill(HULL);ctx.fill(WINGS);ctx.fill(TAIL);for(const [mx,my] of MOTORS)disk(ctx,mx,my,10);ctx.restore();
+ ctx.strokeStyle='#181c16';ctx.lineWidth=1.3;ctx.lineJoin='round';
+ for(const path of [WINGS,TAIL]){ctx.fillStyle=metal(ctx,0,62,enemy);ctx.fill(path);ctx.stroke(path);}
+ for(const [mx,my] of MOTORS){
+  ctx.save();ctx.translate(mx,my);ctx.fillStyle=metal(ctx,0,16,enemy);ctx.beginPath();ctx.roundRect(-7,-11,14,25,5);ctx.fill();ctx.stroke();
+  ctx.fillStyle='#171c16';disk(ctx,0,0,10);ctx.strokeStyle='#8d8c76';ctx.lineWidth=1.3;ctx.stroke();
+  if(throttle>.45){ctx.fillStyle='#b9c1a22a';disk(ctx,0,0,8.7);}
+  ctx.rotate(phase*(1+throttle*12)+mx*.08+my);
+  for(let i=0;i<3;i++){ctx.rotate(Math.PI*2/3);ctx.fillStyle=throttle>.45?'#c6c9b16a':'#b5b6a1';ctx.beginPath();ctx.ellipse(0,-4.5,1.8,4,0,0,Math.PI*2);ctx.fill();}
+  ctx.fillStyle='#a6a38d';disk(ctx,0,0,2.7);ctx.restore();
+  ctx.fillStyle='#302c23';ctx.fillRect(mx-2,my+11,4,4);
+ }
+ ctx.fillStyle=metal(ctx,0,30,enemy);ctx.fill(HULL);ctx.strokeStyle='#141913';ctx.lineWidth=1.6;ctx.stroke(HULL);
+ ctx.save();ctx.clip(HULL);
+ for(let y=-32;y<43;y+=9){
+  ctx.strokeStyle='#252a2488';ctx.lineWidth=.65;ctx.beginPath();ctx.moveTo(-15,y);ctx.quadraticCurveTo(0,y+2,15,y);ctx.stroke();
+  ctx.strokeStyle='#d5c9a933';ctx.beginPath();ctx.moveTo(-14,y+.9);ctx.lineTo(14,y+.9);ctx.stroke();
+  for(let x=-12;x<=12;x+=4){ctx.fillStyle='#12171099';disk(ctx,x,y+2,0.6);ctx.fillStyle='#bcb69b77';disk(ctx,x-.25,y+1.75,.3);}
+ }
+ ctx.fillStyle='#1b201b44';ctx.fillRect(9,-38,8,81);ctx.fillStyle='#b3aa8b22';ctx.fillRect(-9,-42,4,86);
+ if(damage>.12){ctx.fillStyle='rgba(23,20,15,'+Math.min(.8,damage)+')';for(let i=0;i<5;i++){const sy=-25+i*12;ctx.beginPath();ctx.ellipse(Math.sin(i*5)*9,sy,4+damage*3,8,.4,0,Math.PI*2);ctx.fill();}}
+ ctx.restore();
+ // Glassnese, rammer, rygg og navigasjonslys.
+ const glass=ctx.createLinearGradient(-8,0,8,0);glass.addColorStop(0,'#172b2b');glass.addColorStop(.38,'#829794');glass.addColorStop(1,'#273b38');
+ ctx.fillStyle=glass;ctx.strokeStyle='#a4a38a';ctx.lineWidth=.9;ctx.beginPath();ctx.moveTo(0,-43);ctx.quadraticCurveTo(9,-38,8,-29);ctx.lineTo(-8,-29);ctx.quadraticCurveTo(-9,-38,0,-43);ctx.closePath();ctx.fill();ctx.stroke();
+ ctx.beginPath();ctx.moveTo(0,-42);ctx.lineTo(0,-29);ctx.moveTo(-7,-35);ctx.lineTo(7,-35);ctx.stroke();
+ ctx.fillStyle='#3c4338';ctx.strokeStyle='#b0a98e';ctx.beginPath();ctx.roundRect(-5,-23,10,12,2);ctx.fill();ctx.stroke();
+ if(upgrades.includes('hull')){ctx.strokeStyle='#a9a085';ctx.lineWidth=2;ctx.stroke(HULL);}
+ if(upgrades.includes('listening')){ctx.strokeStyle='#b8b5a0';ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(-4,-5);ctx.lineTo(-4,8);ctx.lineTo(4,8);ctx.stroke();}
+ if(upgrades.includes('radar')){ctx.save();ctx.translate(0,-3);ctx.fillStyle='#252c23';disk(ctx,0,0,6);ctx.rotate(phase*.7);ctx.fillStyle='#c2bba0';ctx.fillRect(-10,-1.6,20,3.2);ctx.restore();}
+ if(upgrades.includes('infrared')){ctx.fillStyle='#9b7749';disk(ctx,0,-25,3);}
+ if(upgrades.includes('missile')){for(const sx of [-1,1]){ctx.fillStyle='#4c4e42';ctx.strokeStyle='#aaa58a';ctx.beginPath();ctx.roundRect(sx*19-3,-1,6,15,2);ctx.fill();ctx.stroke();}}
+ if(upgrades.includes('drone')){ctx.fillStyle='#252b23';ctx.strokeStyle='#8b8e75';ctx.fillRect(-7,13,14,10);ctx.strokeRect(-7,13,14,10);}
+ if(upgrades.includes('guns')){ctx.fillStyle='#7d7e6b';disk(ctx,0,26,5);ctx.fillStyle='#292d25';ctx.fillRect(-2,26,4,10);}
+ ctx.fillStyle=enemy?'#ed725e':'#cebb86';ctx.fillRect(-4,32,8,2);
+ ctx.fillStyle='#d45c47';disk(ctx,-30,-19,1.8);ctx.fillStyle='#8fbd8b';disk(ctx,30,-19,1.8);
+ ctx.restore();
 }

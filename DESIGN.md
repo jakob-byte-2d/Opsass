@@ -498,3 +498,9 @@ Kartet er et svart-hvitt flyfoto sett ovenfra, med mørke kanter og siktemerker.
 ## Ikke bygget ennå
 
 Lagring, annen lyd enn radioen og vær er ikke med. Landskapet påvirker ikke spillet. På radaren mangler peilelinje og avstandsring til måling, og følging av mål. Lukkes appen, starter skipet på nytt.
+
+## Night Intercept – visuell overhaling
+
+Jakob har valgt det mørke Night Intercept-konseptet med fysisk instrumentpanel, ny luftskipform, mer realistisk kart, mye røyk og motorlyd. Arbeidet tar utgangspunkt i claude/project-thread-w7h6cz, og beholder de jungelbevokste byruinene og eksisterende spillregler.
+
+Første implementasjon: mørkt metall og innfelte glass, mekanisk belyst skala og spak, egen tegnet 2,5D-fartøygrafikk med nagler, fire rotorer og synlige oppgraderinger, eksos i verdenskoordinater, filmkorn på de eksisterende kartflisene, og syntetisk motor-, vind- og bryterlyd. Motorlyden dempes under radiosendinger og stoppes med pause og lyd av. Visuelle detaljer og lyd er kun presentasjon og røper ikke skjulte fiender. Videre fotorealistisk teksturarbeid og fysisk testing på mobil er fortsatt forslag.

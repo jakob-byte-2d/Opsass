@@ -3,6 +3,7 @@ import { beaconStrength } from '../../sim/mission';
 import { isTunedTo } from '../../sim/radio';
 import type { World } from '../../sim/world';
 import { clipsOf } from './chatter';
+import { EngineSound } from './engine';
 import OFFSETS from './voices.json';
 import voicesUrl from './voices.mp3?url';
 
@@ -20,6 +21,7 @@ export class Speaker {
   private ctx: AudioContext | null = null;
   private voices: AudioBuffer | null = null;
   private noise: AudioBuffer | null = null;
+  private engine: EngineSound | null = null;
   private queue: Intercept[] = [];
   /** Kildene til meldingen som blir sagt nå. */
   private speaking: AudioScheduledSourceNode[] = [];
@@ -29,6 +31,9 @@ export class Speaker {
 
   constructor() {
     // Nettleseren slipper ikke fram lyd før spilleren har rørt skjermen.
+    document.addEventListener('click', (event) => {
+      if (this.isOn && event.target instanceof Element && event.target.closest('button')) this.engine?.click();
+    });
     for (const type of ['pointerup', 'keydown'] as const) {
       document.addEventListener(type, () => void this.start(), { once: true });
     }
@@ -62,6 +67,7 @@ export class Speaker {
     }
     if (ctx.state === 'suspended') void ctx.resume();
     if (this.queue.length > 0 && ctx.currentTime >= this.speakingUntil) this.play(this.queue.shift()!);
+    this.engine?.update(world, ctx.currentTime < this.speakingUntil);
     const strength = isTunedTo(world, world.mission.beacon) ? beaconStrength(world) : 0;
     if (strength > 0 && ctx.currentTime >= this.nextBeep) {
       this.beep(strength);
@@ -77,8 +83,10 @@ export class Speaker {
   }
 
   private async start(): Promise<void> {
-    this.ctx ??= new AudioContext();
+    if (this.ctx) return;
+    this.ctx = new AudioContext();
     this.noise = makeNoise(this.ctx);
+    this.engine = new EngineSound(this.ctx, this.noise);
     try {
       this.voices = await this.ctx.decodeAudioData(await load(voicesUrl));
     } catch (error) {
