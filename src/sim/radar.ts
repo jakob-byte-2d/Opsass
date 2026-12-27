@@ -2,6 +2,7 @@ import { CONFIG } from './config';
 import { bearingTo, distance, normalizeCourse, pointAlong, turnBetween, type Point } from './geometry';
 import { randomNormal } from './random';
 import { returnFire } from './threats';
+import { has } from './upgrades';
 import { courseAt, offsetTo } from './vessel';
 import { hunt, measureBearing, type World } from './world';
 
@@ -51,7 +52,7 @@ export function echoPosition({ origin, course, miles }: Echo): Point {
 }
 
 export function setRadar(world: World, on: boolean): void {
-  world.radar.on = on;
+  world.radar.on = on && has(world, 'radar');
 }
 
 export function setReach(world: World, miles: number): void {

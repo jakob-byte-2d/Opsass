@@ -8,7 +8,8 @@ import {
   launchMissile,
   setSeekDistance,
 } from '../src/sim/missiles';
-import { advanceWorld, createWorld, sights, type World, type WorldEvent } from '../src/sim/world';
+import { advanceWorld, sights, type World, type WorldEvent } from '../src/sim/world';
+import { equippedWorld } from './helpers';
 import { setRadar } from '../src/sim/radar';
 
 const { missiles } = CONFIG;
@@ -27,7 +28,7 @@ function run(world: World, seconds: number): WorldEvent['type'][] {
 
 /** Det fremmede skipet flyr bort fra spilleren uten radar, og depotene er langt unna. */
 function range(course: number, miles: number): World {
-  const world = createWorld(1);
+  const world = equippedWorld(1);
   for (const depot of world.depots) depot.position = { x: 500, y: 500 };
   const { stranger } = world;
   stranger.vessel.position = pointAlong(world.vessel.position, course, miles);
@@ -48,7 +49,7 @@ describe('missiler', () => {
     expect(events).toEqual(['locked', 'hit']);
     expect(world.stranger.destroyed).toBe(true);
     expect(world.missiles).toEqual([]);
-    expect(sights(world)).toMatchObject([{ number: 1, kind: 'wreck' }]);
+    expect(sights(world)).toMatchObject([{ kind: 'wreck' }]);
   });
 
   test('tåler en vanlig peilefeil', () => {
@@ -94,7 +95,7 @@ describe('missiler', () => {
     expect(distance(world.vessel.position, world.stranger.vessel.position)).toBeLessThan(before);
   });
 
-  test('lageret tar slutt og fylles på når et depot blir funnet', () => {
+  test('lageret tar slutt og fylles på når et nytt depot blir besøkt', () => {
     const world = range(70, 100);
     for (let i = 0; i < missiles.startStock + 2; i++) launchMissile(world);
     expect(world.missiles).toHaveLength(missiles.startStock);
@@ -111,7 +112,7 @@ describe('missiler', () => {
     aimMissile(world, 180);
     run(world, 60);
     expect(world.missiles[0].position.x).toBeCloseTo(missiles.speed / 60);
-    expect(world.missiles[0].position.y).toBeCloseTo(0);
+    expect(world.missiles[0].position.y).toBeCloseTo(world.vessel.position.y);
   });
 
   test('søkeavstanden holdes innenfor grensene', () => {

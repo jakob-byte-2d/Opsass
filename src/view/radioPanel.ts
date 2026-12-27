@@ -1,6 +1,6 @@
 import { intercept, interceptLog, type Intercept } from '../sim/codes';
 import type { Cell } from '../sim/grid';
-import { isTunedTo, operationLog, operationMessage, radioStrength, type RadioMessage } from '../sim/radio';
+import { isTunedTo, radioStrength } from '../sim/radio';
 import type { World } from '../sim/world';
 import { formatAge, formatCell, formatFrequency } from './format';
 import { Gauge } from './gauge';
@@ -46,7 +46,7 @@ export class RadioPanel {
   update(world: World): void {
     this.wheel.update(world.radio.frequency);
     const strength = radioStrength(world);
-    this.signal.update(strength, `${Math.round(strength * 100)} %`);
+    this.signal.update(strength, `${Math.round(strength * 100)}%`);
     showGiven(this.operation, world, world.radio.operation);
     showGiven(this.enemy, world, world.coded.frequency);
 
@@ -107,39 +107,31 @@ function showGiven(element: HTMLElement, world: World, sender: number): void {
 /** Den siste meldingen på frekvensen spilleren lytter på, og hva radioen gjør nå. */
 function latest(world: World): { message: Entry | null; status: string } {
   if (isTunedTo(world, world.radio.operation)) {
-    const message = operationMessage(world);
-    return { message: message && fromOperation(message), status: 'Venter på melding.' };
+    return { message: operationEntries(world)[0] ?? null, status: 'Waiting for a message.' };
   }
-  if (!isTunedTo(world, world.coded.frequency)) return { message: null, status: 'Bare støy.' };
-  if (world.stranger.destroyed) return { message: null, status: 'Fienden er stille.' };
+  if (!isTunedTo(world, world.coded.frequency)) return { message: null, status: 'Static.' };
+  if (world.stranger.destroyed) return { message: null, status: 'The enemy has gone quiet.' };
   const message = intercept(world);
-  return { message: message && fromEnemy(message), status: 'Venter på signal.' };
+  return { message: message && fromEnemy(message), status: 'Waiting for a signal.' };
 }
 
 /** Meldingene fra begge frekvensene, nyeste først. */
 function entries(world: World): Entry[] {
-  return [
-    ...operationLog(world).map(fromOperation),
-    ...interceptLog(world).map(fromEnemy),
-  ].sort((a, b) => b.time - a.time);
+  return [...operationEntries(world), ...interceptLog(world).map(fromEnemy)].sort(
+    (a, b) => b.time - a.time,
+  );
 }
 
-function fromOperation({ kind, time, column, row, done }: RadioMessage): Entry {
-  const where = formatCell(column, row);
-  if (done) return { text: `Depot i ${where} er funnet`, time, cell: null };
-  const cell = column === null || row === null ? null : { column, row };
-  return {
-    text: `${kind === 'depot' ? 'Depot' : 'Fiende sett'} i ${where}`,
-    time,
-    cell,
-  };
+function operationEntries({ radio }: World): Entry[] {
+  return radio.log
+    .map(({ time, cell }) => ({ text: `Enemy seen at ${formatCell(cell)}`, time, cell }))
+    .reverse();
 }
 
 function fromEnemy({ cipher, position, target, time }: Intercept): Entry {
-  if (!position) return { text: `Kryptert: ${cipher}`, time, cell: null };
-  const goal = target ? `, skal til ${formatCell(target.column, target.row)}` : '';
+  if (!position || !target) return { text: `Encrypted: ${cipher}`, time, cell: null };
   return {
-    text: `Fiende i ${formatCell(position.column, position.row)}${goal}`,
+    text: `Enemy at ${formatCell(position)}, heading for ${formatCell(target)}`,
     time,
     cell: position,
   };

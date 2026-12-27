@@ -2,13 +2,14 @@ import { describe, expect, test } from 'vitest';
 import { CONFIG } from '../src/sim/config';
 import { pointAlong } from '../src/sim/geometry';
 import { setFreeFire } from '../src/sim/guns';
-import { advanceWorld, createWorld, type World, type WorldEvent } from '../src/sim/world';
+import { advanceWorld, type World, type WorldEvent } from '../src/sim/world';
+import { equippedWorld } from './helpers';
 
 const { guns } = CONFIG;
 
 /** Et fremmed skip som ligger stille i øst, og ingen depoter i nærheten. */
 function worldWithStranger(miles: number, seed = 1): World {
-  const world = createWorld(seed);
+  const world = equippedWorld(seed);
   for (const depot of world.depots) depot.position = { x: 500, y: 500 };
   const { stranger } = world;
   stranger.vessel.position = pointAlong(world.vessel.position, 90, miles);
@@ -110,12 +111,5 @@ describe('kanonene', () => {
     };
     expect(shots(2)).toBe(2);
     expect(shots(guns.range + 0.3)).toBe(0);
-  });
-
-  test('et depot gir flere salver', () => {
-    const world = worldWithStranger(900);
-    world.depots[0].position = world.vessel.position;
-    run(world, 1);
-    expect(world.guns.stock).toBe(guns.startStock + guns.depotStock);
   });
 });

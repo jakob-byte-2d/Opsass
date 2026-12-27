@@ -1,7 +1,7 @@
 import { CONFIG } from './config';
 import { bearingTo, distance, pointAlong, type Point } from './geometry';
 import { courseAt, offsetTo } from './vessel';
-import { hunt, isOver, see, type World, type WorldEvent } from './world';
+import { hunt, isOver, type World, type WorldEvent } from './world';
 
 export interface Drone {
   position: Point;
@@ -95,15 +95,9 @@ function isShotDown(world: World, drone: Drone): boolean {
   return true;
 }
 
-/** Dronen ser hva noe er, men et depot må besøkes av skipet for å regnes som funnet. */
 function scout(world: World, drone: Drone, events: WorldEvent[]): void {
-  for (const { position, track } of world.depots) {
-    if (distance(drone.position, position) > config.sightRange || !see(world, track)) continue;
-    events.push({ type: 'scouted', number: track.number!, kind: 'depot' });
-  }
-  const { stranger } = world;
-  const there = stranger.vessel.position;
-  if (stranger.destroyed || distance(drone.position, there) > config.sightRange) return;
-  if (!see(world, stranger.track)) return;
-  events.push({ type: 'scouted', number: stranger.track.number!, kind: 'vessel' });
+  const { destroyed, track, vessel } = world.stranger;
+  if (destroyed || track.seen || distance(drone.position, vessel.position) > config.sightRange) return;
+  track.seen = true;
+  events.push({ type: 'scouted', position: vessel.position });
 }

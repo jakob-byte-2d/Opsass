@@ -5,12 +5,13 @@ import type { Salvo } from '../sim/guns';
 import type { Mark } from '../sim/marks';
 import { knownThreats } from '../sim/threats';
 import { predictTrack, type Vessel } from '../sim/vessel';
-import { sights, type Sight, type World } from '../sim/world';
+import { GOAL_LINE, sights, type Sight, type World } from '../sim/world';
 import type { Camera } from './camera';
+import { drawDepot } from './drawDepot';
 import { drawTools } from './drawTools';
 import { PALETTE } from './palette';
 import { drawTerrain } from './terrain';
-import type { Tool } from './tools';
+import type { Tab, Tool } from './tools';
 
 /** Stripa beregnes så langt fram, og fortsetter så rett fram ut av skjermen. */
 const PREDICT_SECONDS = 3600;
@@ -24,7 +25,8 @@ export interface MapView {
   camera: Camera;
   /** Markeringen spilleren holder på med. */
   selectedMark: number | null;
-  /** Verktøyene i den åpne fanen. */
+  tab: Tab;
+  /** Verktøyene i den åpne fanen som skipet har. */
   tools: readonly Tool[];
   /** Verktøyet spilleren stiller inn akkurat nå. */
   adjusted: Tool | null;
@@ -33,7 +35,7 @@ export interface MapView {
 }
 
 /**
- * Kartet er verden sett ovenfra med rutenett: landskapet, det spilleren kan se, kursstripa, egne
+ * Kartet er verden sett ovenfra med rutenett: landskapet, målet, depotene, det spilleren kan se, kursstripa, egne
  * markeringer, og siktene og bildene til verktøyene i den åpne fanen.
  * Returnerer true når landskapet trenger ett bilde til.
  */
@@ -41,8 +43,10 @@ export function drawMap(view: MapView, world: World): boolean {
   const { ctx, width, height, camera } = view;
   const isUnfinished = drawTerrain(ctx, width, height, camera, world.seed);
   drawGrid(view);
+  drawGoal(view);
   drawTools(view, world);
   drawCourse(view, world.vessel);
+  for (const depot of world.depots) drawDepot(view, depot);
   for (const sight of sights(world)) drawSight(view, sight);
   if (view.pointed) drawPointed(view, view.pointed);
   for (const mark of world.marks) drawMark(view, mark);
@@ -75,6 +79,32 @@ function drawGrid({ ctx, width, height, camera }: MapView): void {
     ctx.lineTo(right, y);
   }
   ctx.stroke();
+}
+
+/** Målet er alt nord for den gule linja. */
+function drawGoal({ ctx, width, camera }: MapView): void {
+  const { y } = camera.toScreen({ x: 0, y: GOAL_LINE });
+  if (y < 0) return;
+  ctx.fillStyle = PALETTE.beam;
+  ctx.globalAlpha = 0.3;
+  ctx.fillRect(0, 0, width, y);
+  ctx.globalAlpha = 1;
+  ctx.strokeStyle = PALETTE.ink;
+  ctx.lineWidth = 6;
+  ctx.beginPath();
+  ctx.moveTo(0, y);
+  ctx.lineTo(width, y);
+  ctx.stroke();
+  ctx.strokeStyle = PALETTE.beam;
+  ctx.lineWidth = 3;
+  ctx.stroke();
+  ctx.font = '700 14px B612, system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'top';
+  ctx.strokeStyle = PALETTE.paper;
+  ctx.fillStyle = PALETTE.ink;
+  ctx.strokeText('GOAL', width / 2, y + 7);
+  ctx.fillText('GOAL', width / 2, y + 7);
 }
 
 /** Navnene står langs kanten av skjermen, så de alltid synes. */
@@ -199,24 +229,9 @@ function drawCourse({ ctx, camera }: MapView, vessel: Vessel): void {
   ctx.globalAlpha = 1;
 }
 
-function drawSight(view: MapView, { kind, position, heading, visited }: Sight): void {
+function drawSight(view: MapView, { kind, position, heading }: Sight): void {
   if (kind === 'vessel') drawHull(view, position, heading, PALETTE.danger);
-  else if (kind === 'depot') drawDepot(view, position, visited);
   else drawWreck(view, position);
-}
-
-/** En landingsplass. Den er tom i midten til skipet selv har vært der. */
-function drawDepot({ ctx, camera }: MapView, position: Point, visited: boolean): void {
-  const p = camera.toScreen(position);
-  ctx.fillStyle = ctx.strokeStyle = PALETTE.ink;
-  ctx.lineWidth = 3;
-  ctx.beginPath();
-  ctx.arc(p.x, p.y, 11, 0, Math.PI * 2);
-  ctx.globalAlpha = 0.25;
-  ctx.fill();
-  ctx.globalAlpha = 1;
-  ctx.stroke();
-  if (visited) ctx.fillRect(p.x - 4, p.y - 4, 8, 8);
 }
 
 function drawWreck({ ctx, camera }: MapView, position: Point): void {

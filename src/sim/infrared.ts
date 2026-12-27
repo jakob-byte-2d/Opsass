@@ -1,5 +1,6 @@
 import { CONFIG } from './config';
 import { bearingTo, distance, turnBetween, type Point } from './geometry';
+import { has } from './upgrades';
 import { courseAt, offsetTo } from './vessel';
 import type { World, WorldEvent } from './world';
 
@@ -26,23 +27,21 @@ export function infraredCourse({ vessel, infrared }: World): number {
 }
 
 function visible(world: World): Visible[] {
-  const { depotRange, vesselRange, fieldOfView } = CONFIG.infrared;
+  if (!has(world, 'infrared')) return [];
+  const { vesselRange, fieldOfView } = CONFIG.infrared;
   const { stranger } = world;
   const here = world.vessel.position;
   const aimedAt = infraredCourse(world);
-  const sources: { position: Point; range: number; memory: Visible['memory'] }[] = [
-    // Funne depoter er kjent, og ville bare forstyrret bildet.
-    ...world.depots
-      .filter((d) => d.track.number === null)
-      .map((d) => ({ position: d.position, range: depotRange, memory: d.track })),
+  // Depotene er kjent, og ville bare forstyrret bildet.
+  const sources: { position: Point; memory: Visible['memory'] }[] = [
     ...(stranger.destroyed
       ? []
-      : [{ position: stranger.vessel.position, range: vesselRange, memory: stranger.track }]),
-    ...world.threats.map((t) => ({ position: t.position, range: vesselRange, memory: t })),
+      : [{ position: stranger.vessel.position, memory: stranger.track }]),
+    ...world.threats.map((t) => ({ position: t.position, memory: t })),
   ];
-  return sources.flatMap(({ position, range, memory }) => {
+  return sources.flatMap(({ position, memory }) => {
     const course = bearingTo(here, position);
-    const strength = 1 - distance(here, position) / range;
+    const strength = 1 - distance(here, position) / vesselRange;
     const inView = Math.abs(turnBetween(aimedAt, course)) <= fieldOfView / 2;
     return strength > 0 && inView ? [{ course, strength, memory }] : [];
   });

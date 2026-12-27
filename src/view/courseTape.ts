@@ -6,7 +6,7 @@ import { RollingScale, type Lift } from './rollingScale';
 /** Halve bredden på feltet med navnet og retningen, uten og med avstand. */
 const BOX = 43;
 const WIDE_BOX = 70;
-const LETTERS: Record<number, string> = { 0: 'N', 90: 'Ø', 180: 'S', 270: 'V' };
+const LETTERS: Record<number, string> = { 0: 'N', 90: 'E', 180: 'S', 270: 'W' };
 
 /** Det gradeskiva er koblet til. */
 export interface Coupling {
@@ -35,7 +35,7 @@ export class CourseTape extends RollingScale {
   update({ name, color, course, distance }: Coupling, heading: number): void {
     Object.assign(this, { name, color, heading, lift: distance });
     this.element.style.setProperty('--coupled', color);
-    this.element.setAttribute('aria-label', `Retning for ${name.toLowerCase()}`);
+    this.element.setAttribute('aria-label', `${name} direction`);
     this.element.setAttribute('aria-valuenow', String(Math.round(course) % 360));
     this.element.setAttribute('aria-valuetext', formatCourse(course) + (distance ? `, ${distance.value} nm` : ''));
     this.show(course);

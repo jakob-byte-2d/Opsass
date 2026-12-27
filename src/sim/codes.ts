@@ -14,13 +14,13 @@ export interface CodedStation {
   /** Når i syklusen den sender. */
   offset: number;
   shifts: { position: Shift; target: Shift };
-  /** Nøkler spilleren har fått. Den første leser posisjonen, og den andre målet. */
-  keys: number;
+  /** Om spilleren har nøkkelen, som følger med det første depotet på reisen. */
+  hasKey: boolean;
   /** Meldingene spilleren har fanget opp, eldste først. */
   log: { time: number; position: Cell; target: Cell }[];
 }
 
-/** Det spilleren vet om en melding. En del uten nøkkel er null. */
+/** Det spilleren vet om en melding. Uten nøkkelen er rutene null. */
 export interface Intercept {
   time: number;
   cipher: string;
@@ -41,13 +41,9 @@ export function createCodedStation(source: RandomSource, taken: number[]): Coded
       position: { column: shift(), row: shift() },
       target: { column: shift(), row: shift() },
     },
-    keys: 0,
+    hasKey: false,
     log: [],
   };
-}
-
-export function addKey(world: World): void {
-  world.coded.keys = Math.min(config.keys, world.coded.keys + 1);
 }
 
 export function receiveCoded(world: World, events: WorldEvent[]): void {
@@ -63,18 +59,18 @@ export function receiveCoded(world: World, events: WorldEvent[]): void {
   };
   coded.log = [...coded.log, report].slice(-CONFIG.radio.loggedSightings);
   // Uten nøkkel er det bare den første som er en nyhet.
-  if (isFirst || coded.keys > 0) events.push({ type: 'intercepted' });
+  if (isFirst || coded.hasKey) events.push({ type: 'intercepted' });
 }
 
-/** Alt spilleren har fanget opp, nyeste først. En ny nøkkel gjelder også de gamle. */
+/** Alt spilleren har fanget opp, nyeste først. Nøkkelen gjelder også de gamle. */
 export function interceptLog({ coded }: World): Intercept[] {
-  const { shifts, keys, log } = coded;
+  const { shifts, hasKey, log } = coded;
   return log
     .map(({ time, position, target }) => ({
       time,
       cipher: `${encode(position, shifts.position)} ${encode(target, shifts.target)}`,
-      position: keys >= 1 ? position : null,
-      target: keys >= 2 ? target : null,
+      position: hasKey ? position : null,
+      target: hasKey ? target : null,
     }))
     .reverse();
 }

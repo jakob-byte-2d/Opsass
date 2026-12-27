@@ -4,9 +4,9 @@ import { heatSources } from '../sim/infrared';
 import { canLaunch } from '../sim/missiles';
 import type { MarkKind } from '../sim/marks';
 import { heardAt } from '../sim/radar';
-import { operationLog } from '../sim/radio';
 import { knownThreats } from '../sim/threats';
-import { isOver, scouted, type World, type WorldEvent } from '../sim/world';
+import { has, type Upgrade } from '../sim/upgrades';
+import { isOver, type World, type WorldEvent } from '../sim/world';
 import { CourseTape } from './courseTape';
 import { Gauge } from './gauge';
 import {
@@ -113,6 +113,10 @@ export class Hud {
   private readonly coupleButtons = [
     ...document.querySelectorAll<HTMLButtonElement>('[data-couple]'),
   ];
+  /** Radene i panelene, og oppgraderingen hver av dem trenger. */
+  private readonly fittings = [...document.querySelectorAll<HTMLElement>('[data-system]')].map(
+    (row) => ({ row, upgrade: row.dataset.system as Upgrade }),
+  );
   private noticeTimer = 0;
   private isUrgent = false;
   private readonly onNoticeEnd: () => void;
@@ -121,7 +125,7 @@ export class Hud {
   private readonly timeButtons = [...document.querySelectorAll<HTMLButtonElement>('[data-time]')];
 
   constructor(actions: HudActions) {
-    this.tabs = new Tabs(byId('tabs'), actions.onTab);
+    this.tabs = new Tabs(byId('tabs'), actions.onTab, 'panel-radio');
     this.onNoticeEnd = actions.onNoticeEnd;
     this.radio = new RadioPanel({
       onTune: actions.onTune,
@@ -157,7 +161,7 @@ export class Hud {
       ticks: [4, 5, 6, 7, 8, 9, 10, 11, 12],
       numbers: [4, 6, 8, 10, 12],
       below: heardAt,
-      describe: (miles) => `Rekker ${miles} nm, høres på ${heardAt(miles)} nm`,
+      describe: (miles) => `Sees ${miles} nm, heard at ${heardAt(miles)} nm`,
       onValue: actions.onReach,
     });
     for (const button of this.markButtons) {
@@ -198,16 +202,29 @@ export class Hud {
     const mark = world.marks.find((m) => m.id === selectedMark);
     this.markMenu.hidden = !mark;
     for (const button of this.markButtons) press(button, button.dataset.mark === mark?.kind);
+    // Låsene settes først, så instrumentene under kan slå av knapper i tillegg.
+    for (const { row, upgrade } of this.fittings) lock(row, !has(world, upgrade));
     this.updateSensors(world);
     this.radio.update(world);
     this.updateLauncher(world);
     this.updateDrones(world);
     this.updateGuns(world);
     this.updateDefence(world);
+    this.showLocks(world);
     this.lever.update(vessel);
     for (const button of this.timeButtons) {
       button.disabled = over;
       press(button, Number(button.dataset.time) === timeScale);
+    }
+  }
+
+  /** En låst rad sier hvor depotet med systemet er. */
+  private showLocks(world: World): void {
+    for (const { row, upgrade } of this.fittings) {
+      const status = row.querySelector('.name span');
+      const depot = world.depots.find((d) => d.upgrade === upgrade);
+      if (!status || !depot || has(world, upgrade)) continue;
+      status.textContent = `At ${formatCell(cellOf(depot.position))}`;
     }
   }
 
@@ -222,7 +239,7 @@ export class Hud {
           course: STEERING[coupled].course(world),
           distance: STEERING[coupled].distance?.(world) ?? null,
         }
-      : { name: 'Kurs', color: PALETTE.courseOnDark, course: orderedCourse, distance: null };
+      : { name: 'Course', color: PALETTE.courseOnDark, course: orderedCourse, distance: null };
     this.tape.update(coupling, heading);
     press(this.courseButton, coupled === null);
     for (const button of this.coupleButtons) press(button, button.dataset.couple === coupled);
@@ -230,33 +247,33 @@ export class Hud {
 
   private updateSensors(world: World): void {
     const { on, reach, sector } = world.radar;
-    this.radarStatus.textContent = sector.on ? formatCourse(STEERING.radar.course(world)) : 'Rundt';
+    this.radarStatus.textContent = sector.on ? formatCourse(STEERING.radar.course(world)) : '360°';
     flip(this.radarSwitch, on);
     flip(this.sectorSwitch, sector.on);
     this.reachSlider.update(reach);
 
     const heat = heatSources(world).length > 0;
     this.infraredStatus.textContent =
-      formatCourse(STEERING.infrared.course(world)) + (heat ? ', ser varme' : '');
+      formatCourse(STEERING.infrared.course(world)) + (heat ? ', heat seen' : '');
 
     const last = world.bearings.at(-1);
     const hears = last !== undefined && world.time - last.time <= SIGNAL_FRESH;
-    this.listeningStatus.textContent = hears ? `Radar i ${formatCourse(last.course)}` : 'Stille';
+    this.listeningStatus.textContent = hears ? `Radar at ${formatCourse(last.course)}` : 'Quiet';
     this.sensorsLamp.hidden = !on && !heat && !hears;
   }
 
   private updateLauncher(world: World): void {
     const { stock, seekFrom } = world.launcher;
-    this.launcherName.textContent = `Missil ×${stock}`;
-    this.launcherStatus.textContent = `${formatCourse(STEERING.missile.course(world))}, søker fra ${seekFrom} nm`;
+    this.launcherName.textContent = `Missile ×${stock}`;
+    this.launcherStatus.textContent = `${formatCourse(STEERING.missile.course(world))}, seeks at ${seekFrom} nm`;
     this.launchButton.disabled = !canLaunch(world);
   }
 
   private updateGuns(world: World): void {
     const { stock, freeFire, readyAt } = world.guns;
-    this.gunName.textContent = `Kanoner ×${stock}`;
+    this.gunName.textContent = `Guns ×${stock}`;
     this.gunStatus.textContent =
-      stock === 0 ? 'Tom for salver' : world.time < readyAt ? 'Lader' : 'Klar';
+      stock === 0 ? 'Out of ammo' : world.time < readyAt ? 'Loading' : 'Ready';
     flip(this.fireSwitch, freeFire);
   }
 
@@ -264,7 +281,7 @@ export class Hud {
     const { ready, distance: miles, out } = world.hangar;
     this.weaponsLamp.hidden = out.length === 0 && world.missiles.length === 0;
     this.droneName.textContent = `Drone ×${ready}`;
-    this.droneStatus.textContent = `${formatCourse(STEERING.drone.course(world))}, flyr ${miles} nm`;
+    this.droneStatus.textContent = `${formatCourse(STEERING.drone.course(world))}, flies ${miles} nm`;
     this.sendButton.disabled = ready === 0 || isOver(world);
     this.droneTrips.hidden = out.length > 0;
     this.recallButton.hidden = out.length === 0;
@@ -274,12 +291,14 @@ export class Hud {
   /** Narremålet ligger på kartet, så det er ett trykk unna uansett fane. */
   private updateDefence(world: World): void {
     const { stock } = world.decoys;
-    const hull = world.hull / CONFIG.hull.full;
+    const hull = world.hull / world.maxHull;
     this.hull.update(hull, formatShare(hull));
+    // Med sterkere skrog begynner skaden lenger ned på viseren.
+    byId('hull').style.setProperty('--red', formatShare(CONFIG.hull.damagedAt / world.maxHull));
     this.decoyButton.hidden = knownThreats(world).length === 0 || isOver(world);
     this.decoyButton.disabled = stock === 0;
     this.decoyButton.textContent =
-      stock === 0 ? 'Ingen narremål igjen' : `Slipp narremål (${stock} igjen)`;
+      stock === 0 ? 'No decoys left' : `Drop decoy (${stock} left)`;
   }
 
   private updateMessages(world: World): void {
@@ -287,7 +306,7 @@ export class Hud {
     // Et missil på vei er det viktigste, så varselet står til det er borte.
     if (this.isUrgent && knownThreats(world).length === 0) this.clearNotice();
     const underway = vessel.orderedSpeed > 0 || vessel.speed > 0;
-    const silent = operationLog(world).length === 0;
+    const silent = world.radio.log.length === 0;
     this.hint.hidden = !this.notice.hidden || underway || !silent || isOver(world);
     this.radioMessage.hidden = !this.notice.hidden || !this.hint.hidden;
     this.messages.classList.toggle('alarm', this.isUrgent);
@@ -315,49 +334,60 @@ export class Hud {
   }
 }
 
+/** Hva spilleren får vite ved et nytt depot. */
+const FITTED: Record<Upgrade, string> = {
+  listening: 'Listening gear fitted. You also got the key to the enemy code.',
+  infrared: 'Infrared fitted. It spots heat without giving you away.',
+  radar: 'Radar fitted. It sees far, but it can be heard.',
+  missile: `${CONFIG.missiles.startStock} missiles loaded.`,
+  drone: `${CONFIG.drones.count} drones on board.`,
+  guns: `Guns fitted, with ${CONFIG.guns.startStock} salvos.`,
+  hull: `Armour fitted. You also got ${CONFIG.hull.decoys} decoys.`,
+};
+
 /** Disse vises i radioen eller på sluttskjermen. */
 type Silent = 'message' | 'intercepted' | 'caught' | 'shotDown';
 
 function describe(event: Exclude<WorldEvent, { type: Silent }>, world: World): string {
   switch (event.type) {
     case 'signal':
-      return `Fremmed radar i retning ${formatCourse(event.course)}`;
+      return `Enemy radar at ${formatCourse(event.course)}`;
     case 'sighted':
-      return 'Et fremmed skip er på synsavstand. Kom deg unna eller skyt.';
-    case 'discovered':
-      return `Depot ${event.number} er funnet. Du fikk ett missil, ${CONFIG.guns.depotStock} salver og en nøkkel. ${event.remaining} igjen.`;
+      return 'Enemy ship in sight. Get away or fight.';
+    case 'docked':
+      return FITTED[event.upgrade] + (event.repaired ? ' Hull repaired.' : '');
     case 'heat':
-      return `Varmekilde i retning ${formatCourse(event.course)}`;
+      return `Heat source at ${formatCourse(event.course)}`;
     case 'incoming':
-      return `Missil fra ${formatCourse(event.course)}! Slipp narremål.`;
+      return `Missile from ${formatCourse(event.course)}! Drop a decoy.`;
     case 'evaded':
-      return 'Missilet bommet på deg.';
+      return 'The missile missed you.';
     case 'struck':
-      return `Skipet ditt er truffet av ${event.hits} ${event.hits === 1 ? 'granat' : 'granater'}.${world.damaged ? ` Det går høyst ${CONFIG.threats.damagedSpeed} knop.` : ''}`;
+      return `Your ship was hit by ${event.hits} ${event.hits === 1 ? 'shell' : 'shells'}.${world.damaged ? ` Top speed is now ${CONFIG.threats.damagedSpeed} knots.` : ''}`;
     case 'damaged':
-      return `Skipet er skadet og går høyst ${CONFIG.threats.damagedSpeed} knop. Et nytt depot reparerer det.`;
-    case 'repaired':
-      return 'Skipet er reparert.';
-    case 'scouted': {
-      const sight = scouted(world).find(({ kind, number }) => kind === event.kind && number === event.number);
-      const cell = sight && cellOf(sight.position);
-      const where = cell ? ` i ${formatCell(cell.column, cell.row)}` : '';
-      return event.kind === 'depot'
-        ? `Dronen ser et depot${where}.`
-        : `Dronen ser et fremmed skip${where}.`;
-    }
+      return `Ship damaged. Top speed is ${CONFIG.threats.damagedSpeed} knots until you reach a new depot.`;
+    case 'scouted':
+      return `The drone sees an enemy ship at ${formatCell(cellOf(event.position))}.`;
     case 'droneHome':
-      return 'Dronen er om bord igjen.';
+      return 'The drone is back on board.';
     case 'droneLost':
-      return 'Dronen er skutt ned.';
+      return 'The drone was shot down.';
     case 'locked':
-      return 'Missilet har låst på et mål.';
+      return 'The missile has locked on.';
     case 'hit':
-      return 'Treff. Det fremmede skipet er ødelagt.';
+      return 'Hit. The enemy ship is destroyed.';
     case 'salvo':
-      return event.hits === 0 ? 'Salven bommet.' : `${event.hits} treff på det fremmede skipet.`;
+      return event.hits === 0 ? 'The salvo missed.' : `${event.hits} ${event.hits === 1 ? 'hit' : 'hits'} on the enemy ship.`;
     case 'missed':
-      return 'Missilet fant ikke noe mål.';
+      return 'The missile found no target.';
+  }
+}
+
+/** Alt i raden er slått av til skipet har fått systemet. */
+function lock(row: HTMLElement, locked: boolean): void {
+  row.classList.toggle('locked', locked);
+  for (const control of row.querySelectorAll<HTMLButtonElement | HTMLInputElement>('button, input')) {
+    control.disabled = locked;
   }
 }
 

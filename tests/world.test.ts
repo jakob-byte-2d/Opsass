@@ -5,10 +5,16 @@ import { orderCourse, orderSpeed } from '../src/sim/vessel';
 import {
   advanceWorld,
   createWorld,
+  hasArrived,
+  isOver,
   sights,
   type World,
   type WorldEvent,
 } from '../src/sim/world';
+import { cellOf } from '../src/sim/grid';
+import { FIRST_UPGRADE, LATER_UPGRADES, type Upgrade } from '../src/sim/upgrades';
+import { heatSources } from '../src/sim/infrared';
+import { equippedWorld } from './helpers';
 import { setFreeFire } from '../src/sim/guns';
 import { setRadar, setReach } from '../src/sim/radar';
 
@@ -37,10 +43,10 @@ function withoutSensors(events: WorldEvent[]): WorldEvent[] {
 
 /** En verden der depotene ligger på faste steder rundt skipet, og ingen andre er i nærheten. */
 function worldWith(...places: [course: number, miles: number][]): World {
-  const world = createWorld(1);
+  const world = equippedWorld(1);
   world.depots.forEach((depot, i) => {
     const [course, miles] = places[i] ?? [180, 500];
-    depot.position = pointAlong({ x: 0, y: 0 }, course, miles);
+    depot.position = pointAlong(world.vessel.position, course, miles);
   });
   placeStranger(world, 0, 900, false);
   return world;
@@ -53,38 +59,106 @@ test('peiling er motsatt av pointAlong', () => {
   }
 });
 
-describe('depoter', () => {
+describe('reisen', () => {
   test('samme frø gir samme kart, og ulike frø gir ulike', () => {
     expect(createWorld(5)).toEqual(createWorld(5));
     expect(createWorld(5).depots).not.toEqual(createWorld(6).depots);
   });
 
-  test('ligger utenfor radaren fra start, men i overkommelig avstand fra hverandre', () => {
+  test('begynner nederst med bare radio, og med hvert system på ett depot', () => {
     for (const seed of SEEDS) {
       const world = createWorld(seed);
-      const chain = [world.vessel.position, ...world.depots.map((d) => d.position)];
-      expect(chain).toHaveLength(depots.count + 1);
-      for (let i = 1; i < chain.length; i++) {
-        expect(distance(chain[0], chain[i])).toBeGreaterThan(radar.range);
-        expect(distance(chain[i - 1], chain[i])).toBeLessThanOrEqual(depots.maxStep + 1e-9);
-        for (let j = 0; j < i; j++) {
-          expect(distance(chain[j], chain[i])).toBeGreaterThanOrEqual(depots.minSeparation - 1e-9);
-        }
-      }
+      expect(cellOf(world.vessel.position).row).toBe(22);
+      expect(world.upgrades).toEqual([]);
+      expect([world.launcher.stock, world.guns.stock, world.hangar.ready]).toEqual([0, 0, 0]);
+      expect(world.depots[0].upgrade).toBe(FIRST_UPGRADE);
+      expect(world.depots.slice(1).map((d) => d.upgrade).sort()).toEqual([...LATER_UPGRADES].sort());
     }
   });
 
-  test('kartet er tomt fra start', () => {
-    expect(sights(createWorld(1))).toEqual([]);
+  test('depotene ligger på kartet, spredt og sør for målet', () => {
+    const edge = (CONFIG.grid.cells * CONFIG.grid.cellSize) / 2;
+    for (const seed of SEEDS) {
+      const world = createWorld(seed);
+      const places = world.depots.map((d) => d.position);
+      expect(distance(world.vessel.position, places[0])).toBeLessThanOrEqual(depots.firstMax + 1e-9);
+      places.forEach((place, i) => {
+        expect(Math.abs(place.x)).toBeLessThan(edge);
+        expect(cellOf(place).row).toBeGreaterThanOrEqual(CONFIG.journey.goalRows);
+        for (const other of places.slice(0, i)) expect(distance(place, other)).toBeGreaterThan(10);
+      });
+    }
   });
 
-  test('blir funnet når skipet kommer nær, også uten radar', () => {
-    const world = worldWith([90, 3]);
-    orderCourse(world.vessel, 90);
-    world.vessel.heading = 90;
+  test('er vunnet når skipet når den øverste raden, også uten å besøke depotene', () => {
+    const world = worldWith();
+    world.vessel.position = { x: 5, y: -54.9 };
+    world.vessel.speed = 20;
     orderSpeed(world.vessel, 20);
-    expect(run(world, 900)).toEqual([{ type: 'discovered', number: 1, remaining: 2 }]);
-    expect(sights(world)).toMatchObject([{ number: 1, kind: 'depot', visited: true }]);
+    expect(isOver(world)).toBe(false);
+    run(world, 60);
+    expect(hasArrived(world)).toBe(true);
+    expect(world.defeat).toBeNull();
+    const { time } = world;
+    run(world, 10);
+    expect(world.time).toBe(time);
+  });
+});
+
+describe('oppgraderinger', () => {
+  /** Skipet ved et depot som gir én oppgradering, og ingenting annet i nærheten. */
+  function visit(world: World, upgrade: Upgrade): WorldEvent[] {
+    world.depots.forEach((d) => {
+      d.position = d.upgrade === upgrade ? world.vessel.position : { x: 500, y: 500 };
+    });
+    placeStranger(world, 0, 900, false);
+    return run(world, 1);
+  }
+
+  test('hvert depot gir sitt system, én gang', () => {
+    for (const upgrade of [FIRST_UPGRADE, ...LATER_UPGRADES]) {
+      const world = createWorld(1);
+      expect(visit(world, upgrade)).toEqual([{ type: 'docked', upgrade, repaired: false }]);
+      expect(world.upgrades).toEqual([upgrade]);
+      expect(run(world, 60)).toEqual([]);
+    }
+  });
+
+  test('det første gir nøkkelen til koden', () => {
+    const world = createWorld(1);
+    expect(world.coded.hasKey).toBe(false);
+    visit(world, FIRST_UPGRADE);
+    expect(world.coded.hasKey).toBe(true);
+  });
+
+  test('våpnene kommer med ammunisjon, og senere depoter fyller på', () => {
+    const world = createWorld(1);
+    visit(world, 'missile');
+    expect(world.launcher.stock).toBe(CONFIG.missiles.startStock);
+    visit(world, 'guns');
+    expect(world.launcher.stock).toBe(CONFIG.missiles.startStock + CONFIG.missiles.depotStock);
+    expect(world.guns.stock).toBe(CONFIG.guns.startStock);
+    visit(world, 'drone');
+    expect(world.guns.stock).toBe(CONFIG.guns.startStock + CONFIG.guns.depotStock);
+    expect(world.hangar.ready).toBe(CONFIG.drones.count);
+  });
+
+  test('sterkere skrog tåler mer og gir flere narremål', () => {
+    const world = createWorld(1);
+    visit(world, 'hull');
+    expect([world.hull, world.maxHull]).toEqual([CONFIG.hull.reinforced, CONFIG.hull.reinforced]);
+    expect(world.decoys.stock).toBe(CONFIG.threats.decoys + CONFIG.hull.decoys);
+  });
+
+  test('radar, lytting og infrarødt virker ikke før de er om bord', () => {
+    const world = createWorld(1);
+    placeStranger(world, 0, 6, true);
+    setRadar(world, true);
+    run(world, ROUND + 1);
+    expect(world.radar.on).toBe(false);
+    expect(world.echoes).toEqual([]);
+    expect(world.bearings).toEqual([]);
+    expect(heatSources(world)).toEqual([]);
   });
 });
 
@@ -147,11 +221,11 @@ describe('lytting', () => {
 describe('det fremmede skipet', () => {
   const { huntSpeed, memorySeconds, sightRange, radarRange } = CONFIG.stranger;
 
-  test('starter utenfor hørevidde av radaren og på et lovlig sted', () => {
+  test('starter langt fra spilleren', () => {
     for (const seed of SEEDS) {
-      const world = createWorld(seed);
+      const world = equippedWorld(seed);
       const miles = distance(world.vessel.position, world.stranger.vessel.position);
-      expect(miles).toBeGreaterThanOrEqual(depots.minStep + CONFIG.stranger.startBeyond - 1e-9);
+      expect(miles).toBeGreaterThanOrEqual(40);
     }
   });
 
@@ -200,8 +274,8 @@ describe('det fremmede skipet', () => {
     run(world, ROUND + 1);
     expect(sights(world)).toEqual([]);
     placeStranger(world, 90, sightRange - 0.2, false);
-    expect(run(world, 1)).toContainEqual({ type: 'sighted', number: 1 });
-    expect(sights(world)).toMatchObject([{ number: 1, kind: 'vessel' }]);
+    expect(run(world, 1)).toContainEqual({ type: 'sighted' });
+    expect(sights(world)).toMatchObject([{ kind: 'vessel' }]);
     placeStranger(world, 200, 20, false);
     expect(sights(world)).toEqual([]);
   });
@@ -232,9 +306,9 @@ describe('det fremmede skipet', () => {
     expect(distance(world.vessel.position, world.stranger.vessel.position)).toBeGreaterThan(10);
   });
 
-  test('kan ikke ta spilleren etter at alle depotene er funnet', () => {
+  test('kan ikke ta spilleren etter at målet er nådd', () => {
     const world = worldWith();
-    world.depots.forEach((d) => (d.found = true));
+    world.vessel.position = { x: 0, y: -56 };
     placeStranger(world, 90, 0.3, false);
     run(world, 60);
     expect(world.defeat).toBeNull();
@@ -243,7 +317,7 @@ describe('det fremmede skipet', () => {
 
 test('samme frø og samme ordrer gir samme spill', () => {
   const play = () => {
-    const world = createWorld(12);
+    const world = equippedWorld(12);
     setRadar(world, true);
     orderSpeed(world.vessel, 13);
     run(world, 3600);

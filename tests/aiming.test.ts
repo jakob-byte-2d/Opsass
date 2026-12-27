@@ -4,7 +4,8 @@ import { bearingTo } from '../src/sim/geometry';
 import { aimInfrared, infraredCourse } from '../src/sim/infrared';
 import { aimMissile, launcherCourse, launchMissile } from '../src/sim/missiles';
 import { aimSector, sectorCourse } from '../src/sim/radar';
-import { createWorld, type World } from '../src/sim/world';
+import { type World } from '../src/sim/world';
+import { equippedWorld } from './helpers';
 
 describe('retningen til verktøyene', () => {
   const tools = [
@@ -15,7 +16,7 @@ describe('retningen til verktøyene', () => {
   ] as const;
 
   test.each(tools)('%s peker rett fram fra start og følger skipet', (_, aim, course) => {
-    const world: World = createWorld(1);
+    const world: World = equippedWorld(1);
     world.vessel.heading = 70;
     expect(course(world)).toBe(70);
     aim(world, 40);
@@ -25,7 +26,7 @@ describe('retningen til verktøyene', () => {
   });
 
   test('et skudd og en drone går dit siktet peker nå, og svinger ikke med skipet etterpå', () => {
-    const world = createWorld(1);
+    const world = equippedWorld(1);
     aimMissile(world, 30);
     aimDrone(world, 330);
     world.vessel.heading = 90;

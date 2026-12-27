@@ -16,9 +16,9 @@ export interface Vessel {
   maxSpeed: number;
 }
 
-export function createVessel(): Vessel {
+export function createVessel(position: Point = { x: 0, y: 0 }): Vessel {
   return {
-    position: { x: 0, y: 0 },
+    position,
     heading: 0,
     speed: 0,
     turnRate: 0,

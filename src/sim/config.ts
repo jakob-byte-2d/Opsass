@@ -3,9 +3,9 @@ export const CONFIG = {
   /** Fartstrinnene spilleren kan velge. */
   speeds: [
     { name: 'Full', knots: 20 },
-    { name: 'Halv', knots: 13 },
-    { name: 'Sakte', knots: 6 },
-    { name: 'Stopp', knots: 0 },
+    { name: 'Half', knots: 13 },
+    { name: 'Slow', knots: 6 },
+    { name: 'Stop', knots: 0 },
   ],
   fullSpeed: 20,
   /** Fra stopp til full fart tar omtrent tre minutter. */
@@ -18,18 +18,31 @@ export const CONFIG = {
   turnEaseSeconds: 12,
 
   /** Avstander er i nautiske mil. */
+  /** Reisen går fra syd til nord. Kartet er vunnet når skipet når den øverste raden. */
+  journey: {
+    /** Nesten nederst på kartet. y vokser sørover, og 0 er midt på. */
+    start: { x: 0, y: 52.5 },
+    /** Så mange rader øverst regnes som målet. */
+    goalRows: 1,
+  },
+
   depots: {
-    count: 3,
-    /** Avstand fra forrige punkt i kjeden (start, depot 1, depot 2). */
-    minStep: 14,
-    maxStep: 20,
-    minSeparation: 12,
-    /** Så nær må skipet være for å se hva en kontakt er. */
-    sightRange: 1,
+    /** Det første depotet ligger rett foran skipet, denne avstanden unna. */
+    firstMin: 8,
+    firstMax: 10,
+    /** Så mange grader kan det ligge til siden for nord. */
+    firstSpread: 20,
+    /** De andre ligger to og to, ett på hver side, rundt disse stedene fra syd til nord. */
+    bands: [24, -3, -30],
+    bandSpread: 5,
+    sideMin: 10,
+    sideMax: 28,
+    /** Så nær må skipet være for å legge til. */
+    dockRange: 1,
   },
 
   radar: {
-    /** Lengste rekkevidde spilleren kan velge. Kortere enn `depots.minStep`, så ingenting synes fra startpunktet. */
+    /** Lengste rekkevidde spilleren kan velge.  */
     range: 12,
     minRange: 4,
     startReach: 10,
@@ -56,7 +69,7 @@ export const CONFIG = {
     silenceSeconds: 1200,
   },
 
-  /** Rutenettet rekker akkurat rundt alle steder et depot kan ligge. */
+  /** Rutenettet er 120 nm langt og bredt. */
   grid: {
     cellSize: 5,
     cells: 24,
@@ -74,10 +87,8 @@ export const CONFIG = {
     minGap: 600,
     /** Så langt fra en sender begynner spilleren å høre at det er noe der. */
     bandwidth: 500,
-    /** Tid mellom hver melding fra operasjonen. */
-    messageSeconds: 300,
-    /** Hver så mange meldinger sier hvor fienden er sett. Resten gjelder depotene. */
-    sightingEvery: 3,
+    /** Tid mellom hver melding fra operasjonen om hvor fienden er sett. */
+    messageSeconds: 900,
     /** Så mange observasjoner av fienden, og så mange signaler fra den, husker loggen. */
     loggedSightings: 4,
   },
@@ -87,13 +98,9 @@ export const CONFIG = {
     patrolSeconds: 600,
     /** Under jakt melder det oftere. */
     huntSeconds: 300,
-    /** Hvert nytt depot gir én nøkkel, til spilleren har alle. */
-    keys: 2,
   },
 
   infrared: {
-    /** Et skip er varmere enn et depot, og synes lenger unna. */
-    depotRange: 4,
     vesselRange: 8,
     fieldOfView: 60,
     /** Etter så lenge ute av syne varsles en kilde som ny. */
@@ -101,8 +108,9 @@ export const CONFIG = {
   },
 
   missiles: {
-    startStock: 2,
-    /** Så mange får skipet på hvert depot det finner. */
+    /** Så mange følger med oppgraderingen. */
+    startStock: 3,
+    /** Så mange får skipet på hvert nytt depot etter det. */
     depotStock: 1,
     speed: 120,
     /** Søkeren slås på etter en avstand spilleren velger. */
@@ -122,6 +130,9 @@ export const CONFIG = {
   /** Skroget til spilleren. En granat tar ett poeng. */
   hull: {
     full: 10,
+    /** Med sterkere skrog tåler skipet to missiler, og får flere narremål. */
+    reinforced: 15,
+    decoys: 3,
     /** Ett missil skader skipet, og to skyter det ned. */
     missile: 5,
     /** Fra hit og ned er skipet skadet og går saktere. */
@@ -130,8 +141,9 @@ export const CONFIG = {
 
   /** Kortdistansevåpenet. Det når like langt som skipet kan se et annet skip. */
   guns: {
+    /** Så mange salver følger med oppgraderingen. */
     startStock: 8,
-    /** Så mange salver får skipet på hvert depot det finner. */
+    /** Så mange salver får skipet på hvert nytt depot etter det. */
     depotStock: 3,
     /** Granater i hver salve, og standardavviket i retningen deres. */
     shells: 5,
@@ -193,8 +205,8 @@ export const CONFIG = {
     huntSpeed: 14,
     /** Så langt fra et depot kan patruljepunktene ligge. */
     patrolRadius: 10,
-    /** Starter så langt bak depotet som ligger lengst unna spilleren. */
-    startBeyond: 8,
+    /** Starter ved et depot så nær midten av kartet, målt nord og sør. */
+    startWithin: 10,
     /** Kortere enn spillerens radar, som derfor er det som oftest avslører spilleren. */
     radarRange: 5,
     radarOnSeconds: 1200,
