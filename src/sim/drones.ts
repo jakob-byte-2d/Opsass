@@ -1,7 +1,7 @@
 import { CONFIG } from './config';
 import { bearingTo, distance, pointAlong, type Point } from './geometry';
 import { courseAt, offsetTo } from './vessel';
-import { hunt, isOver, type World, type WorldEvent } from './world';
+import { afloat, hunt, isOver, type World, type WorldEvent } from './world';
 
 export interface Drone {
   position: Point;
@@ -88,16 +88,18 @@ function fly(world: World, drone: Drone): void {
 
 /** Mannskapet ser hvor dronen ble skutt ned, og leter der. */
 function isShotDown(world: World, drone: Drone): boolean {
-  const { stranger } = world;
-  if (stranger.destroyed) return false;
-  if (distance(drone.position, stranger.vessel.position) > config.dangerRange) return false;
-  hunt(world, 'drone', drone.position);
+  const shooter = afloat(world).find(
+    ({ vessel }) => distance(drone.position, vessel.position) <= config.dangerRange,
+  );
+  if (!shooter) return false;
+  hunt(world, shooter, 'drone', drone.position);
   return true;
 }
 
 function scout(world: World, drone: Drone, events: WorldEvent[]): void {
-  const { destroyed, track, vessel } = world.stranger;
-  if (destroyed || track.seen || distance(drone.position, vessel.position) > config.sightRange) return;
-  track.seen = true;
-  events.push({ type: 'scouted', position: vessel.position });
+  for (const { track, vessel } of afloat(world)) {
+    if (track.scouted || distance(drone.position, vessel.position) > config.sightRange) continue;
+    track.scouted = true;
+    events.push({ type: 'scouted', position: vessel.position });
+  }
 }

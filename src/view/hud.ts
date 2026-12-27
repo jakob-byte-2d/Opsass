@@ -6,7 +6,7 @@ import type { MarkKind } from '../sim/marks';
 import { heardAt } from '../sim/radar';
 import { knownThreats } from '../sim/threats';
 import { has, type Upgrade } from '../sim/upgrades';
-import { isOver, type World, type WorldEvent } from '../sim/world';
+import { afloat, isOver, type World, type WorldEvent } from '../sim/world';
 import { CourseTape } from './courseTape';
 import { Gauge } from './gauge';
 import {
@@ -313,7 +313,7 @@ export class Hud {
   }
 
   announce(event: WorldEvent, world: World): void {
-    if (event.type === 'message' || event.type === 'intercepted') {
+    if (event.type === 'message' || (event.type === 'intercepted' && event.intercept.message)) {
       this.radio.flash();
       return;
     }
@@ -345,18 +345,20 @@ const FITTED: Record<Upgrade, string> = {
 };
 
 /** Disse vises i radioen eller på sluttskjermen. */
-type Silent = 'message' | 'intercepted' | 'caught' | 'shotDown';
+type Silent = 'message' | 'caught' | 'shotDown';
 
 function describe(event: Exclude<WorldEvent, { type: Silent }>, world: World): string {
   switch (event.type) {
     case 'signal':
       return `Enemy radar at ${formatCourse(event.course)}`;
     case 'tracked':
-      return `A radar station at ${formatCourse(event.course)} has spotted you.${world.stranger.destroyed ? '' : ' The enemy ship is coming.'}`;
+      return `A radar station at ${formatCourse(event.course)} has spotted you.${afloat(world).length > 0 ? ' An enemy ship is coming.' : ''}`;
     case 'uncovered':
       return `Enemy radar station at ${formatCell(cellOf(event.position))}. Stay outside the red circle.`;
+    case 'intercepted':
+      return 'You picked up a coded enemy message. The nearest depot has the key.';
     case 'sighted':
-      return 'Enemy ship in sight. Get away or fight.';
+      return 'An enemy ship is very close. Get away or fight.';
     case 'docked':
       return FITTED[event.upgrade] + (event.repaired ? ' Hull repaired.' : '');
     case 'located':
@@ -384,7 +386,7 @@ function describe(event: Exclude<WorldEvent, { type: Silent }>, world: World): s
     case 'locked':
       return 'The missile has locked on.';
     case 'hit':
-      return 'Hit. The enemy ship is destroyed.';
+      return 'Hit. An enemy ship is destroyed.';
     case 'salvo':
       return event.hits === 0 ? 'The salvo missed.' : `${event.hits} ${event.hits === 1 ? 'hit' : 'hits'} on the enemy ship.`;
     case 'missed':

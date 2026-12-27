@@ -1,7 +1,7 @@
 import { CONFIG } from './config';
 import { bearingTo, distance, normalizeCourse, pointAlong, turnBetween, type Point } from './geometry';
 import { courseAt, offsetTo } from './vessel';
-import { destroyStranger, hunt, isOver, type World, type WorldEvent } from './world';
+import { afloat, destroyStranger, hunt, isOver, type World, type WorldEvent } from './world';
 
 /** Innstillingene for neste skudd. */
 export interface Launcher {
@@ -19,6 +19,8 @@ export interface Missile {
   seekFrom: number;
   travelled: number;
   phase: 'cruising' | 'seeking' | 'locked';
+  /** Skipet det har låst på. */
+  target: number | null;
 }
 
 const config = CONFIG.missiles;
@@ -51,6 +53,7 @@ export function launchMissile(world: World): void {
     seekFrom: launcher.seekFrom,
     travelled: 0,
     phase: 'cruising',
+    target: null,
   });
 }
 
@@ -60,27 +63,35 @@ export function advanceMissiles(world: World, events: WorldEvent[]): void {
 
 /** Flytter ett missil ett sekund, og sier om det fortsatt er i luften. */
 function fly(world: World, missile: Missile, events: WorldEvent[]): boolean {
-  const { stranger } = world;
-  const target = stranger.vessel.position;
-  const targetCourse = bearingTo(missile.position, target);
-
   if (missile.phase === 'cruising' && missile.travelled >= missile.seekFrom) {
     missile.phase = 'seeking';
     // Søkeren er en liten radar. Den kan høres, og peker tilbake mot den som skjøt.
-    const audible = distance(missile.position, target) <= CONFIG.radar.exposureRange;
-    if (audible && !stranger.destroyed) {
-      hunt(world, 'missile', pointAlong(target, bearingTo(target, missile.position), CONFIG.stranger.chaseBearing));
+    for (const stranger of afloat(world)) {
+      const there = stranger.vessel.position;
+      if (distance(missile.position, there) > CONFIG.radar.exposureRange) continue;
+      const back = bearingTo(there, missile.position);
+      hunt(world, stranger, 'missile', pointAlong(there, back, CONFIG.stranger.chaseBearing));
     }
   }
-  if (missile.phase === 'seeking' && !stranger.destroyed) {
-    const inView = Math.abs(turnBetween(missile.course, targetCourse)) <= config.seekerField / 2;
-    if (inView && distance(missile.position, target) <= config.seekerRange) {
+  if (missile.phase === 'seeking') {
+    const inView = afloat(world)
+      .map(({ id, vessel }) => ({
+        id,
+        miles: distance(missile.position, vessel.position),
+        angle: turnBetween(missile.course, bearingTo(missile.position, vessel.position)),
+      }))
+      .filter(({ miles, angle }) => miles <= config.seekerRange && Math.abs(angle) <= config.seekerField / 2)
+      .sort((a, b) => a.miles - b.miles);
+    if (inView.length > 0) {
       missile.phase = 'locked';
+      missile.target = inView[0].id;
       events.push({ type: 'locked' });
     }
   }
-  if (missile.phase === 'locked') {
-    const turn = turnBetween(missile.course, targetCourse);
+  // Er målet ødelagt av noe annet, flyr missilet rett fram til det er tomt.
+  const target = afloat(world).find((s) => s.id === missile.target);
+  if (target) {
+    const turn = turnBetween(missile.course, bearingTo(missile.position, target.vessel.position));
     const limit = config.turnPerSecond;
     missile.course = normalizeCourse(missile.course + Math.max(-limit, Math.min(limit, turn)));
   }
@@ -89,12 +100,10 @@ function fly(world: World, missile: Missile, events: WorldEvent[]): boolean {
   missile.position = pointAlong(missile.position, missile.course, step);
   missile.travelled += step;
 
-  if (missile.phase === 'locked' && !stranger.destroyed) {
-    if (distance(missile.position, target) <= config.hitRange) {
-      destroyStranger(world);
-      events.push({ type: 'hit' });
-      return false;
-    }
+  if (target && distance(missile.position, target.vessel.position) <= config.hitRange) {
+    destroyStranger(target);
+    events.push({ type: 'hit' });
+    return false;
   }
   const reach = missile.seekFrom + config.seekLength + (missile.phase === 'locked' ? config.lockedLength : 0);
   if (missile.travelled < reach) return true;

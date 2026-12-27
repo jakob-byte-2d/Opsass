@@ -1,9 +1,9 @@
 import { CONFIG } from './config';
-import type { Point } from './geometry';
 import { cellOf, type Cell } from './grid';
-import { isTunedTo, pickFrequency } from './radio';
+import { pickFrequency } from './radio';
 import { randomBetween, type RandomSource } from './random';
-import type { World, WorldEvent } from './world';
+import type { Station } from './stations';
+import { afloat, type Stranger, type World, type WorldEvent } from './world';
 
 /** Det en melding handler om. Ordene velges i visningen. */
 export type ChatterKind =
@@ -27,16 +27,20 @@ export type ChatterKind =
   | 'seeker'
   | 'drone';
 
+/** Nummeret på skipet som snakker, eller en av stasjonene. */
+export type Speaker = number | 'station';
+
 /** En melding som er sendt. Nummeret velger mellom formuleringene. */
 interface Transmission {
   time: number;
+  speaker: Speaker;
   kind: ChatterKind;
   number: number;
   /** Ruta senderen er i, når den sier det. */
   cell: Cell | null;
 }
 
-/** Radioen til fienden, som skipet og stasjonene deler. */
+/** Radioen til fienden, som skipene og stasjonene deler. */
 export interface CodedStation {
   /** I kHz. */
   frequency: number;
@@ -44,8 +48,8 @@ export interface CodedStation {
   offset: number;
   /** Om spilleren har nøkkelen, som følger med det første depotet på reisen. */
   hasKey: boolean;
-  /** Hvor mange meldinger av hvert slag som er sendt, og når den siste gikk. */
-  sent: Partial<Record<ChatterKind, { count: number; time: number }>>;
+  /** Hvor mange meldinger av hvert slag hver av dem har sendt, og når den siste gikk. */
+  sent: Record<string, { count: number; time: number }>;
   /** Sagt dette sekundet, men ikke mottatt ennå. */
   outbox: Transmission[];
   /** Meldingene spilleren har fanget opp, eldste først. */
@@ -56,7 +60,7 @@ export interface CodedStation {
 export interface Intercept {
   time: number;
   cipher: string;
-  message: { kind: ChatterKind; number: number; cell: Cell | null } | null;
+  message: { speaker: Speaker; kind: ChatterKind; number: number; cell: Cell | null } | null;
 }
 
 const config = CONFIG.codes;
@@ -74,26 +78,28 @@ export function createCodedStation(source: RandomSource, taken: number[]): Coded
   };
 }
 
-/** Fienden sier noe på radioen. Det samme sies ikke igjen før det har gått en stund. */
-export function say(world: World, kind: ChatterKind, from: Point): void {
+/** Et skip eller en stasjon sier noe på radioen. Den samme sier ikke det samme igjen med en gang. */
+export function say(world: World, kind: ChatterKind, sender: Stranger | Station): void {
   const { coded, time } = world;
-  const last = coded.sent[kind];
+  const isShip = 'vessel' in sender;
+  const speaker = isShip ? sender.id : 'station';
+  const key = `${speaker} ${kind}`;
+  const last = coded.sent[key];
   if (last && time - last.time < config.repeatSeconds) return;
   const count = (last?.count ?? 0) + 1;
-  coded.sent[kind] = { count, time };
+  coded.sent[key] = { count, time };
   const every = TELLS_POSITION[kind];
-  const cell = every && count % every === 0 ? cellOf(from) : null;
+  const cell = every && count % every === 0 ? cellOf(isShip ? sender.vessel.position : sender.position) : null;
   // Frøet gjør at to spill ikke begynner med de samme ordene.
-  coded.outbox.push({ time, kind, number: (world.seed % 60) + count, cell });
+  coded.outbox.push({ time, speaker, kind, number: (world.seed % 60) + count, cell });
 }
 
-/** Rutinemeldingene, og det som er sagt siden sist. Lytter spilleren et annet sted, går det tapt. */
+/** Rutinemeldingene, og det som er sagt siden sist. */
 export function receiveCoded(world: World, events: WorldEvent[]): void {
   const { coded } = world;
   sayRoutine(world);
   const spoken = coded.outbox;
   coded.outbox = [];
-  if (!isTunedTo(world, coded.frequency)) return;
   for (const transmission of spoken) {
     const isFirst = coded.log.length === 0;
     coded.log = [...coded.log, transmission].slice(-CONFIG.radio.loggedSightings);
@@ -103,18 +109,25 @@ export function receiveCoded(world: World, events: WorldEvent[]): void {
 }
 
 function sayRoutine(world: World): void {
-  const { coded, stranger, time } = world;
-  const every = stranger.hunt ? config.huntSeconds : config.patrolSeconds;
-  if ((time + coded.offset) % every !== 0) return;
+  const { coded, time } = world;
+  const ships = afloat(world);
+  const hunters = ships.filter((s) => s.hunt);
+  const turn = (time + coded.offset) / (hunters.length > 0 ? config.huntSeconds : config.patrolSeconds);
+  if (!Number.isInteger(turn)) return;
   // Den som nettopp har sagt noe, trenger ikke melde seg.
   if (Object.values(coded.sent).some((s) => time - s.time < config.quietSeconds)) return;
-  const turn = (time + coded.offset) / every;
-  const stations = world.stations.filter((s) => s.side === 'enemy');
-  if (stations.length > 0 && !stranger.hunt && (stranger.destroyed || turn % config.stationTurn === 0)) {
-    say(world, 'station', stations[Math.floor(turn / config.stationTurn) % stations.length].position);
-  } else if (!stranger.destroyed) {
-    say(world, stranger.hunt ? 'search' : 'patrol', stranger.vessel.position);
+  if (hunters.length > 0) {
+    say(world, 'search', hunters[turn % hunters.length]);
+    return;
   }
+  // Skipene etter tur, og så en av stasjonene.
+  const slot = turn % (ships.length + 1);
+  if (slot < ships.length) {
+    say(world, 'patrol', ships[slot]);
+    return;
+  }
+  const stations = world.stations.filter((s) => s.side === 'enemy');
+  if (stations.length > 0) say(world, 'station', stations[Math.floor(turn / (ships.length + 1)) % stations.length]);
 }
 
 /** Alt spilleren har fanget opp, nyeste først. Nøkkelen gjelder også de gamle. */
@@ -123,13 +136,13 @@ export function interceptLog({ coded }: World): Intercept[] {
 }
 
 function decode({ hasKey }: CodedStation, transmission: Transmission): Intercept {
-  const { time, kind, number, cell } = transmission;
-  return { time, cipher: encode(transmission), message: hasKey ? { kind, number, cell } : null };
+  const { time, speaker, kind, number, cell } = transmission;
+  return { time, cipher: encode(transmission), message: hasKey ? { speaker, kind, number, cell } : null };
 }
 
 /** Tre grupper med bokstaver som er like for samme melding, men ikke røper hva den sier. */
-function encode({ time, number }: Transmission): string {
-  let state = (time * 48271 + number * 69621 + 11) % 2147483647;
+function encode({ time, number, kind }: Transmission): string {
+  let state = (time * 48271 + number * 69621 + kind.length * 7919 + 11) % 2147483647;
   const letter = () => {
     state = (state * 16807) % 2147483647;
     return String.fromCharCode(65 + (state % 26));

@@ -24,7 +24,7 @@ function emptyWorld(): World {
 }
 
 function moveStranger(world: World, course: number, miles: number): void {
-  const { stranger } = world;
+  const [stranger] = world.strangers;
   stranger.vessel.position = pointAlong(world.vessel.position, course, miles);
   stranger.radar.on = false;
   stranger.radarSwitch = Infinity;
@@ -61,8 +61,8 @@ describe('radio', () => {
   /** Et skip som ikke finner spilleren mens testen lytter. */
   function quietWorld(seed = 1): World {
     const world = equippedWorld(seed);
-    world.stranger.vessel.maxSpeed = 0;
-    world.stranger.vessel.speed = 0;
+    world.strangers[0].vessel.maxSpeed = 0;
+    world.strangers[0].vessel.speed = 0;
     return world;
   }
 
@@ -86,11 +86,11 @@ describe('radio', () => {
     expect(world.radio.frequency).toBe(radio.minFrequency);
   });
 
-  test('signalet blir sterkere nærmere senderen', () => {
+  test('signalet blir sterkere nærmere frekvensen til nødsenderen', () => {
     const world = equippedWorld(1);
-    world.stranger.destroyed = true;
+    world.vessel.position = world.mission.soldier;
     const strengths = [4, 2, 1, 0].map((steps) => {
-      tuneRadio(world, world.radio.operation - steps * radio.step);
+      tuneRadio(world, world.mission.beacon - steps * radio.step);
       return radioStrength(world);
     });
     expect(strengths).toEqual([...strengths].sort((a, b) => a - b));
@@ -99,31 +99,15 @@ describe('radio', () => {
 
   test('operasjonen melder hvor fienden er sett, og loggen husker de siste', () => {
     const world = quietWorld();
-    expect(listen(world, 6)).toBe(6);
+    expect(listen(world, 8)).toBe(8);
     expect(world.radio.log).toHaveLength(radio.loggedSightings);
-    expect(world.radio.log.at(-1)!.cell).toEqual(cellOf(world.stranger.vessel.position));
-  });
-
-  test('på en annen frekvens kommer det ingenting', () => {
-    const world = quietWorld();
-    tuneRadio(world, world.radio.operation === radio.minFrequency ? radio.maxFrequency : radio.minFrequency);
-    expect(listen(world, 3)).toBe(0);
+    expect(world.radio.log.at(-1)!.cell).toEqual(cellOf(world.strangers[0].vessel.position));
   });
 
   test('et ødelagt skip meldes ikke', () => {
     const world = quietWorld();
-    world.stranger.destroyed = true;
+    world.strangers[0].destroyed = true;
     expect(listen(world, 3)).toBe(0);
-  });
-
-  test('meldinger høres også litt ved siden av senderen, men ikke langt unna', () => {
-    const heard = (gap: number) => {
-      const world = quietWorld();
-      tuneRadio(world, world.radio.operation + (world.radio.operation > 6000 ? -gap : gap));
-      return listen(world, 3);
-    };
-    expect(heard(radio.clearWithin)).toBe(heard(0));
-    expect(heard(radio.clearWithin + radio.tuneStep)).toBe(0);
   });
 });
 
@@ -166,19 +150,19 @@ describe('infrarødt', () => {
   test('avslører verken spilleren eller hva kilden er', () => {
     const world = emptyWorld();
     moveStranger(world, 90, 6);
-    world.stranger.vessel.speed = 0;
+    world.strangers[0].vessel.speed = 0;
     aimInfrared(world, 90);
     const events = run(world, 60);
     expect(events).toHaveLength(1);
     expect(events[0].type).toBe('heat');
     expect(sights(world)).toEqual([]);
-    expect(world.stranger.hunt).toBeNull();
+    expect(world.strangers[0].hunt).toBeNull();
   });
 
   test('varsler ikke på nytt når spilleren dreier sensoren bort og tilbake', () => {
     const world = emptyWorld();
     moveStranger(world, 0, 6);
-    world.stranger.vessel.maxSpeed = world.stranger.vessel.speed = 0;
+    world.strangers[0].vessel.maxSpeed = world.strangers[0].vessel.speed = 0;
     expect(run(world, 5)).toHaveLength(1);
     aimInfrared(world, 180);
     run(world, 60);

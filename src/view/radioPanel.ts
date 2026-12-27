@@ -14,6 +14,7 @@ interface Entry {
   text: string;
   time: number;
   cell: Cell | null;
+  isCipher?: boolean;
 }
 
 interface RadioActions {
@@ -49,15 +50,15 @@ export class RadioPanel {
     this.wheel.update(world.radio.frequency);
     const strength = radioStrength(world);
     this.signal.update(strength, `${Math.round(strength * 100)}%`);
-    showGiven(this.operation, world, world.radio.operation);
-    showGiven(this.enemy, world, world.coded.frequency);
-    showGiven(this.beacon, world, world.mission.beacon);
+    // Operasjonen og fienden høres hele tiden. Hjulet er bare for nødsenderen.
+    showGiven(this.operation, world.radio.operation, true);
+    showGiven(this.enemy, world.coded.frequency, true);
+    showGiven(this.beacon, world.mission.beacon, isTunedTo(world, world.mission.beacon));
 
-    const { message, status } = latest(world);
-    this.lineText.textContent = message
-      ? `${capital(formatAge(world.time - message.time))}: ${message.text}`
-      : status;
     this.entries = entries(world);
+    // Koden sier ikke noe uten nøkkel, så den står bare i loggen.
+    const message = this.entries.find((entry) => !entry.isCipher)!;
+    this.lineText.textContent = `${capital(formatAge(world.time - message.time))}: ${message.text}`;
     this.showLog(world);
   }
 
@@ -101,28 +102,10 @@ export class RadioPanel {
   }
 }
 
-/** En av de oppgitte frekvensene. Den lyser når radioen står på den. */
-function showGiven(element: HTMLElement, world: World, sender: number): void {
+/** En av de oppgitte frekvensene. Den lyser når den høres. */
+function showGiven(element: HTMLElement, sender: number, isHeard: boolean): void {
   element.lastElementChild!.textContent = formatFrequency(sender);
-  element.classList.toggle('tuned', isTunedTo(world, sender));
-}
-
-/** Den siste meldingen på frekvensen spilleren lytter på, og hva radioen gjør nå. */
-function latest(world: World): { message: Entry | null; status: string } {
-  if (isTunedTo(world, world.radio.operation)) {
-    return { message: operationEntries(world)[0] ?? null, status: 'Waiting for a message.' };
-  }
-  if (isTunedTo(world, world.mission.beacon)) return { message: null, status: beaconStatus(world) };
-  if (!isTunedTo(world, world.coded.frequency)) return { message: null, status: 'Static.' };
-  const [message] = interceptLog(world);
-  return { message: message ? fromEnemy(message) : null, status: 'Waiting for a signal.' };
-}
-
-function beaconStatus(world: World): string {
-  if (world.mission.aboardAt !== null) return 'The beacon is off. The soldier is on board.';
-  const strength = radioStrength(world);
-  if (strength === 0) return 'No beacon in range. Fly closer to the search area.';
-  return `Beacon heard at ${Math.round(strength * 100)}%. It gets stronger as you get closer.`;
+  element.classList.toggle('tuned', isHeard);
 }
 
 /** Meldingene fra begge sider, nyeste først. */
@@ -150,7 +133,7 @@ function order({ mission }: World): Entry {
 }
 
 function fromEnemy({ cipher, message, time }: Intercept): Entry {
-  if (!message) return { text: `Encrypted: ${cipher}`, time, cell: null };
+  if (!message) return { text: `Encrypted: ${cipher}`, time, cell: null, isCipher: true };
   return { text: lineOf(message), time, cell: message.cell };
 }
 

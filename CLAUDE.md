@@ -38,7 +38,9 @@ Mobilspill om å navigere og kjempe med luftskip. Les `DESIGN.md` før du endrer
 - Retningen til radarsektor, infrarødt, missiler og droner lagres som vinkel fra baugen (`offset`) og leses med `courseAt`. Nye verktøy med retning legges i `STEERING` og `TAB_TOOLS` i `src/view/tools.ts` og får en «Dial»-knapp (`data-couple`). Når den lyser (`hud.coupled`), stiller gradeskiva verktøyet i stedet for skipet. Navn og farge i `STEERING` vises på skiva.
 - Systemene låses opp på depotene (`src/sim/upgrades.ts`). Simuleringen sjekker selv `has(world, …)`, og en rad i panelet låses med `data-system`.
 - Fienden snakker gjennom `say()` i `src/sim/codes.ts`, som bare vet hva meldingen handler om. Ordene står i `src/view/radio/lines.json`. Endres de, lages talen på nytt med `tools/make-voices.py`.
+- `world.strangers` har flere skip. Bruk `afloat(world)` for dem som ikke er ødelagt.
+- Fiendens posisjon skal bare komme fra radar, radio, infrarødt, lytting og droner. Kartet og varslene skal ikke røpe den ellers.
 - Et trykk på kartet setter eller velger en markering, og ikke noe annet. Spillet setter aldri markeringer selv.
-- Visningen henter det spilleren vet fra `depots`, `knownStations()`, `sights()`, `echoes`, `radio.log`, `heatSources()`, `knownThreats()`, `knownSoldier()`, `interceptLog()` og `bearings`. Den skal aldri vise noe fra `stations`, `stranger`, `coded`, `threats` eller `mission.soldier` som spilleren ikke har oppdaget.
+- Visningen henter det spilleren vet fra `depots`, `knownStations()`, `sights()`, `echoes`, `radio.log`, `heatSources()`, `knownThreats()`, `knownSoldier()`, `interceptLog()` og `bearings`. Den skal aldri vise noe fra `stations`, `strangers`, `coded`, `threats` eller `mission.soldier` som spilleren ikke har oppdaget.
 - Tall som styrer balansen, hører hjemme i `src/sim/config.ts`. Kjør testene etter endringer der, og oppdater tallene i `DESIGN.md`.
 - Prøv endringer i en stående mobilskjerm. Knapper skal være minst 44 px høye.

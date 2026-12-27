@@ -3,10 +3,12 @@ import { CONFIG } from './config';
 import { bearingTo, distance, normalizeCourse, pointAlong, turnBetween, type Point } from './geometry';
 import { random, randomBetween } from './random';
 import { has } from './upgrades';
-import { damageVessel, isOver, type World, type WorldEvent } from './world';
+import { afloat, damageVessel, isOver, type Stranger, type World, type WorldEvent } from './world';
 
 /** Et missil som er skutt mot spilleren. */
 export interface Threat {
+  /** Skipet som skjøt. */
+  firedBy: number;
   position: Point;
   course: number;
   seekFrom: number;
@@ -43,8 +45,7 @@ export interface KnownThreat {
 const config = CONFIG.threats;
 
 /** Skyter mot det det fremmede skipet tror er spilleren, hvis det er klart til det. */
-export function returnFire(world: World, clue: 'heard' | 'seen', course: number): void {
-  const { stranger } = world;
+export function returnFire(world: World, stranger: Stranger, clue: 'heard' | 'seen', course: number): void {
   if (!stranger.hunt || stranger.destroyed || stranger.stock === 0) return;
   if (world.time - stranger.hunt.since < config.aimSeconds) return;
   if (world.time < stranger.reloadedAt) return;
@@ -56,8 +57,9 @@ export function returnFire(world: World, clue: 'heard' | 'seen', course: number)
       : randomBetween(world, config.guessMin, config.guessMax);
   stranger.stock -= 1;
   stranger.reloadedAt = world.time + config.reloadSeconds;
-  say(world, 'missile', from);
+  say(world, 'missile', stranger);
   world.threats.push({
+    firedBy: stranger.id,
     position: from,
     course,
     seekFrom: Math.max(0, miles - config.seekerRange),
@@ -133,21 +135,21 @@ function fly(world: World, threat: Threat, events: WorldEvent[]): boolean {
     const isHit = distance(target, ship) <= config.blastRange;
     if (isHit) damageVessel(world, CONFIG.hull.missile, events);
     else events.push({ type: 'evaded' });
-    report(world, isHit ? 'hit' : 'missed');
+    report(world, threat, isHit ? 'hit' : 'missed');
     return false;
   }
   const reach =
     threat.seekFrom + config.seekLength + (threat.phase === 'locked' ? config.lockedLength : 0);
   if (threat.travelled < reach) return true;
   if (threat.warned !== null) events.push({ type: 'evaded' });
-  report(world, 'missed');
+  report(world, threat, 'missed');
   return false;
 }
 
 /** Mannskapet som skjøt, sier hvordan det gikk. */
-function report(world: World, result: 'hit' | 'missed'): void {
-  const { stranger } = world;
-  if (!stranger.destroyed) say(world, result, stranger.vessel.position);
+function report(world: World, { firedBy }: Threat, result: 'hit' | 'missed'): void {
+  const stranger = afloat(world).find((s) => s.id === firedBy);
+  if (stranger) say(world, result, stranger);
 }
 
 function knowledge(world: World, { position, phase }: Threat): Omit<KnownThreat, 'course'> {

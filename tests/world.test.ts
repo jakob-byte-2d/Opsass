@@ -13,6 +13,7 @@ import { cellOf } from '../src/sim/grid';
 import { FIRST_UPGRADE, LATER_UPGRADES, type Upgrade } from '../src/sim/upgrades';
 import { heatSources } from '../src/sim/infrared';
 import { equippedWorld } from './helpers';
+import { sendDrone } from '../src/sim/drones';
 import { setFreeFire } from '../src/sim/guns';
 import { setRadar, setReach } from '../src/sim/radar';
 
@@ -26,7 +27,7 @@ function run(world: World, seconds: number): WorldEvent[] {
 
 /** Legger det fremmede skipet stille et sted, med eller uten radar. */
 function placeStranger(world: World, course: number, miles: number, radarOn: boolean): void {
-  const { stranger } = world;
+  const [stranger] = world.strangers;
   stranger.vessel.position = pointAlong(world.vessel.position, course, miles);
   stranger.vessel.speed = 0;
   stranger.target = pointAlong(stranger.vessel.position, course, 50);
@@ -36,7 +37,7 @@ function placeStranger(world: World, course: number, miles: number, radarOn: boo
 
 /** Hendelsene fra radar, lytting og syn. Radio og infrarødt har egne tester. */
 function withoutSensors(events: WorldEvent[]): WorldEvent[] {
-  return events.filter((e) => e.type !== 'heat' && e.type !== 'message');
+  return events.filter((e) => e.type !== 'heat' && !['message', 'intercepted'].includes(e.type));
 }
 
 /** En verden der depotene ligger på faste steder rundt skipet, og ingen andre er i nærheten. */
@@ -208,9 +209,14 @@ describe('det fremmede skipet', () => {
 
   test('starter langt fra spilleren', () => {
     for (const seed of SEEDS) {
-      const world = equippedWorld(seed);
-      const miles = distance(world.vessel.position, world.stranger.vessel.position);
-      expect(miles).toBeGreaterThanOrEqual(40);
+      const world = createWorld(seed);
+      expect(world.strangers).toHaveLength(CONFIG.stranger.areas.length);
+      for (const { vessel, id } of world.strangers) {
+        expect(distance(world.vessel.position, vessel.position)).toBeGreaterThanOrEqual(40);
+        const { from, to } = CONFIG.stranger.areas[id];
+        expect(vessel.position.y).toBeGreaterThanOrEqual(from);
+        expect(vessel.position.y).toBeLessThan(to);
+      }
     }
   });
 
@@ -218,26 +224,26 @@ describe('det fremmede skipet', () => {
     const world = worldWith();
     placeStranger(world, 90, 15, false);
     run(world, ROUND);
-    expect(world.stranger.hunt).toBeNull();
+    expect(world.strangers[0].hunt).toBeNull();
     setRadar(world, true);
     run(world, ROUND + 1);
-    expect(world.stranger.hunt?.clue).toBe('heard');
-    const before = distance(world.vessel.position, world.stranger.vessel.position);
+    expect(world.strangers[0].hunt?.clue).toBe('heard');
+    const before = distance(world.vessel.position, world.strangers[0].vessel.position);
     run(world, 900);
-    expect(world.stranger.vessel.speed).toBe(huntSpeed);
-    expect(distance(world.vessel.position, world.stranger.vessel.position)).toBeLessThan(before - 1);
+    expect(world.strangers[0].vessel.speed).toBe(huntSpeed);
+    expect(distance(world.vessel.position, world.strangers[0].vessel.position)).toBeLessThan(before - 1);
   });
 
   test('ser spilleren med egen radar bare på kort hold', () => {
     const near = worldWith();
     placeStranger(near, 90, radarRange - 0.3, true);
     run(near, ROUND + 1);
-    expect(near.stranger.hunt?.clue).toBe('seen');
+    expect(near.strangers[0].hunt?.clue).toBe('seen');
 
     const far = worldWith();
     placeStranger(far, 90, radarRange + 1, true);
     run(far, ROUND + 1);
-    expect(far.stranger.hunt).toBeNull();
+    expect(far.strangers[0].hunt).toBeNull();
   });
 
   test('gir opp når det ikke får nye spor', () => {
@@ -246,30 +252,28 @@ describe('det fremmede skipet', () => {
     setReach(world, radar.range);
     setRadar(world, true);
     run(world, ROUND + 1);
-    expect(world.stranger.hunt).not.toBeNull();
+    expect(world.strangers[0].hunt).not.toBeNull();
     setRadar(world, false);
     run(world, memorySeconds + 1);
-    expect(world.stranger.hunt).toBeNull();
+    expect(world.strangers[0].hunt).toBeNull();
   });
 
-  test('vises på kartet bare mens det er på synsavstand', () => {
+  test('vises aldri på kartet av å være nær, men en drone viser det', () => {
     const world = worldWith();
-    placeStranger(world, 90, 8, false);
-    setRadar(world, true);
-    run(world, ROUND + 1);
-    expect(sights(world)).toEqual([]);
     placeStranger(world, 90, sightRange - 0.2, false);
-    expect(run(world, 1)).toContainEqual({ type: 'sighted' });
-    expect(sights(world)).toMatchObject([{ kind: 'vessel' }]);
-    placeStranger(world, 200, 20, false);
+    const events = run(world, 1);
+    expect(events).toContainEqual({ type: 'sighted' });
     expect(sights(world)).toEqual([]);
+    sendDrone(world);
+    advanceWorld(world);
+    expect(sights(world)).toMatchObject([{ kind: 'vessel' }]);
   });
 
   test('tar igjen et skip som ligger stille med radaren på, og da stopper spillet', () => {
     const world = worldWith();
     placeStranger(world, 90, 12, false);
-    world.stranger.stock = 0;
-    world.stranger.guns.stock = 0;
+    world.strangers[0].stock = 0;
+    world.strangers[0].guns.stock = 0;
     setFreeFire(world, false);
     setRadar(world, true);
     const events = run(world, 2 * 3600);
@@ -288,7 +292,7 @@ describe('det fremmede skipet', () => {
     orderSpeed(world.vessel, 20);
     run(world, 2 * 3600);
     expect(world.defeat).toBeNull();
-    expect(distance(world.vessel.position, world.stranger.vessel.position)).toBeGreaterThan(10);
+    expect(distance(world.vessel.position, world.strangers[0].vessel.position)).toBeGreaterThan(10);
   });
 
   test('kan ikke ta spilleren etter at soldaten er hjemme', () => {

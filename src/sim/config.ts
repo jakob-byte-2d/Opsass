@@ -62,8 +62,6 @@ export const CONFIG = {
     allyRange: 14,
     /** Så langt ser en fiendtlig stasjon spilleren. Den høres like langt som andre radarer. */
     enemyRange: 10,
-    /** Så nær må skipet være for å oppdage en fiendtlig stasjon. */
-    sightRange: 4,
     /** Minste avstand til et depot. */
     depotGap: 9,
     spread: 3,
@@ -125,19 +123,17 @@ export const CONFIG = {
     /** Så langt fra en sender begynner spilleren å høre at det er noe der. */
     bandwidth: 500,
     /** Tid mellom hver melding fra operasjonen om hvor fienden er sett. */
-    messageSeconds: 900,
+    messageSeconds: 600,
     /** Så mange observasjoner av fienden, og så mange meldinger fra den, husker loggen. */
-    loggedSightings: 4,
+    loggedSightings: 6,
   },
 
   /** Radioen til fienden. */
   codes: {
     /** Tid mellom rutinemeldingene. */
-    patrolSeconds: 600,
-    /** Under jakt melder skipet oftere. */
+    patrolSeconds: 480,
+    /** Under jakt melder skipene som jakter, oftere. */
     huntSeconds: 300,
-    /** Så mange rutinemeldinger går det mellom hver fra en radarstasjon. */
-    stationTurn: 3,
     /** Rutinemeldingen utgår hvis noen har sagt noe så nylig. */
     quietSeconds: 150,
     /** Så lenge går det før det samme kan sies igjen. */
@@ -219,7 +215,8 @@ export const CONFIG = {
 
   /** Missilene til det fremmede skipet, og forsvaret mot dem. */
   threats: {
-    stock: 3,
+    /** Per skip. */
+    stock: 1,
     /** Det må ha jaktet så lenge før det skyter. Et kort radarsøk er derfor trygt. */
     aimSeconds: 300,
     reloadSeconds: 900,
@@ -244,15 +241,21 @@ export const CONFIG = {
     damagedSpeed: 15,
   },
 
-  /** Det fremmede skipet. Det svinger som spilleren, men har en svakere radar. */
+  /** De fremmede skipene. De svinger som spilleren, men har svakere radar. */
   stranger: {
     patrolSpeed: 9,
     /** Lavere enn full fart for spilleren, så det går an å stikke av. */
     huntSpeed: 14,
-    /** Så langt fra et depot kan patruljepunktene ligge. */
+    /** Ett skip i hvert område, fra syd til nord: depotene, midten og toppen. Målt i y. */
+    areas: [
+      { from: 0, to: 60 },
+      { from: -30, to: 0 },
+      { from: -60, to: -30 },
+    ],
+    /** Så langt fra stedene det vokter, kan patruljepunktene ligge. */
     patrolRadius: 10,
-    /** Starter ved et depot så nær midten av kartet, målt nord og sør. */
-    startWithin: 10,
+    /** Det sørligste starter ikke lenger sør enn dette, så spilleren får tid på seg. */
+    startNorthOf: 10,
     /** Kortere enn spillerens radar, som derfor er det som oftest avslører spilleren. */
     radarRange: 5,
     radarOnSeconds: 1200,
@@ -267,6 +270,6 @@ export const CONFIG = {
     /** Så mange granater tåler det. Ett missil er nok. */
     hull: 10,
     /** Færre salver enn spilleren, så en skuddveksling kan vinnes. */
-    salvos: 6,
+    salvos: 4,
   },
 } as const;

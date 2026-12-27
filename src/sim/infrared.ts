@@ -2,7 +2,7 @@ import { CONFIG } from './config';
 import { bearingTo, distance, turnBetween, type Point } from './geometry';
 import { has } from './upgrades';
 import { courseAt, offsetTo } from './vessel';
-import type { World, WorldEvent } from './world';
+import { afloat, type World, type WorldEvent } from './world';
 
 /** En varmekilde i synsfeltet. Styrken antyder avstanden, men kilden er ukjent. */
 export interface HeatSource {
@@ -29,14 +29,12 @@ export function infraredCourse({ vessel, infrared }: World): number {
 function visible(world: World): Visible[] {
   if (!has(world, 'infrared')) return [];
   const { vesselRange, fieldOfView } = CONFIG.infrared;
-  const { stranger, mission } = world;
+  const { mission } = world;
   const here = world.vessel.position;
   const aimedAt = infraredCourse(world);
   // Depotene er kjent, og ville bare forstyrret bildet.
   const sources: { position: Point; memory: Visible['memory']; range?: number }[] = [
-    ...(stranger.destroyed
-      ? []
-      : [{ position: stranger.vessel.position, memory: stranger.track }]),
+    ...afloat(world).map((s) => ({ position: s.vessel.position, memory: s.track })),
     ...world.threats.map((t) => ({ position: t.position, memory: t })),
     ...(mission.aboardAt === null
       ? [{ position: mission.soldier, memory: mission, range: CONFIG.mission.heatRange }]

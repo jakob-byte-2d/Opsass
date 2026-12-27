@@ -2,11 +2,11 @@ import { CONFIG } from './config';
 import { cellOf, type Cell } from './grid';
 import { beaconStrength } from './mission';
 import { randomBetween, type RandomSource } from './random';
-import type { World, WorldEvent } from './world';
+import { afloat, type World, type WorldEvent } from './world';
 
-/** Radioen om bord, og meldingene fra egen side. */
+/** Radioen om bord. Operasjonen og fienden høres hele tiden, og hjulet leter etter nødsenderen. */
 export interface Radio {
-  /** Frekvensen spilleren lytter på, i kHz. */
+  /** Frekvensen hjulet står på, i kHz. */
   frequency: number;
   /** Operasjonsfrekvensen. Den er oppgitt fra start, og er lik hele spillet. */
   operation: number;
@@ -54,28 +54,19 @@ export function isTunedTo({ radio }: World, sender: number): boolean {
   return Math.abs(radio.frequency - sender) <= clearWithin;
 }
 
-/** Fra 0 (bare støy) til 1 (midt på en sender). Nødsenderen er svakere jo lenger unna den er. */
+/** Signalet fra nødsenderen: 0 er bare støy, og 1 er midt på frekvensen og helt inntil. */
 export function radioStrength(world: World): number {
-  const { radio, coded, mission, stranger, stations } = world;
-  const isEnemyLeft = !stranger.destroyed || stations.some((s) => s.side === 'enemy');
-  const senders = [
-    { frequency: radio.operation, power: 1 },
-    { frequency: coded.frequency, power: isEnemyLeft ? 1 : 0 },
-    { frequency: mission.beacon, power: beaconStrength(world) },
-  ];
-  return Math.max(
-    ...senders.map(({ frequency, power }) => {
-      const gap = Math.abs(frequency - radio.frequency);
-      return power * Math.max(0, 1 - gap / bandwidth);
-    }),
-  );
+  const gap = Math.abs(world.mission.beacon - world.radio.frequency);
+  return beaconStrength(world) * Math.max(0, 1 - gap / bandwidth);
 }
 
-/** Operasjonen melder hvor fienden er sett. Lytter spilleren et annet sted, går meldingen tapt. */
+/** Operasjonen melder hvor fienden er sett, ett skip om gangen. */
 export function receiveRadio(world: World, events: WorldEvent[]): void {
-  const { radio, stranger, time } = world;
-  if (stranger.destroyed || !isTunedTo(world, radio.operation)) return;
-  if ((time + radio.offset) % messageSeconds !== 0) return;
+  const { radio, time } = world;
+  const turn = (time + radio.offset) / messageSeconds;
+  const strangers = afloat(world);
+  if (strangers.length === 0 || !Number.isInteger(turn)) return;
+  const stranger = strangers[turn % strangers.length];
   radio.log = [...radio.log, { time, cell: cellOf(stranger.vessel.position) }].slice(-loggedSightings);
   events.push({ type: 'message' });
 }

@@ -33,7 +33,7 @@ export class Ending {
       ['Time', formatClock(world.time)],
       ['Soldier', won ? 'Rescued' : world.mission.aboardAt === null ? 'Still missing' : 'Lost with the ship'],
       ['Depots', `${world.depots.filter((d) => d.visited).length} of ${world.depots.length}`],
-      ['Enemy', world.stranger.destroyed ? 'Destroyed' : 'Still flying'],
+      ['Enemy ships', `${world.strangers.filter((s) => s.destroyed).length} of ${world.strangers.length} destroyed`],
       ['Hull', formatShare(world.hull / world.maxHull)],
     ];
     this.dialog.querySelector('dl')!.replaceChildren(
@@ -53,5 +53,5 @@ export class Ending {
 function reason({ defeat }: World): string {
   if (defeat === null) return 'The soldier is safely back at base.';
   if (defeat === 'shot') return 'Your ship was shot down.';
-  return `The enemy ship caught up with you. ${CAUGHT_BY[defeat]}`;
+  return `An enemy ship caught up with you. ${CAUGHT_BY[defeat]}`;
 }

@@ -11,7 +11,7 @@ const { guns } = CONFIG;
 function worldWithStranger(miles: number, seed = 1): World {
   const world = equippedWorld(seed);
   for (const depot of world.depots) depot.position = { x: 500, y: 500 };
-  const { stranger } = world;
+  const [stranger] = world.strangers;
   stranger.vessel.position = pointAlong(world.vessel.position, 90, miles);
   stranger.vessel.speed = 0;
   stranger.vessel.maxSpeed = 0;
@@ -30,10 +30,10 @@ function hitsPerSalvo(miles: number): number {
   let hits = 0;
   for (let seed = 1; seed <= count; seed++) {
     const world = worldWithStranger(miles, seed);
-    world.stranger.hull = 100;
+    world.strangers[0].hull = 100;
     world.guns.stock = 1;
     run(world, 20);
-    hits += 100 - world.stranger.hull;
+    hits += 100 - world.strangers[0].hull;
   }
   return hits / count;
 }
@@ -64,7 +64,7 @@ describe('kanonene', () => {
 
   test('må lades mellom hver salve, og går tomme', () => {
     const world = worldWithStranger(2.8);
-    world.stranger.hull = 1000;
+    world.strangers[0].hull = 1000;
     run(world, guns.reloadSeconds);
     expect(world.guns.stock).toBe(guns.startStock - 1);
     run(world, 1);
@@ -76,7 +76,7 @@ describe('kanonene', () => {
   test('ødelegger skipet etter nok treff, og melder hver salve', () => {
     const world = worldWithStranger(1);
     const events = run(world, 300).map((e) => e.type);
-    expect(world.stranger.destroyed).toBe(true);
+    expect(world.strangers[0].destroyed).toBe(true);
     expect(events).toContain('salvo');
     expect(events.filter((type) => type === 'hit')).toHaveLength(1);
     const { stock } = world.guns;
@@ -87,7 +87,7 @@ describe('kanonene', () => {
   test('det fremmede skipet skyter tilbake, og skroget tåler ikke alt', () => {
     const world = worldWithStranger(0.9);
     world.guns.stock = 0;
-    world.stranger.guns.stock = 8;
+    world.strangers[0].guns.stock = 8;
     const events: string[] = [];
     let before = world.hull;
     while (!world.defeat && world.time < 400) {
@@ -105,9 +105,9 @@ describe('kanonene', () => {
     const shots = (miles: number) => {
       const world = worldWithStranger(miles);
       setFreeFire(world, false);
-      world.stranger.guns.stock = 8;
+      world.strangers[0].guns.stock = 8;
       run(world, 40);
-      return 8 - world.stranger.guns.stock;
+      return 8 - world.strangers[0].guns.stock;
     };
     expect(shots(2)).toBe(2);
     expect(shots(guns.range + 0.3)).toBe(0);

@@ -23,14 +23,14 @@ function run(world: World, seconds: number): WorldEvent['type'][] {
     .flat()
     .map((e) => e.type)
     // Skipet som jakter, slår på radaren, og det blir hørt.
-    .filter((type) => type !== 'signal' && type !== 'message');
+    .filter((type) => !['signal', 'message', 'intercepted'].includes(type));
 }
 
 /** Det fremmede skipet flyr bort fra spilleren uten radar, og depotene er langt unna. */
 function range(course: number, miles: number): World {
   const world = equippedWorld(1);
   for (const depot of world.depots) depot.position = { x: 500, y: 500 };
-  const { stranger } = world;
+  const [stranger] = world.strangers;
   stranger.vessel.position = pointAlong(world.vessel.position, course, miles);
   stranger.vessel.heading = course;
   stranger.target = pointAlong(stranger.vessel.position, course, 100);
@@ -47,7 +47,7 @@ describe('missiler', () => {
     launchMissile(world);
     const events = run(world, FLIGHT);
     expect(events).toEqual(['locked', 'hit']);
-    expect(world.stranger.destroyed).toBe(true);
+    expect(world.strangers[0].destroyed).toBe(true);
     expect(world.missiles).toEqual([]);
     expect(sights(world)).toMatchObject([{ kind: 'wreck' }]);
   });
@@ -87,12 +87,12 @@ describe('missiler', () => {
     aimMissile(world, 70);
     setSeekDistance(world, missiles.minSeekFrom);
     launchMissile(world);
-    expect(world.stranger.hunt).toBeNull();
+    expect(world.strangers[0].hunt).toBeNull();
     run(world, FLIGHT);
-    expect(world.stranger.hunt?.startedBy).toBe('missile');
-    const before = distance(world.vessel.position, world.stranger.vessel.position);
+    expect(world.strangers[0].hunt?.startedBy).toBe('missile');
+    const before = distance(world.vessel.position, world.strangers[0].vessel.position);
     run(world, 600);
-    expect(distance(world.vessel.position, world.stranger.vessel.position)).toBeLessThan(before);
+    expect(distance(world.vessel.position, world.strangers[0].vessel.position)).toBeLessThan(before);
   });
 
   test('lageret tar slutt og fylles på når et nytt depot blir besøkt', () => {
@@ -135,7 +135,7 @@ describe('missiler', () => {
     setRadar(world, true);
     run(world, 600);
     expect(world.defeat).toBeNull();
-    expect(world.stranger.hunt).toBeNull();
+    expect(world.strangers[0].hunt).toBeNull();
     expect(world.bearings).toEqual([]);
     expect(heatSources(world)).toEqual([]);
     expect(sights(world)).toHaveLength(1);
