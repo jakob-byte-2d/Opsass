@@ -7,6 +7,7 @@ export class Tabs {
   constructor(
     list: HTMLElement,
     private readonly onChange: () => void,
+    first: string,
   ) {
     this.tabs = [...list.querySelectorAll<HTMLElement>('[role="tab"]')];
     this.tabs.forEach((tab, i) => {
@@ -19,7 +20,7 @@ export class Tabs {
         next.focus();
       });
     });
-    this.show(panelOf(this.tabs[0]));
+    this.show(first);
   }
 
   open(panel: string): void {

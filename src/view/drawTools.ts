@@ -5,6 +5,7 @@ import { hangarCourse } from '../sim/drones';
 import { launcherCourse } from '../sim/missiles';
 import { sectorCourse } from '../sim/radar';
 import { knownThreats } from '../sim/threats';
+import { has } from '../sim/upgrades';
 import type { World } from '../sim/world';
 import { circle, ray, shade, toRadians, traceSeekField, wedge } from './canvas';
 import type { MapView } from './drawMap';
@@ -31,16 +32,16 @@ const COLORS: Record<Tool, string> = {
 
 /** Siktene til verktøyene i den åpne fanen, og det sensorene viser akkurat nå. */
 export function drawTools(view: MapView, world: World): void {
-  const { tools } = view;
+  const { tools, tab } = view;
   for (const tool of tools) drawCoverage(view, world, tool);
   if (tools.includes('radar')) drawBeam(view, world);
   if (tools.includes('infrared')) drawHeat(view, world);
   // Lyttingen har ikke noe sikte, og vises sammen med de andre sensorene.
-  if (tools.includes('radar')) {
+  if (tab === 'sensors') {
     drawBearings(view, world);
     drawEchoes(view, world);
   }
-  if (tools.includes('missile')) drawGunRange(view, world);
+  if (tab === 'weapons' && has(world, 'guns')) drawGunRange(view, world);
 }
 
 /** Det verktøyet dekker eller sikter på. */
@@ -54,12 +55,8 @@ function drawCoverage({ ctx, camera, adjusted }: MapView, world: World, tool: To
   ctx.lineJoin = 'round';
   if (tool === 'radar') traceRadar(ctx, here, world, scale);
   else if (tool === 'infrared') {
-    const { vesselRange, depotRange, fieldOfView } = CONFIG.infrared;
-    const course = infraredCourse(world);
-    // Den ytre buen gjelder skip, og den indre depoter.
-    wedge(ctx, here, depotRange * scale, course, fieldOfView);
-    ctx.stroke();
-    wedge(ctx, here, vesselRange * scale, course, fieldOfView);
+    const { vesselRange, fieldOfView } = CONFIG.infrared;
+    wedge(ctx, here, vesselRange * scale, infraredCourse(world), fieldOfView);
   } else if (tool === 'missile') {
     const course = launcherCourse(world);
     const { seekFrom } = world.launcher;

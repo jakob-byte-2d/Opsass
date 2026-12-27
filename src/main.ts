@@ -11,6 +11,7 @@ import { echoPosition, setRadar, setReach, setSector } from './sim/radar';
 import { tuneRadio } from './sim/radio';
 import { dropDecoy } from './sim/threats';
 import { orderCourse, orderSpeed } from './sim/vessel';
+import { CONFIG } from './sim/config';
 import { advanceWorld, createWorld, isOver } from './sim/world';
 import { Camera } from './view/camera';
 import { fitCanvas } from './view/canvas';
@@ -19,7 +20,7 @@ import { Ending } from './view/ending';
 import { Hud } from './view/hud';
 import { attachMapInput } from './view/input';
 import { attachMenu } from './view/menu';
-import { STEERING, TAB_TOOLS, toolReach, type Tool } from './view/tools';
+import { STEERING, toolReach, toolsIn, type Tool } from './view/tools';
 
 /** Sekunder i spillet per sekund på klokka ved 1×. */
 const TIME_FACTOR = 30;
@@ -28,6 +29,8 @@ const MAX_FRAME_SECONDS = 0.1;
 /** Så nær en markering eller et ekko, i piksler, må fingeren være for å treffe. */
 const FINGER_REACH = 26;
 
+/** Hele kartet er så langt og bredt. */
+const MAP_MILES = CONFIG.grid.cellSize * CONFIG.grid.cells;
 /** Så lenge vises ruta til en melding spilleren trykker på. */
 const POINT_MS = 6000;
 /** Så lenge er siktet tydelig på kartet etter siste endring. */
@@ -36,6 +39,7 @@ const AIM_MS = 4000;
 const canvas = document.querySelector<HTMLCanvasElement>('#map')!;
 const ctx = canvas.getContext('2d')!;
 const follow = document.querySelector<HTMLButtonElement>('#follow')!;
+const overview = document.querySelector<HTMLButtonElement>('#overview')!;
 const camera = new Camera();
 
 let world = createWorld(seedFromUrl() ?? randomSeed());
@@ -70,7 +74,7 @@ function restart(): void {
   pending = 0;
   timeScale = resumeScale = 1;
   camera.endPeek();
-  camera.following = true;
+  camera.follow();
   openTab();
   hud.clearNotice();
 }
@@ -126,7 +130,7 @@ function openTab(): void {
   adjusted = null;
   hud.uncouple();
   camera.endPeek();
-  const [first] = TAB_TOOLS[hud.tab];
+  const [first] = toolsIn(hud.tab, world);
   if (first) showReach(first);
 }
 
@@ -241,8 +245,9 @@ function advance(seconds: number): void {
 function render(): void {
   if (camera.following) camera.center = world.vessel.position;
   follow.hidden = camera.following;
+  overview.hidden = !camera.following;
   const { clientWidth: width, clientHeight: height } = canvas;
-  const view = { ctx, width, height, camera, selectedMark, tools: TAB_TOOLS[hud.tab], adjusted: hud.coupled ?? adjusted, pointed: pointed?.cell ?? null };
+  const view = { ctx, width, height, camera, selectedMark, tab: hud.tab, tools: toolsIn(hud.tab, world), adjusted: hud.coupled ?? adjusted, pointed: pointed?.cell ?? null };
   const isUnfinished = drawMap(view, world);
   hud.update(world, { timeScale, selectedMark });
   dirty = isUnfinished;
@@ -251,7 +256,7 @@ function render(): void {
 function resize(): void {
   fitCanvas(canvas, ctx);
   camera.resize(canvas.clientWidth, canvas.clientHeight);
-  // Den første fanen viser rekkevidden sin fra start.
+  // Fanen som er åpen fra start, viser rekkevidden sin hvis den har noe.
   if (!isReady) openTab();
   isReady = true;
   // Endret størrelse tømmer lerretet, så det tegnes straks for å unngå blink.
@@ -281,7 +286,8 @@ document.addEventListener('pointerdown', () => (holding = true));
 for (const end of ['pointerup', 'pointercancel']) {
   document.addEventListener(end, () => (holding = false));
 }
-follow.addEventListener('click', redraws(() => (camera.following = true)));
+follow.addEventListener('click', redraws(() => camera.follow()));
+overview.addEventListener('click', redraws(() => camera.overview(MAP_MILES)));
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
     timeScale = 0;

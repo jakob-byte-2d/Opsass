@@ -29,7 +29,7 @@ export interface Salvo {
 const config = CONFIG.guns;
 
 export function createGuns(): Guns {
-  return { freeFire: true, stock: config.startStock, readyAt: 0 };
+  return { freeFire: true, stock: 0, readyAt: 0 };
 }
 
 export function setFreeFire(world: World, on: boolean): void {
@@ -41,7 +41,7 @@ export function advanceGuns(world: World, events: WorldEvent[]): void {
   const inRange = distance(vessel.position, stranger.vessel.position) <= config.range;
   // Kanonene skyter bare på et skip som er sett, ikke på noe den som skyter ikke vet om.
   if (inRange && !stranger.destroyed) {
-    if (guns.freeFire && stranger.track.number !== null) fire(world, guns, true);
+    if (guns.freeFire && stranger.track.seen) fire(world, guns, true);
     if (stranger.hunt) fire(world, stranger.guns, false);
   }
   world.salvos = world.salvos.filter((salvo) => fly(world, salvo, events));

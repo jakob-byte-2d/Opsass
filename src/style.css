@@ -115,7 +115,7 @@ header {
 .gauge.hull {
   background:
     repeating-linear-gradient(90deg, var(--muted) 0 1px, transparent 1px calc((100% - 1px) / 4)) bottom / 100% 6px no-repeat,
-    linear-gradient(90deg, #b3261a 50%, var(--deeper) 50%);
+    linear-gradient(90deg, #b3261a var(--red), var(--deeper) var(--red));
 }
 
 .gauge i {
@@ -573,6 +573,15 @@ input[type='range']::-webkit-slider-thumb {
 
 .row.last {
   margin-right: 144px;
+}
+
+/* Et system skipet ikke har fått ennå. */
+.row.locked {
+  border-left-style: dotted;
+}
+
+.row.locked :is(b, .range, .legend) {
+  opacity: 0.45;
 }
 
 /* Resten av fargene settes sammen med fargen på gradeskiva. */

@@ -1,7 +1,7 @@
 import { attachDialog, openDialog } from './dialog';
 
-const RESTART = 'Nytt kart';
-const CONFIRM = 'Trykk igjen for nytt kart';
+const RESTART = 'New map';
+const CONFIRM = 'Tap again for a new map';
 
 /** Menyen med pause, nytt kart og hjelp. Spillet står stille mens den er åpen. */
 export function attachMenu(actions: {

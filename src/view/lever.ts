@@ -58,7 +58,7 @@ export class SpeedLever {
       element.classList.toggle('covered', gap > 0 && gap < HANDLE_KNOTS);
     }
     this.element.setAttribute('aria-valuenow', String(orderedSpeed));
-    this.element.setAttribute('aria-valuetext', `${orderedSpeed} knop`);
+    this.element.setAttribute('aria-valuetext', `${orderedSpeed} knots`);
   }
 }
 

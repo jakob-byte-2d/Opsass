@@ -1,6 +1,6 @@
 # Opsass
 
-Mobilspill om navigering. Foreløpig styrer du ett luftskip med kurs og fart og leter etter skjulte depoter med radio, infrarødt, radar og droner, mens et fremmed skip jakter på deg og skyter. Du kan flykte, slippe narremål eller skyte selv med missiler og kanoner.
+Mobilspill om å fly et luftskip fra syd til nord. Du starter med bare en radio, og henter sensorer, våpen og skrog på depotene du velger å fly innom, mens et fremmed skip vokter veien. Teksten i spillet er på engelsk.
 
 ```sh
 npm install

@@ -1,5 +1,5 @@
 import { CONFIG } from '../sim/config';
-import { columnName, rowName } from '../sim/grid';
+import { columnName, rowName, type Cell } from '../sim/grid';
 
 export function formatCourse(degrees: number): string {
   return `${String(Math.round(degrees) % 360).padStart(3, '0')}°`;
@@ -7,23 +7,21 @@ export function formatCourse(degrees: number): string {
 
 /** `kHz` vises som MHz med én desimal. */
 export function formatFrequency(kHz: number): string {
-  return (kHz / 1000).toFixed(1).replace('.', ',');
+  return (kHz / 1000).toFixed(1);
 }
 
 /** En andel som prosent. Rundes opp, så 0 % betyr helt tom. */
 export function formatShare(share: number): string {
-  return `${Math.ceil(share * 100)} %`;
+  return `${Math.ceil(share * 100)}%`;
 }
 
-/** Det spilleren vet om en rute, som «K7», «kolonne K» eller «rad 7». */
-export function formatCell(column: number | null, row: number | null): string {
-  if (column !== null && row !== null) return `rute ${columnName(column)}${rowName(row)}`;
-  if (column !== null) return `kolonne ${columnName(column)}`;
-  return row === null ? '' : `rad ${rowName(row)}`;
+/** Navnet på en rute, som «K7». */
+export function formatCell({ column, row }: Cell): string {
+  return columnName(column) + rowName(row);
 }
 
 export function formatKnots(knots: number): string {
-  return `${knots.toFixed(1).replace('.', ',')} kn`;
+  return `${knots.toFixed(1)} kn`;
 }
 
 /** Tid siden start som timer:minutter. */
@@ -35,5 +33,5 @@ export function formatClock(seconds: number): string {
 /** Hvor gammelt noe er. Det som er ferskere enn én radarrunde, regnes som nå. */
 export function formatAge(seconds: number): string {
   const round = 360 / CONFIG.radar.degreesPerSecond;
-  return seconds <= round ? 'nå' : `${Math.round(seconds / 60)} min siden`;
+  return seconds <= round ? 'now' : `${Math.round(seconds / 60)} min ago`;
 }

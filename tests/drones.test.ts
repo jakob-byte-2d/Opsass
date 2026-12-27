@@ -5,12 +5,10 @@ import { distance, pointAlong } from '../src/sim/geometry';
 import { orderCourse, orderSpeed } from '../src/sim/vessel';
 import {
   advanceWorld,
-  allDepotsFound,
-  createWorld,
-  sights,
   type World,
   type WorldEvent,
 } from '../src/sim/world';
+import { equippedWorld } from './helpers';
 
 const { drones } = CONFIG;
 /** Lenge nok til å fly lengst ut, vente og fly hjem. */
@@ -21,7 +19,7 @@ function run(world: World, seconds: number): WorldEvent[] {
 }
 
 function emptyWorld(): World {
-  const world = createWorld(1);
+  const world = equippedWorld(1);
   for (const depot of world.depots) depot.position = { x: 500, y: 500 };
   parkStranger(world, 0, 900);
   return world;
@@ -72,30 +70,13 @@ describe('droner', () => {
     expect(world.hangar.distance).toBe(drones.minDistance);
   });
 
-  test('ser hva et depot er, men skipet må selv dit for å finne det', () => {
-    const world = emptyWorld();
-    world.depots[0].position = pointAlong(world.vessel.position, 90, 8);
-    aimDrone(world, 90);
-    setDroneDistance(world, 8);
-    sendDrone(world);
-    const events = run(world, TRIP);
-    expect(events).toContainEqual({ type: 'scouted', number: 1, kind: 'depot' });
-    expect(sights(world)).toMatchObject([{ kind: 'depot', visited: false }]);
-    expect(allDepotsFound(world)).toBe(false);
-    expect(world.launcher.stock).toBe(CONFIG.missiles.startStock);
-
-    world.vessel.position = world.depots[0].position;
-    expect(run(world, 1)).toContainEqual({ type: 'discovered', number: 1, remaining: 2 });
-    expect(sights(world)[0].visited).toBe(true);
-  });
-
   test('ser det fremmede skipet uten å avsløre spilleren', () => {
     const world = emptyWorld();
     parkStranger(world, 90, 10);
     aimDrone(world, 90);
     setDroneDistance(world, 8);
     sendDrone(world);
-    expect(run(world, TRIP)).toContainEqual({ type: 'scouted', number: 1, kind: 'vessel' });
+    expect(run(world, TRIP)).toContainEqual(expect.objectContaining({ type: 'scouted' }));
     expect(world.stranger.hunt).toBeNull();
     expect(world.hangar.ready).toBe(drones.count);
   });

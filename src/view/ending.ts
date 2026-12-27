@@ -1,13 +1,12 @@
-import { allDepotsFound, type Clue, type World } from '../sim/world';
-import { CONFIG } from '../sim/config';
+import { hasArrived, type Clue, type World } from '../sim/world';
 import { attachDialog, openDialog } from './dialog';
 import { formatClock, formatShare } from './format';
 
 const CAUGHT_BY: Record<Clue, string> = {
-  heard: 'Det hørte radaren din.',
-  seen: 'Det fikk øye på deg.',
-  missile: 'Det fulgte missilet tilbake til deg.',
-  drone: 'Det fant dronen din først.',
+  heard: 'It heard your radar.',
+  seen: 'It spotted you.',
+  missile: 'It followed your missile back to you.',
+  drone: 'It found your drone first.',
 };
 
 /** Sluttskjermen for seier og tap. Lukkes den, kan spilleren fortsatt se på kartet. */
@@ -24,15 +23,15 @@ export class Ending {
   }
 
   show(world: World): void {
-    const won = allDepotsFound(world);
+    const won = hasArrived(world);
     this.dialog.classList.toggle('won', won);
-    this.dialog.querySelector('h1')!.textContent = won ? 'Du klarte det' : 'Du tapte';
+    this.dialog.querySelector('h1')!.textContent = won ? 'You made it' : 'You lost';
     this.dialog.querySelector('p')!.textContent = reason(world);
     const facts = [
-      ['Tid', formatClock(world.time)],
-      ['Depoter', `${world.depots.filter((d) => d.found).length} av ${world.depots.length}`],
-      ['Fienden', world.stranger.destroyed ? 'Ødelagt' : 'Ikke ødelagt'],
-      ['Skrog', formatShare(world.hull / CONFIG.hull.full)],
+      ['Time', formatClock(world.time)],
+      ['Depots', `${world.depots.filter((d) => d.visited).length} of ${world.depots.length}`],
+      ['Enemy', world.stranger.destroyed ? 'Destroyed' : 'Still flying'],
+      ['Hull', formatShare(world.hull / world.maxHull)],
     ];
     this.dialog.querySelector('dl')!.replaceChildren(
       ...facts.map(([name, value]) => {
@@ -49,7 +48,7 @@ export class Ending {
 }
 
 function reason({ defeat }: World): string {
-  if (defeat === null) return 'Alle depotene er funnet.';
-  if (defeat === 'shot') return 'Skipet ditt er skutt ned.';
-  return `Det fremmede skipet tok deg igjen. ${CAUGHT_BY[defeat]}`;
+  if (defeat === null) return 'Your ship reached the north.';
+  if (defeat === 'shot') return 'Your ship was shot down.';
+  return `The enemy ship caught up with you. ${CAUGHT_BY[defeat]}`;
 }

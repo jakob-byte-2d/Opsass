@@ -3,9 +3,10 @@ import { CONFIG } from '../src/sim/config';
 import { pointAlong } from '../src/sim/geometry';
 import { cellCorner, cellOf, columnName, rowName } from '../src/sim/grid';
 import { aimInfrared, heatSources, infraredCourse } from '../src/sim/infrared';
-import { operationLog, operationMessage, radioStrength, tuneRadio } from '../src/sim/radio';
+import { radioStrength, tuneRadio } from '../src/sim/radio';
 import { orderCourse, orderSpeed } from '../src/sim/vessel';
-import { advanceWorld, createWorld, sights, type World, type WorldEvent } from '../src/sim/world';
+import { advanceWorld, sights, type World, type WorldEvent } from '../src/sim/world';
+import { equippedWorld } from './helpers';
 
 const SEEDS = Array.from({ length: 200 }, (_, i) => i + 1);
 const { radio, infrared, grid } = CONFIG;
@@ -16,7 +17,7 @@ function run(world: World, seconds: number): WorldEvent[] {
 
 /** Flytter alt langt unna, så testen bare har det den selv legger inn. */
 function emptyWorld(): World {
-  const world = createWorld(1);
+  const world = equippedWorld(1);
   for (const depot of world.depots) depot.position = { x: 500, y: 500 };
   moveStranger(world, 0, 900);
   return world;
@@ -40,7 +41,7 @@ describe('rutenett', () => {
 
   test('ruta inneholder depotet i alle spill', () => {
     for (const seed of SEEDS) {
-      for (const { position } of createWorld(seed).depots) {
+      for (const { position } of equippedWorld(seed).depots) {
         const corner = cellCorner(cellOf(position));
         for (const axis of ['x', 'y'] as const) {
           expect(position[axis]).toBeGreaterThanOrEqual(corner[axis]);
@@ -52,18 +53,14 @@ describe('rutenett', () => {
 });
 
 describe('radio', () => {
-  /** Alt operasjonen forteller i løpet av tiden, med tidspunktet det ble sendt. */
-  function listen(world: World, messages: number) {
-    const heard = [];
-    for (let i = 0; i < messages * radio.messageSeconds; i++) {
-      if (advanceWorld(world).some((e) => e.type === 'message')) heard.push(operationMessage(world)!);
-    }
-    return heard;
+  /** Så mange meldinger operasjonen sender i løpet av tiden. */
+  function listen(world: World, messages: number): number {
+    return run(world, messages * radio.messageSeconds).filter((e) => e.type === 'message').length;
   }
 
   /** Et skip som ikke finner spilleren mens testen lytter. */
   function quietWorld(seed = 1): World {
-    const world = createWorld(seed);
+    const world = equippedWorld(seed);
     world.stranger.vessel.maxSpeed = 0;
     world.stranger.vessel.speed = 0;
     return world;
@@ -71,7 +68,7 @@ describe('radio', () => {
 
   test('står på operasjonsfrekvensen fra start, og den er på et trinn i båndet', () => {
     for (const seed of SEEDS) {
-      const { radio: own } = createWorld(seed);
+      const { radio: own } = equippedWorld(seed);
       expect(own.frequency).toBe(own.operation);
       expect(own.operation % radio.step).toBe(0);
       expect(own.operation).toBeGreaterThanOrEqual(radio.minFrequency);
@@ -80,7 +77,7 @@ describe('radio', () => {
   });
 
   test('frekvensen holdes på trinnene og innenfor båndet', () => {
-    const world = createWorld(1);
+    const world = equippedWorld(1);
     tuneRadio(world, 4449);
     expect(world.radio.frequency).toBe(4440);
     tuneRadio(world, 99999);
@@ -90,7 +87,7 @@ describe('radio', () => {
   });
 
   test('signalet blir sterkere nærmere senderen', () => {
-    const world = createWorld(1);
+    const world = equippedWorld(1);
     world.stranger.destroyed = true;
     const strengths = [4, 2, 1, 0].map((steps) => {
       tuneRadio(world, world.radio.operation - steps * radio.step);
@@ -100,84 +97,40 @@ describe('radio', () => {
     expect(strengths.at(-1)).toBe(1);
   });
 
-  test('operasjonen gir kolonne og rad for ett depot om gangen, og hvor fienden er sett', () => {
+  test('operasjonen melder hvor fienden er sett, og loggen husker de siste', () => {
     const world = quietWorld();
-    const heard = listen(world, 9);
-    expect(heard).toHaveLength(9);
-    const depots = heard.filter((m) => m.kind === 'depot');
-    expect(depots).toHaveLength(6);
-    world.depots.forEach(({ position }, i) => {
-      const { column, row } = cellOf(position);
-      expect(depots[2 * i]).toMatchObject({ column, row: null });
-      expect(depots[2 * i + 1]).toMatchObject({ column, row });
-    });
-    const enemy = cellOf(world.stranger.vessel.position);
-    for (const { kind, ...message } of heard) if (kind === 'sighting') expect(message).toMatchObject(enemy);
+    expect(listen(world, 6)).toBe(6);
+    expect(world.radio.log).toHaveLength(radio.loggedSightings);
+    expect(world.radio.log.at(-1)!.cell).toEqual(cellOf(world.stranger.vessel.position));
   });
 
-  test('på en annen frekvens kommer det ingenting, men meldingen går ikke tapt', () => {
+  test('på en annen frekvens kommer det ingenting', () => {
     const world = quietWorld();
     tuneRadio(world, world.radio.operation === radio.minFrequency ? radio.maxFrequency : radio.minFrequency);
-    expect(listen(world, 3)).toEqual([]);
-    tuneRadio(world, world.radio.operation);
-    const [first] = listen(world, 3).filter((m) => m.kind === 'depot');
-    expect(first).toMatchObject({ column: cellOf(world.depots[0].position).column, row: null });
+    expect(listen(world, 3)).toBe(0);
   });
 
-  test('ruta til hvert depot gjentas så lenge depotet ikke er sett', () => {
+  test('et ødelagt skip meldes ikke', () => {
     const world = quietWorld();
-    listen(world, 9);
-    const repeated = listen(world, 9).filter((m) => m.kind === 'depot');
-    for (const { position } of world.depots) {
-      expect(repeated.filter((m) => cellOf(position).column === m.column && cellOf(position).row === m.row)).toHaveLength(2);
-    }
-  });
-
-  test('loggen har hvert depot én gang og bare de siste observasjonene', () => {
-    const world = quietWorld();
-    listen(world, 30);
-    const log = operationLog(world);
-    expect(log.filter((m) => m.kind === 'depot')).toHaveLength(world.depots.length);
-    expect(log.filter((m) => m.kind === 'sighting')).toHaveLength(radio.loggedSightings);
-    expect(log.map((m) => m.time)).toEqual(log.map((m) => m.time).sort((a, b) => b - a));
-    world.depots[1].track.number = 1;
-    expect(operationLog(world).filter((m) => m.done)).toHaveLength(1);
-  });
-
-  test('spillet setter ingen markeringer, heller ikke når hele ruta er kjent', () => {
-    const world = quietWorld();
-    listen(world, 9);
-    expect(world.depots.every((d) => d.briefing.row)).toBe(true);
-    expect(world.marks).toEqual([]);
+    world.stranger.destroyed = true;
+    expect(listen(world, 3)).toBe(0);
   });
 
   test('meldinger høres også litt ved siden av senderen, men ikke langt unna', () => {
     const heard = (gap: number) => {
       const world = quietWorld();
       tuneRadio(world, world.radio.operation + (world.radio.operation > 6000 ? -gap : gap));
-      return listen(world, 3).length;
+      return listen(world, 3);
     };
     expect(heard(radio.clearWithin)).toBe(heard(0));
     expect(heard(radio.clearWithin + radio.tuneStep)).toBe(0);
-  });
-
-  test('et depot som er sett, meldes ikke mer', () => {
-    const world = quietWorld();
-    listen(world, 2);
-    world.depots[0].track.number = 1;
-    for (const message of listen(world, 12)) {
-      if (message.kind === 'depot') expect(message.column).not.toBeNull();
-    }
-    expect(world.depots[0].briefing.row && world.depots[1].briefing.row).toBe(true);
-    world.depots.forEach((d) => (d.track.number = 1));
-    expect(listen(world, 6).every((m) => m.kind === 'sighting')).toBe(true);
   });
 });
 
 describe('infrarødt', () => {
   test('ser bare i den retningen sensoren peker', () => {
     const world = emptyWorld();
-    world.depots[0].position = pointAlong(world.vessel.position, 350, 2);
+    moveStranger(world, 350, 4);
     aimInfrared(world, 10);
     expect(heatSources(world)).toHaveLength(1);
     expect(heatSources(world)[0].course).toBeCloseTo(350);
@@ -199,12 +152,10 @@ describe('infrarødt', () => {
     expect(infraredCourse(world)).toBeCloseTo(180, 0);
   });
 
-  test('ser et skip lenger unna enn et depot, og sterkere når det er nærmere', () => {
+  test('ser et skip sterkere når det er nærmere, og bare innenfor rekkevidden', () => {
     const world = emptyWorld();
     aimInfrared(world, 90);
-    world.depots[0].position = pointAlong(world.vessel.position, 90, infrared.depotRange + 0.1);
-    expect(heatSources(world)).toEqual([]);
-    moveStranger(world, 90, infrared.depotRange + 0.1);
+    moveStranger(world, 90, 5);
     const [far] = heatSources(world);
     moveStranger(world, 90, 2);
     expect(heatSources(world)[0].strength).toBeGreaterThan(far.strength);
@@ -226,7 +177,8 @@ describe('infrarødt', () => {
 
   test('varsler ikke på nytt når spilleren dreier sensoren bort og tilbake', () => {
     const world = emptyWorld();
-    world.depots[0].position = pointAlong(world.vessel.position, 0, 2);
+    moveStranger(world, 0, 6);
+    world.stranger.vessel.maxSpeed = world.stranger.vessel.speed = 0;
     expect(run(world, 5)).toHaveLength(1);
     aimInfrared(world, 180);
     run(world, 60);
@@ -234,14 +186,9 @@ describe('infrarødt', () => {
     expect(run(world, 5)).toEqual([]);
   });
 
-  test('funne depoter forstyrrer ikke bildet', () => {
+  test('depotene er kjent og forstyrrer ikke bildet', () => {
     const world = emptyWorld();
     world.depots[0].position = pointAlong(world.vessel.position, 0, 2);
-    world.depots[0].track.number = 1;
     expect(heatSources(world)).toEqual([]);
-  });
-
-  test('dekker en hel rute fra midten, så radio og infrarødt er nok til å finne et depot', () => {
-    expect(infrared.depotRange).toBeGreaterThan((grid.cellSize / 2) * Math.SQRT2);
   });
 });

@@ -3,7 +3,8 @@ import { CONFIG } from '../src/sim/config';
 import { distance, pointAlong } from '../src/sim/geometry';
 import { dropDecoy, knownThreats, type Threat } from '../src/sim/threats';
 import { orderSpeed } from '../src/sim/vessel';
-import { advanceWorld, createWorld, type World, type WorldEvent } from '../src/sim/world';
+import { advanceWorld, type World, type WorldEvent } from '../src/sim/world';
+import { equippedWorld } from './helpers';
 import { setRadar, setReach } from '../src/sim/radar';
 
 const { threats } = CONFIG;
@@ -17,7 +18,7 @@ function run(world: World, seconds: number): WorldEvent['type'][] {
 }
 
 function emptyWorld(seed = 1): World {
-  const world = createWorld(seed);
+  const world = equippedWorld(seed);
   for (const depot of world.depots) depot.position = { x: 500, y: 500 };
   placeStranger(world, 90, 900);
   return world;
@@ -144,7 +145,7 @@ describe('missil på vei', () => {
     run(world, untilSeconds(4));
     expect(world.damaged).toBe(true);
     world.depots[0].position = world.vessel.position;
-    expect(run(world, 1)).toContain('repaired');
+    expect(run(world, 1)).toContain('docked');
     expect(world.damaged).toBe(false);
     orderSpeed(world.vessel, 20);
     expect(world.vessel.orderedSpeed).toBe(20);

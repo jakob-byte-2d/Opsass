@@ -39,22 +39,18 @@ test('uten nøkkel er meldingen bare kode, og varsles én gang', () => {
   expect(message.cipher).toMatch(/^[A-X]\d+ [A-X]\d+$/);
 });
 
-test('hver nøkkel gir mer, også fra en melding som alt er fanget opp', () => {
+test('nøkkelen leser hele meldingen, også en som alt er fanget opp', () => {
   const world = tuned();
   run(world, codes.patrolSeconds);
-  world.depots[0].position = world.vessel.position;
-  run(world, 1);
-  expect(intercept(world)!.position).toEqual(world.coded.log.at(-1)!.position);
-  expect(intercept(world)!.target).toBeNull();
-  world.depots[1].position = world.vessel.position;
-  run(world, 1);
-  expect(intercept(world)!.target).toEqual(world.coded.log.at(-1)!.target);
+  world.coded.hasKey = true;
+  const { position, target } = world.coded.log.at(-1)!;
+  expect(intercept(world)).toMatchObject({ position, target });
   expect(run(world, 3 * codes.patrolSeconds)).toBe(3);
 });
 
 test('meldingen sier hvor skipet var da den ble sendt', () => {
   const world = tuned();
-  world.coded.keys = codes.keys;
+  world.coded.hasKey = true;
   while (run(world, 1) === 0);
   expect(intercept(world)!.position).toEqual(cellOf(world.stranger.vessel.position));
   expect(intercept(world)!.target).toEqual(cellOf(world.stranger.target));
