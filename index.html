@@ -95,7 +95,6 @@
             <div id="panel-weapons" class="panel" role="tabpanel" aria-labelledby="tab-weapons">
               <div class="row missile" role="group" aria-label="Missil">
                 <p class="name"><b id="launcher-name"></b><span id="launcher-status"></span></p>
-                <label id="seek-distance" class="range"><input type="range" aria-label="Avstand til søket begynner" /></label>
                 <button data-couple="missile" class="couple" aria-label="Koble gradeskiva til missil">Skive</button>
                 <button id="launch" class="launch" aria-label="Skyt missil">Skyt</button>
               </div>
@@ -105,7 +104,6 @@
               </div>
               <div class="row drone" role="group" aria-label="Drone">
                 <p class="name"><b id="drone-name"></b><span id="drone-status"></span></p>
-                <label id="drone-distance" class="range"><input type="range" aria-label="Avstand dronen flyr" /></label>
                 <button data-couple="drone" class="couple" aria-label="Koble gradeskiva til drone">Skive</button>
                 <button id="send-drone" aria-label="Send drone">Send</button>
               </div>
@@ -138,13 +136,13 @@
         <h2>Topplinja</h2>
         <p>Her kommer meldinger fra radioen og varsler. Frekvensene til operasjonen og fienden står over. Trykk på linja for å åpne Radio.</p>
         <h2>Styring</h2>
-        <p>Gradeskiva over fanene setter alle retninger. Navnet og fargen viser hva den er koblet til. Trykk «Skive» på et verktøy for å koble den om, og «Kurs» for å styre skipet igjen. Bytter du fane, går den tilbake til kurs. Den hvite pila er baugen. Spaken nede til høyre setter farten.</p>
+        <p>Gradeskiva over fanene setter alle retninger. Navnet og fargen viser hva den er koblet til. Trykk «Skive» på et verktøy for å koble den om, og «Kurs» for å styre skipet igjen. Bytter du fane, går den tilbake til kurs. Med missil og drone velger du også avstanden: dra opp på skiva for lengre og ned for kortere. Den hvite pila er baugen. Spaken nede til høyre setter farten.</p>
         <h2>Fanene</h2>
         <p>Det verktøyene i fanen ser eller dekker, vises på kartet i samme farge som raden i panelet. Alt du retter, følger skipet når det svinger.</p>
         <dl>
           <dt>Sensorer</dt><dd>Radaren viser ekko av alt i nærheten, men kan høres. Lengre rekkevidde høres lenger unna. Trykk på et ekko for å merke det. Infrarødt ser varme på kort hold uten å røpe deg, men viser bare retningen. Lyttingen gir fiolette linjer mot en fremmed radar.</dd>
           <dt>Radio</dt><dd>Operasjonen melder om depoter og fienden. Drei hjulet til signalet er sterkest. To meldinger gir ruta et depot ligger i. Trykk på en melding for å se ruta på kartet, og merk den selv. Fienden sender kryptert, og depotene gir deg nøkkelen.</dd>
-          <dt>Våpen</dt><dd>Still retningen med skiva. Skyveren velger hvor mange nautiske mil et missil flyr før det søker, og hvor langt en drone flyr. Dronen speider der du sender den, og kommer hjem igjen. Kanonene skyter selv på kort hold når de har fri ild.</dd>
+          <dt>Våpen</dt><dd>Still retning og avstand med skiva. Avstanden er hvor langt et missil flyr før det søker, og hvor langt en drone flyr. Dronen speider der du sender den, og kommer hjem igjen. Kanonene skyter selv på kort hold når de har fri ild.</dd>
         </dl>
       </dialog>
       <dialog id="ending" class="menu ending" aria-labelledby="ending-title">

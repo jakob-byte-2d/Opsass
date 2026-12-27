@@ -17,8 +17,9 @@ Et mobilspill om å navigere og kjempe med luftskip, og senere kanskje en flåte
 - Det er ingen valg eller underfaner inni fanene. Alle verktøyene i en fane ligger framme samtidig, og alle vises på kartet samtidig, i hver sin farge. Dette erstatter valgene «Radar» / «Infrarødt» og «Missil» / «Drone». At «hver fane» betyr verktøyene som hører til fanen, sa Jakob ja til.
 - Grensesnittet skal være så analogt som mulig.
 - Den lange gradeskiva stiller retningen på alt: kurs, radarsektor, infrarødt, missil og drone. Den kobles til ett om gangen, og det skal være tydelig hvilket. Dette erstatter «Sikt» og regelen om å rette verktøy ved å trykke på kartet. De runde skivene i panelene er fjernet.
+- Skiva velger også avstanden for missiler og droner, ved å dra oppover for lengre. At et drag låses til én retning, at avstanden står på skiva, og at de to skyverne derfor er fjernet, er Claudes tolkning.
 - Trykk på kartet er bare for å markere, og markeringer kommer ikke av seg selv.
-- Jakob sa ja til knappen «Skive» på hvert verktøy og «Kurs» ved skiva, navn og farge på skiva, at den går tilbake til kurs når fanen byttes, frekvenshjul uten hopp, vippebrytere med lampe, visere for skrog, fart og signal, og skala langs avstandsskyverne. At viserne er rette og ikke runde, er Claudes valg, siden Jakob ville ha bort sirklene.
+- Jakob sa ja til knappen «Skive» på hvert verktøy og «Kurs» ved skiva, navn og farge på skiva, at den går tilbake til kurs når fanen byttes, frekvenshjul uten hopp, vippebrytere med lampe, visere for skrog, fart og signal, og skala langs avstandsskyverne, som nå bare gjelder radaren. At viserne er rette og ikke runde, er Claudes valg, siden Jakob ville ha bort sirklene.
 - Topplinja viser bare beskjeder, fra radioen og ellers i spillet. Skrog, tid og fart er flyttet ned i panelet, og kursen i grader er fjernet, siden den leses av gradeskiva.
 - At topplinja også viser de to frekvensene og åpner Radio, at den erstatter radiolinja i panelet, og at menyknappen blir stående til høyre for den, er Claudes tolkning.
 - Operasjonsfrekvensen er alltid oppgitt. Der får spilleren meldinger om depoter og observasjoner av fienden.
@@ -30,7 +31,6 @@ Et mobilspill om å navigere og kjempe med luftskip, og senere kanskje en flåte
 - Kartet skal ikke flytte seg når spilleren velger retning for droner eller missiler. At det gjelder infrarødt og radarsektoren også, er Claudes tolkning.
 - En lang gradeskive ligger rett over fanene, i alle faner. Hvordan den ruller, er Claudes forslag.
 - Panelet nederst er bare et kontrollpanel. Bildene fra radaren, infrarødt og lyttingen vises på kartet, men bare mens Sensorer er åpen.
-- Avstanden for missiler og droner settes med en skyver.
 - Dronene skal ha mye lengre rekkevidde enn de første 15 nm. Tallet 60 nm er forslag.
 - Kursen vises som en svak stripe på kartet hele tiden.
 - Kartet viser verden ovenfra med kolonner og rader. Ønsket om nesten ingen informasjon på kartet er erstattet av at instrumentene vises der.
@@ -62,9 +62,9 @@ Topplinja, kartet, gradeskiva, fartsspaken og raden med skrog, tid og fart er al
 | | Infrarødt | «Skive». Passivt søk på kort hold, som ikke avslører skipet |
 | | Lytting | Går av seg selv. Gir retningen til andres radar, ikke avstand |
 | Radio | | Meldinger fra operasjonen, og krypterte signaler fra det fremmede skipet |
-| Våpen | Missil | Avstand, «Skive» og «Skyt» |
+| Våpen | Missil | «Skive» for retning og avstand, og «Skyt» |
 | | Kanoner | Vippebryter for «Hold ild» og «Fri ild». De skyter selv på kort hold |
-| | Drone | Avstand, «Skive» og «Send». «Kall hjem» kommer når en drone er ute. Et forslag |
+| | Drone | «Skive» for retning og avstand, og «Send». «Kall hjem» kommer når en drone er ute. Et forslag |
 
 ## Nå: tre faner og et fremmed skip
 
@@ -75,6 +75,7 @@ Ett luftskip på et åpent, tomt kart med tre skjulte depoter og ett fremmed ski
 - Gradeskiva over fanene er den eneste måten å stille en retning på. Fra start styrer den skipet.
 - «Skive» på et verktøy kobler den om, og lampa lyser. Bare ett kan være koblet til, og da holder skipet kursen det har. «Kurs» til venstre for skiva, eller et nytt trykk på «Skive», kobler den tilbake til skipet. Det gjør også et bytte av fane, så spilleren aldri stiller noe som ikke synes.
 - Navnet står på skiva med store bokstaver over retningen. Skiva, lampa, raden i panelet og siktet på kartet har samme farge: kurs rosa, radar gul, infrarødt oransje, missil rød og drone blå.
+- Er den koblet til missil eller drone, velger et drag opp eller ned avstanden, som står ved siden av retningen. 200 piksler går fra korteste til lengste. Draget låses til den retningen det begynner i, så det ikke endrer begge.
 - Når skiva kobles om, ruller den til retningen verktøyet alt har. «Skive» for radaren slår også på sektoren.
 - Gradeskiva viser 120° om gangen, med den valgte retningen i midten. Den rulles sidelengs, og et trykk på en grad velger den. Et drag mot venstre svinger mot styrbord.
 - En hvit pil på skiva viser hvor baugen peker. Under en sving nærmer den seg midten når skiva viser kurs. Er den utenfor skiva, står den i kanten.

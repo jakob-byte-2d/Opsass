@@ -41,6 +41,8 @@ function byId<T extends HTMLElement>(id: string): T {
 export interface HudActions {
   /** Gradeskiva er dreid. Den gjelder skipet, eller verktøyet den er koblet til. */
   onTurn: (degrees: number) => void;
+  /** Skiva er dratt opp eller ned, og velger avstanden til verktøyet den er koblet til. */
+  onStretch: (miles: number) => void;
   onSpeed: (knots: number) => void;
   onTimeScale: (scale: number) => void;
   onRadar: () => void;
@@ -55,10 +57,8 @@ export interface HudActions {
   onTune: (frequency: number) => void;
   /** Viser ruta en melding på radioen gjelder. */
   onShowCell: (cell: Cell) => void;
-  onSeekDistance: (miles: number) => void;
   onLaunch: () => void;
   onFreeFire: (on: boolean) => void;
-  onDroneDistance: (miles: number) => void;
   onSendDrone: () => void;
   onRecallDrones: () => void;
   onDecoy: () => void;
@@ -102,8 +102,6 @@ export class Hud {
   private readonly recallButton = byId<HTMLButtonElement>('recall-drones');
   private readonly decoyButton = byId<HTMLButtonElement>('decoy');
   private readonly hull = new Gauge(byId('hull'));
-  private readonly seekSlider: RangeSlider;
-  private readonly droneSlider: RangeSlider;
   private readonly markMenu = byId('mark-menu');
   private readonly markButtons = [
     ...document.querySelectorAll<HTMLButtonElement>('[data-mark]'),
@@ -151,7 +149,7 @@ export class Hud {
     this.sendButton.addEventListener('click', actions.onSendDrone);
     this.recallButton.addEventListener('click', actions.onRecallDrones);
     this.decoyButton.addEventListener('click', actions.onDecoy);
-    const { missiles, drones, radar } = CONFIG;
+    const { radar } = CONFIG;
     this.reachSlider = new RangeSlider(byId('radar-reach'), {
       min: radar.minRange,
       max: radar.range,
@@ -162,24 +160,6 @@ export class Hud {
       describe: (miles) => `Rekker ${miles} nm, høres på ${heardAt(miles)} nm`,
       onValue: actions.onReach,
     });
-    this.seekSlider = new RangeSlider(byId('seek-distance'), {
-      min: missiles.minSeekFrom,
-      max: missiles.maxSeekFrom,
-      step: missiles.seekStep,
-      ticks: [2, 5, 10, 15, 20],
-      numbers: [2, 10, 20],
-      describe: (miles) => `Søk ${miles} nm`,
-      onValue: actions.onSeekDistance,
-    });
-    this.droneSlider = new RangeSlider(byId('drone-distance'), {
-      min: drones.minDistance,
-      max: drones.maxDistance,
-      step: drones.distanceStep,
-      ticks: [10, 20, 30, 40, 50, 60],
-      numbers: [20, 40, 60],
-      describe: (miles) => `Flyr ${miles} nm`,
-      onValue: actions.onDroneDistance,
-    });
     for (const button of this.markButtons) {
       button.addEventListener('click', () => actions.onMarkKind(button.dataset.mark as MarkKind));
     }
@@ -188,7 +168,7 @@ export class Hud {
     this.launchButton.addEventListener('click', actions.onLaunch);
     this.radarSwitch.addEventListener('click', actions.onRadar);
     this.restart.addEventListener('click', actions.onRestart);
-    this.tape = new CourseTape(byId('tape'), actions.onTurn);
+    this.tape = new CourseTape(byId('tape'), actions.onTurn, actions.onStretch);
     this.lever = new SpeedLever(byId('lever'), actions.onSpeed);
     for (const button of this.timeButtons) {
       button.addEventListener('click', () => actions.onTimeScale(Number(button.dataset.time)));
@@ -236,8 +216,13 @@ export class Hud {
     const { orderedCourse, heading } = world.vessel;
     const { coupled } = this;
     const coupling = coupled
-      ? { ...STEERING[coupled], course: STEERING[coupled].course(world) }
-      : { name: 'Kurs', color: PALETTE.courseOnDark, course: orderedCourse };
+      ? {
+          name: STEERING[coupled].name,
+          color: STEERING[coupled].color,
+          course: STEERING[coupled].course(world),
+          distance: STEERING[coupled].distance?.(world) ?? null,
+        }
+      : { name: 'Kurs', color: PALETTE.courseOnDark, course: orderedCourse, distance: null };
     this.tape.update(coupling, heading);
     press(this.courseButton, coupled === null);
     for (const button of this.coupleButtons) press(button, button.dataset.couple === coupled);
@@ -263,8 +248,7 @@ export class Hud {
   private updateLauncher(world: World): void {
     const { stock, seekFrom } = world.launcher;
     this.launcherName.textContent = `Missil ×${stock}`;
-    this.launcherStatus.textContent = formatCourse(STEERING.missile.course(world));
-    this.seekSlider.update(seekFrom);
+    this.launcherStatus.textContent = `${formatCourse(STEERING.missile.course(world))}, søker fra ${seekFrom} nm`;
     this.launchButton.disabled = !canLaunch(world);
   }
 
@@ -280,8 +264,7 @@ export class Hud {
     const { ready, distance: miles, out } = world.hangar;
     this.weaponsLamp.hidden = out.length === 0 && world.missiles.length === 0;
     this.droneName.textContent = `Drone ×${ready}`;
-    this.droneStatus.textContent = formatCourse(STEERING.drone.course(world));
-    this.droneSlider.update(miles);
+    this.droneStatus.textContent = `${formatCourse(STEERING.drone.course(world))}, flyr ${miles} nm`;
     this.sendButton.disabled = ready === 0 || isOver(world);
     this.droneTrips.hidden = out.length > 0;
     this.recallButton.hidden = out.length === 0;

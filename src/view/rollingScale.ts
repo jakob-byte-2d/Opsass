@@ -4,6 +4,17 @@ import { DRAG_START } from './slide';
 /** Hvor fort skiva ruller på plass. Høyere er raskere. */
 const ROLL = 12;
 
+/** En verdi til, som velges ved å dra opp og ned på skalaen. */
+export interface Lift {
+  min: number;
+  max: number;
+  step: number;
+  value: number;
+}
+
+/** Så langt må fingeren dras opp for å gå fra den minste til den største verdien, i piksler. */
+const LIFT_LENGTH = 200;
+
 export interface RollingOptions {
   /** Så mye av skalaen synes om gangen. */
   span: number;
@@ -12,6 +23,16 @@ export interface RollingOptions {
   /** Trinnene til piltastene og til Page Up og Page Down. */
   steps: [small: number, large: number];
   onValue: (value: number) => void;
+  onLift?: (value: number) => void;
+}
+
+interface Drag {
+  id: number;
+  from: { x: number; y: number };
+  value: number;
+  lifted: number;
+  /** Et drag låses til én retning, så det andre tallet ikke endres ved et uhell. */
+  axis: 'x' | 'y' | null;
 }
 
 /**
@@ -25,7 +46,9 @@ export abstract class RollingScale {
   protected value = 0;
   /** Verdien som står i midten akkurat nå. */
   protected shown = 0;
-  private drag: { id: number; from: number; value: number; moved: boolean } | null = null;
+  /** Bare satt når skalaen også har en verdi som velges opp og ned. */
+  protected lift: Lift | null = null;
+  private drag: Drag | null = null;
   private rolledAt: number | null = null;
 
   constructor(
@@ -34,22 +57,36 @@ export abstract class RollingScale {
   ) {
     this.ctx = this.canvas.getContext('2d')!;
     element.append(this.canvas);
-    const { onValue, steps } = options;
+    const { onValue, onLift, steps } = options;
     // Uten dette tolker nettleseren draget som et sveip og svelger neste trykk på en knapp.
     element.addEventListener('touchstart', (e) => e.preventDefault(), { passive: false });
     element.addEventListener('pointerdown', (e) => {
       if (e.button !== 0 || this.drag) return;
       element.setPointerCapture(e.pointerId);
-      this.drag = { id: e.pointerId, from: e.clientX, value: this.shown, moved: false };
+      this.drag = {
+        id: e.pointerId,
+        from: { x: e.clientX, y: e.clientY },
+        value: this.shown,
+        lifted: this.lift?.value ?? 0,
+        axis: null,
+      };
     });
     element.addEventListener('pointermove', (e) => {
       const { drag } = this;
       if (drag?.id !== e.pointerId) return;
-      const moved = e.clientX - drag.from;
-      if (Math.abs(moved) >= DRAG_START) drag.moved = true;
-      if (!drag.moved) return;
+      const [right, up] = [e.clientX - drag.from.x, drag.from.y - e.clientY];
+      if (!drag.axis) {
+        if (this.lift && Math.abs(up) > Math.abs(right)) {
+          if (Math.abs(up) >= DRAG_START) drag.axis = 'y';
+        } else if (Math.abs(right) >= DRAG_START) drag.axis = 'x';
+      }
+      if (drag.axis === 'y' && this.lift) {
+        const { min, max } = this.lift;
+        onLift?.(this.boundLift(drag.lifted + (up / LIFT_LENGTH) * (max - min)));
+      }
+      if (drag.axis !== 'x') return;
       // Skalaen følger fingeren, så et drag mot venstre gir en høyere verdi.
-      this.shown = this.bound(drag.value - moved / this.scale);
+      this.shown = this.bound(drag.value - right / this.scale);
       onValue(this.shown);
       this.redraw();
     });
@@ -57,7 +94,7 @@ export abstract class RollingScale {
       const { drag } = this;
       if (drag?.id !== e.pointerId) return;
       this.drag = null;
-      if (!drag.moved) {
+      if (!drag.axis) {
         const box = element.getBoundingClientRect();
         onValue(this.bound(this.shown + (e.clientX - box.left - box.width / 2) / this.scale));
       }
@@ -69,6 +106,12 @@ export abstract class RollingScale {
     });
     element.addEventListener('keydown', (e) => {
       const [small, large] = steps;
+      const lifts = { ArrowUp: 1, ArrowDown: -1 }[e.key];
+      if (this.lift && lifts !== undefined) {
+        e.preventDefault();
+        onLift?.(this.boundLift(this.lift.value + lifts * this.lift.step));
+        return;
+      }
       const step = {
         ArrowRight: small,
         ArrowUp: small,
@@ -94,6 +137,11 @@ export abstract class RollingScale {
     this.value = value;
     this.redraw();
     this.roll();
+  }
+
+  private boundLift(value: number): number {
+    const { min, max, step } = this.lift!;
+    return Math.min(max, Math.max(min, min + Math.round((value - min) / step) * step));
   }
 
   /** Piksler per enhet. */

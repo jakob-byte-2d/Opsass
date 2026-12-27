@@ -2,11 +2,11 @@ import '@fontsource/b612/latin-400.css';
 import '@fontsource/b612/latin-700.css';
 import './style.css';
 import type { Point } from './sim/geometry';
-import { recallDrones, sendDrone, setDroneDistance } from './sim/drones';
+import { recallDrones, sendDrone } from './sim/drones';
 import { setFreeFire } from './sim/guns';
 import { cellCenter, type Cell } from './sim/grid';
 import { addMark, removeMark, setMarkKind } from './sim/marks';
-import { launchMissile, setSeekDistance } from './sim/missiles';
+import { launchMissile } from './sim/missiles';
 import { echoPosition, setRadar, setReach, setSector } from './sim/radar';
 import { tuneRadio } from './sim/radio';
 import { dropDecoy } from './sim/threats';
@@ -132,6 +132,7 @@ function openTab(): void {
 
 const hud = new Hud({
   onTurn: redraws(turn),
+  onStretch: redraws(stretch),
   onSpeed: redraws((knots) => orderSpeed(world.vessel, knots)),
   onTimeScale: redraws((scale) => (timeScale = scale)),
   onRadar: redraws(() => setRadar(world, !world.radar.on)),
@@ -148,10 +149,8 @@ const hud = new Hud({
   onMarkClose: redraws(() => (selectedMark = null)),
   onTune: redraws((frequency) => tuneRadio(world, frequency)),
   onShowCell: redraws(showCell),
-  onSeekDistance: reaches('missile', (miles) => setSeekDistance(world, miles)),
   onLaunch: redraws(() => launchMissile(world)),
   onFreeFire: redraws((on) => setFreeFire(world, on)),
-  onDroneDistance: reaches('drone', (miles) => setDroneDistance(world, miles)),
   onSendDrone: redraws(() => sendDrone(world)),
   onRecallDrones: redraws(() => recallDrones(world)),
   onDecoy: redraws(() => dropDecoy(world)),
@@ -174,6 +173,14 @@ function turn(course: number): void {
   const { coupled } = hud;
   if (coupled) STEERING[coupled].aim(world, course);
   else orderCourse(world.vessel, course);
+}
+
+/** Gradeskiva er dratt opp eller ned. Når siktet utenfor kartet, zoomer det ut. */
+function stretch(miles: number): void {
+  const { coupled } = hud;
+  if (!coupled) return;
+  STEERING[coupled].stretch?.(world, miles);
+  showReach(coupled);
 }
 
 /** Avstanden mellom to steder på kartet, målt på skjermen. */

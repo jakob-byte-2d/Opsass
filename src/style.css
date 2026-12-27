@@ -616,11 +616,6 @@ input[type='range']::-webkit-slider-thumb {
   font-size: 12px;
 }
 
-/* Ved siden av en skyver får navnet fast bredde, så skyverne står under hverandre. */
-.name:has(+ .range) {
-  flex: 0 0 82px;
-}
-
 /* Skalaen står over sporet, og for radaren også under. Hele høyden kan dras i. */
 .range {
   position: relative;
@@ -946,9 +941,6 @@ button:disabled {
     font-size: 11px;
   }
 
-  .name:has(+ .range) {
-    flex-basis: 74px;
-  }
 
 
   .messages {
