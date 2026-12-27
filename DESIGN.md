@@ -18,6 +18,7 @@ Et mobilspill om å navigere og kjempe med luftskip, og senere kanskje en flåte
 - Spilleren hører operasjonsfrekvensen og frekvensen til fienden samtidig.
 - Historien lages uten språkmodell. Jakob har sagt ja til at stemmene er laget på forhånd med et KI-verktøy.
 - All tekst i spillet er på engelsk. Dokumentasjon og kommentarer er fortsatt på norsk. Navnene i dette dokumentet er derfor de norske.
+- Spillet lagres automatisk, så en påbegynt tur kan fortsette etter at appen er lukket. Detaljene er forslag.
 - Spillet foregår i luften.
 - Spillet skal ha kamp. Dette erstatter det første valget om et spill uten kampdel.
 - Systemene ligger i faner mellom kartet og panelet under, og får samme funksjoner som i HighFleet. Infrarødt brukes, ikke sonar.
@@ -162,7 +163,7 @@ At de finnes, at bildet til de allierte vises, og at de fientlige er skjult, har
 - Husene er mye større enn i virkeligheten, for ellers ville de ikke synes. 
 - Basen, depotene og radarstasjonene er anlegg i bildet, med ryddet grunn, landingsplass, haller, tanker, master og parabol. De er større enn i virkeligheten, som husene. Tegnet med navn står over landingsplassen, og midt på anlegget når kartet er zoomet ut. Det står alltid så nær at skipet legger til når det flyr til tegnet. En fiendtlig stasjon tegnes først når den er funnet.
 - Bildet er dempet utenfor 6 nm fra skipet og fra hver drone, med en tynn, lys ring der synet slutter. 6 nm er der mannskapet ser et annet skip. Instrumenter og tegn er like klare overalt.
-- Skipet er et pansret skrog med fire rotorer i ringer, naglede plater, glassnese, to kanontårn og svarte og lyse striper over vingene. Eget skip er olivengrønt, og fremmede er røde. Det blir litt mindre når kartet zoomes ut.
+- Skipet er et langt, naglet skrog med fire rotorer på vinger og glassnese, og viser oppgraderingene som er montert. Eget skip er olivengrått, og fremmede er rødbrune. Zoomes kartet langt ut, vises skipet som en pil.
 - Kolonne A til X og rad 1 til 24 vises med tynne linjer, og navnene følger kanten av skjermen. Det er de samme rutene som radioen bruker.
 - Verktøyene i den åpne fanen viser siktene sine svakt, og sensorene det de ser:
   - **Radar:** rekkevidden, strålen og ekkoene.
@@ -198,7 +199,16 @@ At de finnes, at bildet til de allierte vises, og at de fientlige er skjult, har
 ### Menyen
 
 - Menyknappen ligger øverst til høyre. Spillet står stille mens menyen er åpen, og fortsetter i samme fart etterpå.
+- Menyen sier også om spillet blir lagret.
 - Menyen har «Fortsett», lyd av og på, «Nytt kart» og en kort hjelp til kartet, fanene og radioen. «Nytt kart» krever to trykk, siden det ikke kan angres.
+
+### Lagring
+
+- Spillet lagres på enheten hvert andre sekund, når appen legges bort, når kartet er slutt og når et nytt kart begynner. Det er ett spill om gangen, og ingen lagring å gå tilbake til.
+- Når appen åpnes igjen, fortsetter turen der den var. Spillet står på pause til spilleren trykker «Fortsett». Et kart som er slutt, viser sluttskjermen igjen.
+- Utsnittet av kartet, fanen og farten på tiden lagres ikke.
+- Passer ikke det lagrede spillet med en ny utgave av spillet, begynner et nytt kart. `VERSION` i `src/sim/save.ts` økes når det trengs.
+- Med `?seed=` i adressen blir ingenting lagret eller hentet.
 
 ### Markeringer
 
@@ -498,7 +508,7 @@ Kartet er et svart-hvitt flyfoto sett ovenfra, med mørke kanter og siktemerker.
 
 ## Ikke bygget ennå
 
-Lagring, annen lyd enn radioen og vær er ikke med. Landskapet påvirker ikke spillet. På radaren mangler peilelinje og avstandsring til måling, og følging av mål. Lukkes appen, starter skipet på nytt.
+Vær er ikke med. Landskapet påvirker ikke spillet. På radaren mangler peilelinje og avstandsring til måling, og følging av mål.
 
 ## Night Intercept – visuell overhaling
 

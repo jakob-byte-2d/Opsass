@@ -30,6 +30,7 @@ Mobilspill om å navigere og kjempe med luftskip. Les `DESIGN.md` før du endrer
 ## Regler for koden
 
 - Tilstanden i simuleringen er rene data som kan lagres som JSON. Tilfeldighet går gjennom `random.ts`, så samme frø og samme ordrer til samme tid gir samme spill.
+- Spillet lagres automatisk (`src/sim/save.ts`, `src/view/store.ts`). Øk `VERSION` når en endring gjør at et påbegynt spill ikke kan fortsette, for eksempel nye felter i `threats` eller `echoes`.
 - Simuleringen går i faste steg på ett sekund. Bildefrekvensen skal ikke påvirke resultatet.
 - Skill mellom det spilleren har bestemt (`orderedCourse`, `orderedSpeed`) og det skipet gjør (`heading`, `speed`).
 - Kurs er grader med klokka fra nord, fart er knop, og avstand er nautiske mil.
