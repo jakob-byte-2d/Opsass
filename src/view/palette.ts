@@ -1,20 +1,23 @@
-/** Fargene kartet tegnes med. Fargene i panelene ligger i style.css. */
+/** Skriften på lerretene. Den samme som i style.css. */
+export const FONT = "'Barlow Semi Condensed', system-ui, sans-serif";
+
+/** Fargene kartet tegnes med. Bakken er grå, så alt med farge er instrumenter eller tegn. Fargene i panelene ligger i style.css. */
 export const PALETTE = {
-  paper: '#f7faf6',
-  mutedInk: '#4c6d71',
-  ink: '#0b3a44',
-  course: '#c2186f',
-  courseOnDark: '#ff7ab8',
-  tape: '#a9c8c9',
-  heat: '#d9480f',
-  gridLine: 'rgba(11, 58, 68, 0.22)',
+  paper: '#f3efdf',
+  ink: '#141413',
+  course: '#ff5fae',
+  courseOnDark: '#ff8cc0',
+  tape: '#d8d3b4',
+  heat: '#ff7a2e',
+  gridLine: 'rgba(255, 255, 255, 0.3)',
   mark: '#4a2fb0',
-  radar: '#8a5a00',
-  bearing: '#6a4fc4',
-  ally: '#14704a',
+  radar: '#ffd23e',
+  bearing: '#c3b2ff',
+  ally: '#1c7a50',
+  allyLine: '#5fd39a',
   allyBeam: '#7dffb8',
-  drone: '#0a6b8a',
-  danger: '#c62f1d',
+  drone: '#58cdf2',
+  danger: '#e23a26',
   dangerOnDark: '#ff7a66',
   beam: '#ffd23e',
 };

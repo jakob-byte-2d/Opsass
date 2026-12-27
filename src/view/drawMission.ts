@@ -3,7 +3,7 @@ import type { World } from '../sim/world';
 import type { Point } from '../sim/geometry';
 import { circle, shade } from './canvas';
 import type { MapView } from './drawMap';
-import { PALETTE } from './palette';
+import { FONT, PALETTE } from './palette';
 
 /** Et hus og en person, i en rute på 24. */
 const HOUSE = new Path2D('M4 11l8-7 8 7M6 10v10h12V10M10 20v-6h4v6');
@@ -15,8 +15,7 @@ export function drawSearchArea({ ctx, camera }: MapView, { mission }: World): vo
   const { center, radius } = mission.search;
   const p = camera.toScreen(center);
   circle(ctx, radius * camera.scale, p);
-  ctx.fillStyle = PALETTE.beam;
-  ctx.strokeStyle = PALETTE.ink;
+  ctx.fillStyle = ctx.strokeStyle = PALETTE.beam;
   ctx.lineWidth = 2.5;
   ctx.setLineDash([10, 6]);
   shade(ctx, 0.7);
@@ -60,13 +59,13 @@ function drawPlace({ ctx, camera }: MapView, position: Point, icon: Path2D, name
 }
 
 function write(ctx: CanvasRenderingContext2D, text: string, x: number, y: number): void {
-  ctx.font = '700 12px B612, system-ui, sans-serif';
+  ctx.font = `700 12px ${FONT}`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.lineJoin = 'round';
   ctx.lineWidth = 3;
-  ctx.strokeStyle = PALETTE.paper;
-  ctx.fillStyle = PALETTE.ink;
+  ctx.strokeStyle = PALETTE.ink;
+  ctx.fillStyle = PALETTE.paper;
   ctx.strokeText(text, x, y);
   ctx.fillText(text, x, y);
 }

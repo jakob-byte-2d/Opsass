@@ -6,12 +6,13 @@ import type { Mark } from '../sim/marks';
 import { knownThreats } from '../sim/threats';
 import { predictTrack, type Vessel } from '../sim/vessel';
 import { sights, type Sight, type World } from '../sim/world';
+import { drawAirship } from './airship';
 import type { Camera } from './camera';
 import { drawDepot } from './drawDepot';
 import { drawMission, drawSearchArea } from './drawMission';
 import { drawCoverageOfStations, drawStations } from './drawStation';
 import { drawTools } from './drawTools';
-import { PALETTE } from './palette';
+import { FONT, PALETTE } from './palette';
 import { drawTerrain } from './terrain';
 import type { Tab, Tool } from './tools';
 
@@ -60,7 +61,7 @@ export function drawMap(view: MapView, world: World): boolean {
   for (const salvo of world.salvos) drawSalvo(view, salvo);
   for (const { position, course } of world.missiles) drawDart(view, position, course);
   for (const { position } of knownThreats(world)) if (position) drawFlare(view, position);
-  drawHull(view, world.vessel.position, world.vessel.heading, PALETTE.ink);
+  drawAirship(ctx, camera.toScreen(world.vessel.position), world.vessel.heading, true);
   for (const { course } of knownThreats(world)) drawWarning(view, world.vessel.position, course);
   drawCellNames(view);
   return isUnfinished;
@@ -90,11 +91,11 @@ function drawGrid({ ctx, width, height, camera }: MapView): void {
 function drawCellNames({ ctx, width, height, camera }: MapView): void {
   const { cellSize, cells } = CONFIG.grid;
   const size = cellSize * camera.scale;
-  ctx.fillStyle = PALETTE.ink;
-  ctx.strokeStyle = PALETTE.paper;
+  ctx.fillStyle = PALETTE.paper;
+  ctx.strokeStyle = PALETTE.ink;
   ctx.lineWidth = 3;
   ctx.lineJoin = 'round';
-  ctx.font = '700 13px B612, system-ui, sans-serif';
+  ctx.font = `700 13px ${FONT}`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   const write = (name: string, x: number, y: number) => {
@@ -209,20 +210,24 @@ function drawCourse({ ctx, camera }: MapView, vessel: Vessel): void {
 }
 
 function drawSight(view: MapView, { kind, position, heading }: Sight): void {
-  if (kind === 'vessel') drawHull(view, position, heading, PALETTE.danger);
+  if (kind === 'vessel') drawAirship(view.ctx, view.camera.toScreen(position), heading, false);
   else drawWreck(view, position);
 }
 
 function drawWreck({ ctx, camera }: MapView, position: Point): void {
   const p = camera.toScreen(position);
-  ctx.strokeStyle = PALETTE.mutedInk;
-  ctx.lineWidth = 3;
   ctx.beginPath();
   ctx.moveTo(p.x - 7, p.y - 7);
   ctx.lineTo(p.x + 7, p.y + 7);
   ctx.moveTo(p.x + 7, p.y - 7);
   ctx.lineTo(p.x - 7, p.y + 7);
-  ctx.stroke();
+  ctx.lineCap = 'round';
+  for (const [color, width] of [[PALETTE.paper, 7], [PALETTE.danger, 3.5]] as const) {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.stroke();
+  }
+  ctx.lineCap = 'butt';
 }
 
 function drawDrone({ ctx, camera }: MapView, position: Point): void {
@@ -287,29 +292,4 @@ function drawFlare({ ctx, camera }: MapView, position: Point): void {
   ctx.beginPath();
   ctx.arc(p.x, p.y, 14, 0, Math.PI * 2);
   ctx.fill();
-}
-
-function drawHull(
-  { ctx, camera }: MapView,
-  position: Point,
-  heading: number,
-  color: string,
-): void {
-  const p = camera.toScreen(position);
-  ctx.save();
-  ctx.translate(p.x, p.y);
-  ctx.rotate((heading * Math.PI) / 180);
-  ctx.beginPath();
-  ctx.moveTo(0, -18);
-  ctx.bezierCurveTo(9, -7, 8, 5, 6, 14);
-  ctx.lineTo(-6, 14);
-  ctx.bezierCurveTo(-8, 5, -9, -7, 0, -18);
-  ctx.fillStyle = color;
-  ctx.strokeStyle = PALETTE.paper;
-  ctx.lineWidth = 3;
-  ctx.stroke();
-  ctx.fill();
-  ctx.fillStyle = PALETTE.paper;
-  ctx.fillRect(-3, 1, 6, 7);
-  ctx.restore();
 }

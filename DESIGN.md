@@ -52,7 +52,8 @@ Et mobilspill om å navigere og kjempe med luftskip, og senere kanskje en flåte
 - Spillet har kodede meldinger. Detaljene er forslag.
 - Drivstoff er droppet inntil videre.
 - Systemene skal finpusses ett om gangen. Styring og fart var først, og så radaren.
-- Det finnes ingen byer.
+- Temaet er en by som jungelen har overtatt, i et framtidsscenario. Grafikken skal være gammeldags militær og minne om militærsystemer. Av seks skisser valgte Jakob flyfoto: kartet er et kornete, svart-hvitt rekognoseringsfoto, og panelet er et svart instrumentpanel med lysmaling. Utformingen i detalj er forslag.
+- Det finnes ingen levende byer. Ruinene er landskap, og gjør ikke noe i spillet.
 - Navn, grafikk og verden er våre egne, og navnene er ikke valgt ennå. Koden bruker derfor nøytrale navn som `vessel`, `depot`, `signal` og `bearing`.
 - Mobil kommer først, med stående format og touch.
 - Spillet lages i TypeScript og Vite, som PWA.
@@ -150,7 +151,9 @@ At de finnes, at bildet til de allierte vises, og at de fientlige er skjult, har
 
 - Kartet viser landskapet, skipet, kursstripa, basen, søkeområdet eller soldaten, depotene og det spilleren kan se: vrak, og et fremmed skip mens en drone ser det. Kommer et fremmed skip innen 3 nm, sier topplinja at det er svært nær, men ikke hvor.
 - Egne droner, missiler og narremål vises også. Et missil mot spilleren vises når det er nær nok til å se.
-- Landskapet lages av frøet til kartet og er bare til å se på. Det gjør at spilleren ser at skipet flytter seg.
+- Landskapet er et flyfoto av den overgrodde byen, med elver, bydeler, ruiner, knuste kupler, brutte høybaner og skog. Det lages av frøet til kartet og er bare til å se på. Det gjør at spilleren ser at skipet flytter seg.
+- Bakken er alltid grå. Alt med farge er derfor instrumenter, tegn eller skip. Feltene til verktøyene fylles svakt, så bildet synes under.
+- Husene er mye større enn i virkeligheten, for ellers ville de ikke synes. Langt ute er bildet mørkere, så tegnene på kartet er lette å se.
 - Kolonne A til X og rad 1 til 24 vises med tynne linjer, og navnene følger kanten av skjermen. Det er de samme rutene som radioen bruker.
 - Verktøyene i den åpne fanen viser siktene sine svakt, og sensorene det de ser:
   - **Radar:** rekkevidden, strålen og ekkoene.
@@ -167,12 +170,12 @@ At de finnes, at bildet til de allierte vises, og at de fientlige er skjult, har
 - «Whole map» viser hele kartet, så ruta kan planlegges. «Follow ship» går tilbake til skipet med samme zoom som før. Dette er et forslag.
 - Kartet har ingen beskjeder. De kommer i topplinja.
 - En rød pil peker inn mot skipet fra den kanten et missil kommer. Den vises i alle faner, og følger det spilleren vet: der missilet er sett, der søkeren høres, eller retningen fra varselet.
-- Når tiden står stille, får kartet gul ramme og knappen «Pause. Fortsett», som går videre i 1×.
+- Når tiden står stille, får kartet gulgrønn ramme og knappen «Pause. Fortsett», som går videre i 1×.
 
 ### Topplinja
 
 - Den viser de tre oppgitte frekvensene, og under dem den siste meldingen som kan leses, fra egen side eller fienden. Navnet på nødsenderen lyser når hjulet står på den. Et trykk åpner Radio.
-- En ny radiomelding lyser gult i fire sekunder. Et varsel, for eksempel et nytt system om bord, lyser gult i fem sekunder i stedet for radiomeldingen.
+- En ny radiomelding lyser gulgrønt i fire sekunder. Et varsel, for eksempel et nytt system om bord, lyser gulgrønt i fem sekunder i stedet for radiomeldingen.
 - Et missil på vei gjør linja rød. Det står til missilet er borte, eller til et nyere varsel kommer.
 - Fra start står det hvor skipet skal, og hvordan kursen og farten settes, til skipet er i fart.
 - Høyden er fast, så kartet ikke flytter seg.
@@ -456,7 +459,7 @@ Det vi lærte: å krysse peilinger vant 94 % av 200 kart, mens å bare følge si
 
 ## Utseende
 
-Kartet er et dempet landskap sett ovenfra, med mørk petroleumsfarge rundt. Gult viser det som er valgt og ekko på radaren, og magenta er kursen, både på kartet og i panelene. Peilelinjer er fiolette, varme oransje, fremmede skip og missiler røde og droner blå. Skriften er B612, som er laget for instrumentpaneler.
+Kartet er et svart-hvitt flyfoto sett ovenfra, med mørke kanter og siktemerker. Panelet er svart metall med lysmaling, og fanene har sjablongskrift. Gulgrønt viser det som er valgt og det som er nytt, og «Skyt» har varselstriper. På kartet er ekko og radar gule, kursen magenta, peilelinjer fiolette, varme oransje, fremmede skip og missiler røde, droner blå og allierte grønne. Eget skip er olivengrønt. Skriften er Barlow Semi Condensed og Stardos Stencil, begge med åpen lisens.
 
 ## Åpne spørsmål
 

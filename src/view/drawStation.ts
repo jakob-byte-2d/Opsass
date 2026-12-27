@@ -22,7 +22,7 @@ export function drawCoverageOfStations(view: MapView, world: World): void {
       ctx.fillStyle = beamGlow(ctx, p, beam, 1, '125, 255, 184');
       ctx.fill();
     }
-    ctx.strokeStyle = ctx.fillStyle = isAlly ? PALETTE.ally : PALETTE.danger;
+    ctx.strokeStyle = ctx.fillStyle = isAlly ? PALETTE.allyLine : PALETTE.danger;
     ctx.lineWidth = 2.5;
     if (!isAlly) ctx.setLineDash([8, 6]);
     if (isAlly) {

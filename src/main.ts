@@ -1,5 +1,6 @@
-import '@fontsource/b612/latin-400.css';
-import '@fontsource/b612/latin-700.css';
+import '@fontsource/barlow-semi-condensed/latin-500.css';
+import '@fontsource/barlow-semi-condensed/latin-700.css';
+import '@fontsource/stardos-stencil/latin-700.css';
 import './style.css';
 import type { Point } from './sim/geometry';
 import { recallDrones, sendDrone } from './sim/drones';

@@ -1,13 +1,22 @@
 :root {
-  --deep: #0b3a44;
-  --deeper: #062a32;
-  --raised: #17535f;
-  --text: #f1f7f4;
-  --muted: #a9c8c9;
-  --accent: #ffd23e;
-  --course: #ff7ab8;
+  /* Et gammelt, svart instrumentpanel med lysmaling. */
+  --deep: #262624;
+  --deeper: #0e0e0d;
+  --raised: #3b3b37;
+  --edge: #6b6a5c;
+  --text: #efe9c9;
+  --muted: #c9c4a4;
+  --accent: #dbe38a;
+  --course: #ff8cc0;
+  --alarm: #a5281b;
+  --metal: linear-gradient(#45453f, #2c2c28);
+  --plate:
+    radial-gradient(#ffffff12 0.8px, transparent 1.2px) 0 0 / 4px 5px,
+    radial-gradient(#0006 1px, transparent 1.5px) 1px 2px / 6px 4px,
+    linear-gradient(#2e2e2b, #1d1d1b);
   color-scheme: dark;
-  font-family: 'B612', system-ui, sans-serif;
+  font-family: 'Barlow Semi Condensed', system-ui, sans-serif;
+  font-weight: 500;
   -webkit-text-size-adjust: 100%;
 }
 
@@ -29,8 +38,9 @@ button {
   min-height: 44px;
   padding: 0 14px;
   border: 0;
-  border-radius: 6px;
-  background: var(--raised);
+  border-radius: 2px;
+  background: var(--metal);
+  box-shadow: inset 0 0 0 1px var(--edge), 0 3px 0 #0a0a09;
   color: var(--text);
   font: inherit;
   font-size: 15px;
@@ -67,6 +77,7 @@ header {
   align-items: center;
   gap: 6px;
   padding: calc(6px + env(safe-area-inset-top)) 8px 6px;
+  background: var(--plate);
 }
 
 /* Det viktigste om skipet, øverst i panelet. Farten står rett over spaken. */
@@ -105,7 +116,7 @@ header {
   position: relative;
   width: 84px;
   height: 16px;
-  border-radius: 3px;
+  border-radius: 2px;
   background:
     repeating-linear-gradient(90deg, var(--muted) 0 1px, transparent 1px calc((100% - 1px) / 4)) bottom / 100% 6px no-repeat,
     var(--deeper);
@@ -115,7 +126,7 @@ header {
 .gauge.hull {
   background:
     repeating-linear-gradient(90deg, var(--muted) 0 1px, transparent 1px calc((100% - 1px) / 4)) bottom / 100% 6px no-repeat,
-    linear-gradient(90deg, #b3261a var(--red), var(--deeper) var(--red));
+    linear-gradient(90deg, var(--alarm) var(--red), var(--deeper) var(--red));
 }
 
 .gauge i {
@@ -144,6 +155,7 @@ header {
 /* Topplinja har fast høyde, med plass til to linjer under frekvensene, så kartet står stille. */
 .messages {
   flex: 1;
+  box-shadow: inset 0 0 0 1px #55544a;
   min-width: 0;
   height: 60px;
   padding: 0 10px;
@@ -169,7 +181,7 @@ header {
 }
 
 .messages.alarm {
-  background: #b3261a;
+  background: var(--alarm);
   color: #fff;
   font-weight: 700;
 }
@@ -217,8 +229,8 @@ header {
 
 .wheel {
   overflow: hidden;
-  border-radius: 6px;
-  background: linear-gradient(90deg, #031a20, var(--deeper) 30% 70%, #031a20);
+  border-radius: 2px;
+  background: linear-gradient(90deg, #000, #1b1b19 30% 70%, #000);
   cursor: grab;
   touch-action: none;
   -webkit-tap-highlight-color: transparent;
@@ -237,7 +249,7 @@ input[type='range'] {
   width: 100%;
   height: 44px;
   margin: 0;
-  border-radius: 4px;
+  border-radius: 2px;
   appearance: none;
   background: none;
   touch-action: none;
@@ -245,14 +257,14 @@ input[type='range'] {
 
 input[type='range']::-webkit-slider-runnable-track {
   height: 26px;
-  border-radius: 4px;
+  border-radius: 2px;
   background: var(--deeper);
 }
 
 input[type='range']::-webkit-slider-thumb {
   width: var(--thumb);
   height: 26px;
-  border-radius: 4px;
+  border-radius: 2px;
   appearance: none;
   background: var(--accent);
 }
@@ -264,7 +276,7 @@ input[type='range']::-webkit-slider-thumb {
   overflow-y: auto;
   overscroll-behavior: contain;
   border: 0;
-  border-radius: 10px;
+  border-radius: 2px;
   background: var(--deep);
   color: var(--text);
   font-size: 15px;
@@ -272,7 +284,7 @@ input[type='range']::-webkit-slider-thumb {
 }
 
 .menu::backdrop {
-  background: rgba(6, 42, 50, 0.75);
+  background: rgba(10, 10, 9, 0.8);
 }
 
 .menu h1 {
@@ -326,6 +338,11 @@ input[type='range']::-webkit-slider-thumb {
   text-align: left;
 }
 
+.log button {
+  background: var(--raised);
+  box-shadow: none;
+}
+
 .log button:disabled {
   background: var(--deeper);
   opacity: 1;
@@ -338,7 +355,7 @@ input[type='range']::-webkit-slider-thumb {
 }
 
 .ending {
-  border-top: 8px solid #b3261a;
+  border-top: 8px solid var(--alarm);
 }
 
 .ending.won {
@@ -376,9 +393,27 @@ input[type='range']::-webkit-slider-thumb {
   touch-action: none;
 }
 
+/* Mørke kanter og siktemerker, som på et flyfoto. */
+.map::before {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  background:
+    linear-gradient(#fff, #fff) 50% 0 / 2px 10px,
+    linear-gradient(#fff, #fff) 50% 100% / 2px 10px,
+    linear-gradient(#fff, #fff) 0 50% / 10px 2px,
+    linear-gradient(#fff, #fff) 100% 50% / 10px 2px;
+  background-repeat: no-repeat;
+  box-shadow: inset 0 0 60px #0007;
+  content: '';
+  opacity: 0.8;
+  pointer-events: none;
+}
+
 /* Alt nederst på kartet stables, så knappene aldri dekker hverandre. */
 .bottom {
   position: absolute;
+  z-index: 1;
   right: 8px;
   bottom: 8px;
   left: 8px;
@@ -401,7 +436,7 @@ input[type='range']::-webkit-slider-thumb {
 
 .follow {
   margin-left: auto;
-  background: var(--deep);
+  text-transform: uppercase;
 }
 
 .restart {
@@ -443,7 +478,7 @@ input[type='range']::-webkit-slider-thumb {
   display: flex;
   gap: 2px;
   padding: 4px;
-  border-radius: 8px;
+  border-radius: 2px;
   background: var(--deep);
 }
 
@@ -455,7 +490,7 @@ input[type='range']::-webkit-slider-thumb {
 
 .decoy {
   min-height: 52px;
-  background: #b3261a;
+  background: var(--alarm);
   color: #fff;
   font-weight: 700;
   white-space: nowrap;
@@ -463,6 +498,7 @@ input[type='range']::-webkit-slider-thumb {
 
 .controls {
   padding: 0 0 calc(12px + env(safe-area-inset-bottom));
+  background: var(--plate);
 }
 
 /* Knappen som kobler skiva tilbake til skipet, står alltid ved siden av den. */
@@ -482,7 +518,9 @@ input[type='range']::-webkit-slider-thumb {
 /* Hele skiva får et skjær av fargen til det den er koblet til. */
 .tape {
   height: 56px;
-  background: color-mix(in srgb, var(--coupled, var(--deeper)) 22%, var(--deeper));
+  background:
+    linear-gradient(90deg, #000c, transparent 22% 78%, #000c),
+    color-mix(in srgb, var(--coupled, var(--deeper)) 12%, var(--deeper));
   cursor: grab;
   touch-action: none;
   -webkit-tap-highlight-color: transparent;
@@ -511,15 +549,18 @@ input[type='range']::-webkit-slider-thumb {
   padding: 0;
   border-radius: 0;
   background: none;
+  box-shadow: none;
   color: var(--muted);
-  font-size: 15px;
+  font-family: 'Stardos Stencil', system-ui, sans-serif;
+  font-size: 16px;
+  font-weight: 700;
+  text-transform: uppercase;
 }
 
 .tabs button[aria-selected='true'] {
   background: var(--deep);
   box-shadow: inset 0 3px var(--accent);
   color: var(--text);
-  font-weight: 700;
 }
 
 .tabs button:focus-visible {
@@ -588,7 +629,7 @@ input[type='range']::-webkit-slider-thumb {
 
 /* Resten av fargene settes sammen med fargen på gradeskiva. */
 .row.radar {
-  --color: var(--accent);
+  --color: #ffd23e;
 }
 
 .row.listening {
@@ -717,8 +758,8 @@ input[type='range']::-webkit-slider-thumb {
 }
 
 .couple[aria-pressed='true'] {
-  background: var(--raised);
-  box-shadow: inset 0 0 0 2px var(--color);
+  background: var(--metal);
+  box-shadow: inset 0 0 0 2px var(--color), 0 3px 0 #0a0a09;
   color: var(--text);
 }
 
@@ -730,6 +771,7 @@ input[type='range']::-webkit-slider-thumb {
 /* Vippebryter: siden som er valgt, er vippet opp og har lys i lampa. */
 .row .rocker {
   display: flex;
+  box-shadow: inset 0 0 0 1px #55544a;
   gap: 2px;
   padding: 3px;
   background: var(--deeper);
@@ -741,7 +783,7 @@ input[type='range']::-webkit-slider-thumb {
   align-content: center;
   justify-items: center;
   padding: 0 6px;
-  border-radius: 4px;
+  border-radius: 2px;
   color: var(--muted);
   font-size: 12px;
   line-height: 16px;
@@ -758,8 +800,8 @@ input[type='range']::-webkit-slider-thumb {
 
 .rocker[aria-checked='false'] span:first-child,
 .rocker[aria-checked='true'] span:last-child {
-  background: linear-gradient(#2a7280, var(--raised));
-  box-shadow: 0 2px 0 #02161b;
+  background: #5a594d;
+  box-shadow: 0 2px 0 #000;
   color: var(--text);
   font-weight: 700;
 }
@@ -778,7 +820,11 @@ button:disabled {
 }
 
 .row .launch {
-  background: #b3261a;
+  padding: 0 6px;
+  border: 5px solid;
+  border-image: repeating-linear-gradient(135deg, #e8b923 0 6px, #17160f 6px 12px) 5;
+  background: var(--alarm);
+  text-transform: uppercase;
   color: #fff;
   font-weight: 700;
 }
@@ -786,7 +832,7 @@ button:disabled {
 /* Hele feltet kan dras i. Sporet er kortere, så håndtaket får plass i begge ender. */
 .lever {
   padding: 22px 0;
-  border-radius: 6px;
+  border-radius: 2px;
   background: var(--deeper);
   cursor: grab;
   touch-action: none;
@@ -804,7 +850,7 @@ button:disabled {
   position: absolute;
   left: 6px;
   width: 8px;
-  border-radius: 3px;
+  border-radius: 2px;
 }
 
 .lever .track::before {
@@ -837,8 +883,9 @@ button:disabled {
   right: 3px;
   left: 3px;
   height: 36px;
-  border-radius: 6px;
-  background: var(--accent);
+  border-radius: 2px;
+  background: repeating-linear-gradient(var(--text) 0 4px, #d2cba6 4px 7px);
+  box-shadow: 0 3px 0 #000;
   color: var(--deeper);
   line-height: 36px;
   text-align: center;
@@ -962,4 +1009,13 @@ button:disabled {
     left: 17px;
     font-size: 11px;
   }
+}
+
+/* Skilt på panelet. */
+.name b,
+.status dt,
+.legend,
+.couple {
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
 }
