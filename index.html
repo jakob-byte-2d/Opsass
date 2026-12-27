@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#0b3a44" />
-    <meta name="description" content="Fly an airship from south to north, fit it out at depots along the way and stay clear of the enemy." />
+    <meta name="description" content="Find a missing soldier behind enemy lines with your airship and bring them home. Fit out at depots, and listen in on the enemy radio." />
     <link rel="icon" href="./icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="./icon-192.png" />
     <title>Opsass</title>
@@ -13,10 +13,10 @@
     <main id="app">
       <header>
         <button id="messages" class="messages" aria-label="Messages. Open the radio">
-          <span class="given"><span class="operation"><span>Ops</span> <span></span></span> <span class="enemy"><span>Enemy</span> <span></span></span></span>
+          <span class="given"><span class="operation"><span>Ops</span> <span></span></span> <span class="enemy"><span>Enemy</span> <span></span></span> <span class="beacon"><span>Beacon</span> <span></span></span></span>
           <span id="radio-message" class="text"></span>
           <span id="notice" class="text" role="status" hidden></span>
-          <span id="hint" class="text" hidden>Fly north to the yellow line. Dial steers, lever sets speed.</span>
+          <span id="hint" class="text" hidden>Find the soldier in the yellow circle. Dial steers, lever sets speed.</span>
         </button>
         <button id="menu-open" class="menu-open" aria-label="Menu" aria-haspopup="dialog">
           <svg viewBox="0 0 20 16" aria-hidden="true"><path d="M0 0h20v3H0zM0 6.5h20v3H0zM0 13h20v3H0z" /></svg>
@@ -128,10 +128,13 @@
         <h1 id="menu-title">Paused</h1>
         <div class="choices">
           <button id="menu-close" class="primary">Resume</button>
+          <button id="menu-sound"></button>
           <button id="menu-restart"></button>
         </div>
         <h2>Goal</h2>
-        <p>Fly from the south to the yellow line in the far north. An enemy ship guards the way, and it will try to catch you or shoot you down.</p>
+        <p>A soldier is missing somewhere in the yellow circle up north. Find them, pick them up and fly back to base. You pick them up by coming within 1 nm at 6 knots or less. An enemy ship guards the area, and it will try to catch you or shoot you down.</p>
+        <h2>Finding the soldier</h2>
+        <p>The soldier has an emergency beacon. Tune the radio to the Beacon frequency, and the signal gets stronger as you get closer. Infrared sees the soldier from 4 nm, a drone from 3 nm and your own crew from 1.5 nm.</p>
         <h2>Depots</h2>
         <p>You start with only the radio. Every depot on the map shows the system it gives you, and you get it by flying there. A new depot also repairs the hull and tops up missiles and gun salvos if you have them. The nearest one gives you listening gear and the key to the enemy code. You choose which ones are worth the detour.</p>
         <h2>Radar stations</h2>
@@ -139,14 +142,14 @@
         <h2>The map</h2>
         <p>Tap to place a mark, and tap a mark to change or delete it. Drag to move the map, and pinch to zoom. “Whole map” shows the full route. The game never marks anything for you.</p>
         <h2>The top line</h2>
-        <p>Radio messages and warnings appear here, below the two frequencies: your own side and the enemy. Tap the line to open Radio.</p>
+        <p>Radio messages and warnings appear here, below the three frequencies: your own side, the enemy and the beacon. Tap the line to open Radio.</p>
         <h2>Steering</h2>
         <p>The dial above the tabs sets every direction. Its name and colour show what it controls. Tap “Dial” on a tool to connect it, and “Course” to steer the ship again. It returns to the course when you change tabs. For missiles and drones it also sets the distance: drag up for farther and down for closer. The white arrow is the bow. The lever at lower right sets your speed.</p>
         <h2>The tabs</h2>
         <p>What the tools in a tab see or cover is drawn on the map, in the same colour as their row in the panel. Everything you aim turns with the ship. A locked tool shows where its depot is.</p>
         <dl>
           <dt>Sensors</dt><dd>Radar shows an echo of everything nearby, but it can be heard, and farther away the longer its range. Tap an echo to mark it. Infrared sees heat at short range without giving you away, but only shows the direction. Listening draws purple lines towards an enemy radar.</dd>
-          <dt>Radio</dt><dd>Your own side reports where the enemy was seen. Turn the wheel until the signal is strongest. The enemy sends coded messages on its own frequency, and the first depot gives you the key. You can only hear one frequency at a time. Tap a message to see its square on the map.</dd>
+          <dt>Radio</dt><dd>Your own side reports where the enemy was seen. Turn the wheel until the signal is strongest. The enemy ship and stations chat on their own frequency, in code. The first depot gives you the key, and then you hear and read what they say. Now and then they give away where they are. You can only hear one frequency at a time. Tap a message to see its square on the map.</dd>
           <dt>Weapons</dt><dd>Set direction and distance with the dial. The distance is how far a missile flies before it starts to seek, and how far a drone flies. A drone scouts where you send it and comes home again. The guns fire by themselves at short range when they are on free fire.</dd>
         </dl>
       </dialog>

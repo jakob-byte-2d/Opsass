@@ -1,9 +1,10 @@
-import { intercept, interceptLog, type Intercept } from '../sim/codes';
-import type { Cell } from '../sim/grid';
+import { interceptLog, type Intercept } from '../sim/codes';
+import { cellOf, type Cell } from '../sim/grid';
 import { isTunedTo, radioStrength } from '../sim/radio';
 import type { World } from '../sim/world';
 import { formatAge, formatCell, formatFrequency } from './format';
 import { Gauge } from './gauge';
+import { lineOf } from './radio/chatter';
 import { TuningWheel } from './tuningWheel';
 
 const FLASH_MS = 4000;
@@ -31,9 +32,10 @@ export class RadioPanel {
   private readonly log = this.root.querySelector('.log')!;
   private readonly line = document.querySelector<HTMLButtonElement>('#messages')!;
   private readonly lineText = this.line.querySelector('#radio-message')!;
-  /** De to oppgitte frekvensene. */
+  /** De oppgitte frekvensene. */
   private readonly operation = this.line.querySelector<HTMLElement>('.operation')!;
   private readonly enemy = this.line.querySelector<HTMLElement>('.enemy')!;
+  private readonly beacon = this.line.querySelector<HTMLElement>('.beacon')!;
   private readonly rows: { button: HTMLButtonElement; title: Element; age: Element }[] = [];
   private entries: Entry[] = [];
   private flashTimer = 0;
@@ -49,10 +51,11 @@ export class RadioPanel {
     this.signal.update(strength, `${Math.round(strength * 100)}%`);
     showGiven(this.operation, world, world.radio.operation);
     showGiven(this.enemy, world, world.coded.frequency);
+    showGiven(this.beacon, world, world.mission.beacon);
 
     const { message, status } = latest(world);
     this.lineText.textContent = message
-      ? `${message.text}, ${formatAge(world.time - message.time)}`
+      ? `${capital(formatAge(world.time - message.time))}: ${message.text}`
       : status;
     this.entries = entries(world);
     this.showLog(world);
@@ -98,7 +101,7 @@ export class RadioPanel {
   }
 }
 
-/** En av de to oppgitte frekvensene. Den lyser når radioen står på den. */
+/** En av de oppgitte frekvensene. Den lyser når radioen står på den. */
 function showGiven(element: HTMLElement, world: World, sender: number): void {
   element.lastElementChild!.textContent = formatFrequency(sender);
   element.classList.toggle('tuned', isTunedTo(world, sender));
@@ -109,30 +112,48 @@ function latest(world: World): { message: Entry | null; status: string } {
   if (isTunedTo(world, world.radio.operation)) {
     return { message: operationEntries(world)[0] ?? null, status: 'Waiting for a message.' };
   }
+  if (isTunedTo(world, world.mission.beacon)) return { message: null, status: beaconStatus(world) };
   if (!isTunedTo(world, world.coded.frequency)) return { message: null, status: 'Static.' };
-  if (world.stranger.destroyed) return { message: null, status: 'The enemy has gone quiet.' };
-  const message = intercept(world);
-  return { message: message && fromEnemy(message), status: 'Waiting for a signal.' };
+  const [message] = interceptLog(world);
+  return { message: message ? fromEnemy(message) : null, status: 'Waiting for a signal.' };
 }
 
-/** Meldingene fra begge frekvensene, nyeste først. */
+function beaconStatus(world: World): string {
+  if (world.mission.aboardAt !== null) return 'The beacon is off. The soldier is on board.';
+  const strength = radioStrength(world);
+  if (strength === 0) return 'No beacon in range. Fly closer to the search area.';
+  return `Beacon heard at ${Math.round(strength * 100)}%. It gets stronger as you get closer.`;
+}
+
+/** Meldingene fra begge sider, nyeste først. */
 function entries(world: World): Entry[] {
   return [...operationEntries(world), ...interceptLog(world).map(fromEnemy)].sort(
     (a, b) => b.time - a.time,
   );
 }
 
-function operationEntries({ radio }: World): Entry[] {
-  return radio.log
-    .map(({ time, cell }) => ({ text: `Enemy seen at ${formatCell(cell)}`, time, cell }))
-    .reverse();
+function operationEntries(world: World): Entry[] {
+  const seen = world.radio.log.map(({ time, cell }) => ({ text: `Enemy seen at ${formatCell(cell)}`, time, cell }));
+  return [order(world), ...seen].sort((a, b) => b.time - a.time);
 }
 
-function fromEnemy({ cipher, position, target, time }: Intercept): Entry {
-  if (!position || !target) return { text: `Encrypted: ${cipher}`, time, cell: null };
+/** Ordren blir stående i loggen så lenge den gjelder. */
+function order({ mission }: World): Entry {
+  const { search, beacon, base, aboardAt } = mission;
+  if (aboardAt !== null) return { text: 'Well done. Bring the soldier back to base.', time: aboardAt, cell: cellOf(base) };
+  const cell = cellOf(search.center);
   return {
-    text: `Enemy at ${formatCell(position)}, heading for ${formatCell(target)}`,
-    time,
-    cell: position,
+    text: `Soldier missing near ${formatCell(cell)}. Beacon on ${formatFrequency(beacon)}.`,
+    time: 0,
+    cell,
   };
+}
+
+function fromEnemy({ cipher, message, time }: Intercept): Entry {
+  if (!message) return { text: `Encrypted: ${cipher}`, time, cell: null };
+  return { text: lineOf(message), time, cell: message.cell };
+}
+
+function capital(text: string): string {
+  return text[0].toUpperCase() + text.slice(1);
 }

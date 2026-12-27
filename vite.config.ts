@@ -7,12 +7,12 @@ export default defineConfig({
   plugins: [
     VitePWA({
       registerType: 'autoUpdate',
-      workbox: { globPatterns: ['**/*.{js,css,html,svg,png,woff2}'] },
+      workbox: { globPatterns: ['**/*.{js,css,html,svg,png,woff2,mp3}'] },
       manifest: {
         id: './',
         name: 'Opsass',
         short_name: 'Opsass',
-        description: 'Fly an airship from south to north, fit it out at depots along the way and stay clear of the enemy.',
+        description: 'Find a missing soldier behind enemy lines with your airship and bring them home. Fit out at depots, and listen in on the enemy radio.',
         lang: 'en',
         display: 'standalone',
         orientation: 'portrait',

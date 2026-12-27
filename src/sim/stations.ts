@@ -1,3 +1,4 @@
+import { say } from './codes';
 import { CONFIG } from './config';
 import { bearingTo, distance, normalizeCourse, type Point } from './geometry';
 import { addEcho, beamPasses } from './radar';
@@ -79,6 +80,7 @@ function watch(world: World, station: Station, events: WorldEvent[]): void {
   station.lastSaw = world.time;
   // Uten lytting merker ikke skipet at det blir sett.
   if (isNew && listens) events.push({ type: 'tracked', course: world.bearings.at(-1)!.course });
+  if (isNew) say(world, 'tracked', station.position);
   if (!world.stranger.destroyed) hunt(world, 'station', here);
 }
 

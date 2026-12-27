@@ -8,7 +8,8 @@ Et mobilspill om å navigere og kjempe med luftskip, og senere kanskje en flåte
 
 ## Bestemt av Jakob
 
-- Målet er å komme seg fra syd til nord på kartet, innom depoter på veien som gjør skipet mer stridsdyktig.
+- Oppdraget er å finne og plukke opp en savnet soldat og returnere til startbasen. Dette erstatter at kartet var vunnet når skipet nådde toppen.
+- Turen går fra syd mot nord, innom depoter på veien som gjør skipet mer stridsdyktig. Depotene ligger på den første, sørlige halvdelen av kartet.
 - Depotene er kjent fra før og gir forskjellige oppgraderinger, som missiler, droner og infrarødt. Dette erstatter det tomme kartet med skjulte depoter. Spilleren starter med Radio.
 - Det er faste radarstasjoner på kartet, både allierte og fientlige. Spilleren ser radarbildet til de allierte. De fientlige er skjult til spilleren oppdager dem.
 - Spilleren får nøkkelen til fiendens kode tidlig. Da kan meldingene om at fienden leter, finner og skyter, både leses og høres, og noen ganger oppgir de hvor de er. Radioen til fienden skal være tale på engelsk, med sjargong, gjerne litt uprofesjonell og morsom.
@@ -74,16 +75,26 @@ Topplinja, kartet, gradeskiva, fartsspaken og raden med skrog, tid og fart er al
 
 ## Planen for reisen
 
-Jakob sa ja til steg 1 og 2. Resten er planen til Claude, og bygges ett steg om gangen.
+Jakob sa ja til steg 1, 2 og 3, og byttet ut målet samtidig som steg 3 ble bygget. Steg 4 er planen til Claude, og er ikke godkjent.
 
 1. **Reisen og depotene.** Bygget, se under. Hele spillet er på engelsk.
 2. **Radarstasjonene.** Bygget, se under.
-3. **Fiendens radio.** Ferdigskrevne meldinger som tale, utløst av det fienden faktisk gjør.
+3. **Oppdraget og fiendens radio.** Bygget, se under.
 4. **Flere fiender.** Tre skip med hvert sitt område, og ny balanse.
 
-## Nå: reisen nordover
+## Nå: den savnede soldaten
 
-Ett luftskip skal fra rad 23 nederst til rad 1 øverst, 107 nm unna. Sju depoter og to allierte radarstasjoner er kjent. Fire skjulte, fiendtlige stasjoner og ett fremmed skip vokter veien. Kartet er vunnet når skipet når den øverste raden, og tapt hvis det fremmede skipet tar igjen spilleren eller skyter ned skipet. Rett fram i full fart tar det 5,4 timer i spillet, eller knapt elleve minutter ved 1×.
+Ett luftskip starter på basen i rad 23, skal finne en soldat i den nordlige delen av kartet og fly tilbake. Sju depoter, to allierte radarstasjoner og området soldaten er i, er kjent. Fire skjulte, fiendtlige stasjoner og ett fremmed skip vokter veien. Kartet er tapt hvis det fremmede skipet tar igjen spilleren eller skyter ned skipet. En tur tar rundt ti timer i spillet: 20 minutter ved 1×, eller 5 ved 4×.
+
+### Oppdraget
+
+Oppdraget er bestemt av Jakob. Hvordan letingen virker, og alle tallene, er forslag.
+
+- En gul, stiplet sirkel med radius 12 nm viser området soldaten er i. Soldaten er alltid inne i den, men sjelden i midten.
+- Soldaten har en nødsender på en egen, oppgitt frekvens. Viseren for signalet stiger jo nærmere skipet er, fra 25 nm. Kartet kan derfor løses med bare radioen, men da hører ikke spilleren på fienden.
+- Infrarødt ser soldaten som en varmekilde på 4 nm, en drone på 3 nm og skipet på 1,5 nm. Når skipet eller en drone har sett soldaten, vises stedet på kartet i stedet for sirkelen.
+- Skipet plukker opp soldaten av seg selv innen 1 nm, når det flyr 6 knop eller saktere. Flyr det for fort, sier topplinja fra.
+- Med soldaten om bord lyser basen gult. Kartet er vunnet når skipet er innen 1 nm av den.
 
 ### Depoter og oppgraderinger
 
@@ -92,7 +103,7 @@ Fordelingen og tallene er forslag.
 - Skipet starter med radio, tre narremål og vanlig skrog. De andre verktøyene er synlige, men låst, og raden sier hvilken rute depotet med systemet er i.
 - Hvert depot har én fast oppgradering, som står på kartet med tegn og navn. Spilleren velger altså rute, ikke oppgradering.
 - Det første depotet ligger 8 til 10 nm rett foran skipet, og gir lytting og nøkkelen til fiendens kode.
-- De seks andre ligger to og to på hver side videre nordover. Hvilket som gir hva, er tilfeldig for hvert kart.
+- De seks andre ligger to og to på hver side videre nordover, alle på den sørlige halvdelen. Hvilket som gir hva, er tilfeldig for hvert kart.
 
 | Oppgradering | Gir |
 | --- | --- |
@@ -112,9 +123,9 @@ Fordelingen og tallene er forslag.
 
 At de finnes, at bildet til de allierte vises, og at de fientlige er skjult, har Jakob bestemt. Resten er forslag.
 
-- Det er to allierte stasjoner, sør på kartet og nær midten. De står på kartet fra start, med rekkevidde (14 nm), stråle og ekko i grønt. De vises i alle faner, for de er ikke et instrument om bord.
+- Det er to allierte stasjoner, én mellom depotene og én midt på kartet. De står på kartet fra start, med rekkevidde (14 nm), stråle og ekko i grønt. De vises i alle faner, for de er ikke et instrument om bord.
 - En alliert stasjon viser det fremmede skipet og missiler. Den melder ikke skipet til spilleren eller depotene, og den avslører ikke spilleren.
-- Det er fire fiendtlige stasjoner: én sør for midten, to ved siden av hverandre nord for midten, og én nær målet. Plassen varierer litt fra kart til kart.
+- Det er fire fiendtlige stasjoner: én mellom de nordligste depotene, to ved siden av hverandre nord for midten, og én nær toppen. Soldaten er minst 6 nm fra dem. Plassen varierer litt fra kart til kart.
 - En fiendtlig stasjon ser spilleren på 10 nm, og kan høres på 24 nm med lytting. Hver radar har sin egen peilelinje. Siden stasjonen står stille, krysser linjene hverandre der den er.
 - Ser den spilleren, flyr det fremmede skipet mot stedet, uansett hvor langt unna det er. Med lytting om bord får spilleren et varsel. Uten får spilleren ikke vite det.
 - Stasjonen kommer på kartet når skipet er innen 4 nm eller en drone innen 3 nm. Da vises rekkevidden som en rød, stiplet sirkel i alle faner. Før det kan radaren om bord gi et vanlig ekko av den.
@@ -135,7 +146,7 @@ At de finnes, at bildet til de allierte vises, og at de fientlige er skjult, har
 
 ### Kartet
 
-- Kartet viser landskapet, skipet, kursstripa og målet, depotene og det spilleren kan se: vrak, og et fremmed skip mens det er på synsavstand av skipet eller en drone.
+- Kartet viser landskapet, skipet, kursstripa, basen, søkeområdet eller soldaten, depotene og det spilleren kan se: vrak, og et fremmed skip mens det er på synsavstand av skipet eller en drone.
 - Egne droner, missiler og narremål vises også. Et missil mot spilleren vises når det er nær nok til å se.
 - Landskapet lages av frøet til kartet og er bare til å se på. Det gjør at spilleren ser at skipet flytter seg.
 - Kolonne A til X og rad 1 til 24 vises med tynne linjer, og navnene følger kanten av skjermen. Det er de samme rutene som radioen bruker.
@@ -151,7 +162,6 @@ At de finnes, at bildet til de allierte vises, og at de fientlige er skjult, har
 - Siktet til verktøyet skiva er koblet til, er tydelig. Det er det også i fire sekunder etter at en avstand er endret.
 - Når fanen åpnes, skiva kobles om eller avstanden endres, zoomer kartet ut hvis siktet rekker lenger enn det viser. Det varer til fanen byttes. Flytter eller zoomer spilleren kartet selv, blir det som det er.
 - Radarstasjonene spilleren kjenner, vises med rekkevidde i alle faner.
-- Målet er alt nord for en gul linje under rad 1.
 - «Whole map» viser hele kartet, så ruta kan planlegges. «Follow ship» går tilbake til skipet med samme zoom som før. Dette er et forslag.
 - Kartet har ingen beskjeder. De kommer i topplinja.
 - En rød pil peker inn mot skipet fra den kanten et missil kommer. Den vises i alle faner, og følger det spilleren vet: der missilet er sett, der søkeren høres, eller retningen fra varselet.
@@ -159,21 +169,21 @@ At de finnes, at bildet til de allierte vises, og at de fientlige er skjult, har
 
 ### Topplinja
 
-- Den viser de to oppgitte frekvensene, og under dem den siste meldingen på frekvensen radioen står på. Et trykk åpner Radio.
+- Den viser de tre oppgitte frekvensene, og under dem den siste meldingen på frekvensen radioen står på. Et trykk åpner Radio.
 - En ny radiomelding lyser gult i fire sekunder. Et varsel, for eksempel et nytt system om bord, lyser gult i fem sekunder i stedet for radiomeldingen.
 - Et missil på vei gjør linja rød. Det står til missilet er borte, eller til et nyere varsel kommer.
-- Fra start står det hvor skipet skal, og hvordan kursen og farten settes, til skipet er i fart eller den første meldingen kommer.
+- Fra start står det hvor skipet skal, og hvordan kursen og farten settes, til skipet er i fart.
 - Høyden er fast, så kartet ikke flytter seg.
 
 ### Slutten på et kart
 
-- Spillet stopper når kartet er vunnet eller tapt, og en sluttskjerm viser årsaken, tiden, antall besøkte depoter, om fienden er ødelagt, og skroget.
+- Spillet stopper når kartet er vunnet eller tapt, og en sluttskjerm viser årsaken, tiden, om soldaten er reddet, antall besøkte depoter, om fienden er ødelagt, og skroget.
 - «Se på kartet» lukker den. «Nytt kart» ligger da nederst til venstre.
 
 ### Menyen
 
 - Menyknappen ligger øverst til høyre. Spillet står stille mens menyen er åpen, og fortsetter i samme fart etterpå.
-- Menyen har «Fortsett», «Nytt kart» og en kort hjelp til kartet, fanene og radioen. «Nytt kart» krever to trykk, siden det ikke kan angres.
+- Menyen har «Fortsett», lyd av og på, «Nytt kart» og en kort hjelp til kartet, fanene og radioen. «Nytt kart» krever to trykk, siden det ikke kan angres.
 
 ### Markeringer
 
@@ -191,21 +201,27 @@ At de finnes, at bildet til de allierte vises, og at de fientlige er skjult, har
 - **Sektor** søker i 60° i stedet for rundt. Strålen kommer tilbake oftere, og et skip utenfor sektoren hører ikke radaren. Den rettes med gradeskiva og følger skipet.
 - Et missil gir ekko som alt annet, men spillet varsler når det første kommer.
 
-### Kodede meldinger
+### Radioen til fienden
 
-- Det fremmede skipet sender på sin egen frekvens, hvert tiende minutt under patrulje og hvert femte under jakt. Meldingen har to deler: ruta det er i, og ruta det skal til.
-- Det første depotet på reisen gir nøkkelen, som leser hele meldingen, også de gamle i loggen. Dette erstatter to nøkler.
-- Uten nøkkel vises bare koden. Den flytter kolonne og rad like mye hele spillet, så en spiller som vet hvor skipet er samtidig, kan knekke den selv.
-- Radioen tar bare én frekvens om gangen. Spilleren velger derfor mellom operasjonen og fienden.
+At den er tale på engelsk med sjargong og humor, og noen ganger oppgir steder, har Jakob bestemt. Ordene, kallenavnene og tallene er forslag.
+
+- Skipet («Big Goose») og de fiendtlige stasjonene («the shack») deler én frekvens. Alt de sier, kommer av noe som skjer: de er på patrulje, hører radaren til spilleren, blir varslet av en stasjon, leter, ser spilleren, skyter, treffer, bommer, skyter ned en drone, oppdager et missil eller gir opp.
+- Rutinemeldinger kommer hvert tiende minutt i spillet, og hvert femte under jakt. Hver tredje på patrulje er fra en stasjon. Annenhver rutinemelding oppgir ruta til senderen, og kan derfor røpe en skjult stasjon. En stasjon som ser spilleren, et skip som svarer, og et skip som gir opp, oppgir den alltid.
+- Det samme sies ikke igjen før etter fire minutter.
+- Det første depotet på reisen gir nøkkelen, som også leser de gamle meldingene i loggen. Uten nøkkel vises bare bokstavgrupper, og talen er forvrengt. Den gamle koden, som kunne knekkes, er fjernet, siden meldingene ikke lenger bare er to ruter.
+- Hver type melding har to til fem formuleringer i `src/view/radio/lines.json`. Simuleringen velger hva som sies, og visningen velger ordene.
+- Talen er spilt inn på forhånd med to syntetiske stemmer (Kokoro, åpen kildekode) av `tools/make-voices.py`. Spillet bruker ingen modell mens det kjører. Stemmene kan byttes med ekte opptak uten å endre koden.
+- Lyden går gjennom et smalt lydbånd med sus. Den stopper når spillet står stille eller radioen stilles bort, og kan slås av i menyen. Nødsenderen piper raskere jo nærmere skipet er.
+- Radioen tar bare én frekvens om gangen. Spilleren velger derfor mellom operasjonen, fienden og nødsenderen.
 
 ### Radio
 
-- Radioen står på operasjonsfrekvensen fra start. Begge frekvensene er oppgitt i topplinja. De er nye for hvert kart.
+- Radioen står på operasjonsfrekvensen fra start. Alle tre frekvensene er oppgitt i topplinja. De er nye for hvert kart.
 - Frekvensen stilles med et hjul som ruller en skala under en fast nål. Hjulet hopper ikke til senderen. Viseren for signalet slår ut fra 0,5 MHz unna, og er på topp midt på senderen. Meldingene er tydelige innen 0,06 MHz.
 - Operasjonen melder hvert kvarter hvilken rute fienden er i. Lytter spilleren på en annen frekvens, går meldingen tapt. Meldingene om hvor depotene ligger, er fjernet.
 - Fanen viser hjulet, loggen og viseren for signalet.
 - Topplinja viser den siste meldingen i alle faner.
-- Loggen har meldinger fra begge frekvensene, nyeste først: de fire siste observasjonene og signalene fra fienden. Et trykk på en melding med en hel rute viser den på kartet.
+- Loggen har meldinger fra begge sider, nyeste først: ordren som gjelder, de fire siste observasjonene og de fire siste meldingene fra fienden. Et trykk på en melding med en hel rute viser den på kartet.
 - Nye meldinger lyser opp i topplinja i stedet for å dekke kartet med tekst.
 
 ### Infrarødt
@@ -213,7 +229,7 @@ At de finnes, at bildet til de allierte vises, og at de fientlige er skjult, har
 - Sensoren ser en sektor på 60°, og spilleren må selv velge hvor den peker.
 - Den sitter fast i skipet. Peker den 30° om babord, gjør den det også etter en sving. Kartet har fortsatt nord opp.
 - Den viser retning og hvor sterk varmen er, men ikke avstand eller hva kilden er.
-- Et skip og et missil synes på 8 nm. Depotene vises ikke, siden de er kjent.
+- Et skip og et missil synes på 8 nm, og soldaten på 4 nm. Depotene vises ikke, siden de er kjent.
 - Den er alltid på og avslører ikke skipet.
 
 ### Missiler
@@ -249,7 +265,7 @@ Dette er Claudes forslag til hva dronene gjør.
 
 ### Det fremmede skipet
 
-- Det starter ved et depot midt på kartet, og patruljerer rundt depotene spilleren ikke har passert ennå, bortsett fra det første. Det har radaren på i 20 minutter og av i 10.
+- Det starter ved et depot midt på kartet, og patruljerer rundt depotene og sine egne stasjoner. Det velger steder nord for spilleren til soldaten er om bord, og sør for spilleren etterpå. Det første depotet vokter det ikke. Det har radaren på i 20 minutter og av i 10.
 - Når radaren er på, kan spilleren høre den på 24 nm og få en retning.
 - Hører det spillerens radar, flyr det mot lyden. Det får bare en retning, slik spilleren også gjør.
 - Ser det spilleren, på 5 nm med radar eller 3 nm uten, flyr det rett mot spilleren.
@@ -305,24 +321,24 @@ Tallene ligger i `src/sim/config.ts`.
 - Ved full fart svinger skipet opptil 42° i minuttet. Svinghastigheten synker med farten, så svingen blir omtrent like vid uansett fart.
 - Ved 1× går det 30 sekunder i spillet per sekund på klokka, og ved 4× går det to minutter.
 - Radaren ser 4 til 12 nm og kan høres på det dobbelte. En runde tar to minutter i spillet.
-- Depotene etter det første ligger rundt 24 nm sør for midten, 3 nm nord for den og 30 nm nord for den, 10 til 28 nm til hver side.
+- Depotene etter det første ligger rundt 37, 22 og 7 nm sør for midten, 12 til 30 nm til hver side.
 - Skipet ser et annet skip på 3 nm.
 - Peilefeilen har et standardavvik på 3° og er aldri over 7°.
 
 ### Det vi vet om balansen
 
-Målt på 200 kart med radarstasjonene, med en automatisk spiller som flyr i full fart, slipper narremål og har fri ild når den har kanoner. Den flyr aldri rundt stasjonene. «Viker» vet alltid hvor det fremmede skipet er, og svinger unna på 6 nm. En ekte spiller vet mindre.
+Målt på 200 kart med en automatisk spiller som flyr i full fart, slipper narremål og har fri ild når den har kanoner. Den finner soldaten bare ved å svinge når signalet fra nødsenderen faller, og bruker ikke meldingene fra fienden. «Viker» vet alltid hvor det fremmede skipet er, og svinger unna på 6 nm. En ekte spiller vet mindre.
 
-| Rute | Vant uten å vike | Før stasjonene | Vant når den viker | Timer per seier |
+| Rute | Vant uten å vike | Fikk soldaten om bord | Vant når den viker | Timer per seier |
 | --- | --- | --- | --- | --- |
-| Rett nord | 53 % | 73 % | 79 % | 5,4 |
-| Bare det første depotet | 56 % | 73 % | 77 % | 5,5 |
-| Fire depoter, det nærmeste i hvert par | 88 % | 88 % | 94 % | 5,8 |
-| Alle sju | 80 % | 81 % | 91 % | 11,4 |
+| Rett til soldaten | 52 % | 71 % | 69 % | 9,6 |
+| Bare det første depotet | 50 % | 70 % | 68 % | 9,7 |
+| Fire depoter, det nærmeste i hvert par | 73 % | 88 % | 88 % | 10,6 |
+| Alle sju | 80 % | 82 % | 89 % | 16,8 |
 
-Stasjonene gjør det altså klart farligere å fly rett forbi depotene, mens den som tar fire av dem, klarer seg like godt som før. En del av forskjellen kan komme av at omveiene går utenom stasjonene midt på kartet.
+Depotene lønner seg altså, og den som tar fire av dem, bruker bare en time mer. Letingen tok 54 minutter i spillet i snitt, knapt to minutter ved 1×, fra signalet var tydelig til soldaten var om bord. Andel som fikk soldaten om bord, er målt uten å vike.
 
-Målingene videre er fra det gamle målet, der spilleren lette etter tre skjulte depoter.
+Målingene videre er fra det første målet, derMålingene videre er fra det gamle målet, der spilleren lette etter tre skjulte depoter.
 
 Målt på 100 kart etter at jammingen ble fjernet, med en automatisk spiller som følger rutene fra radioen og slipper narremål:
 
@@ -427,6 +443,8 @@ Første utgave hadde også drivstoff og peilelinjer. Koden ligger i commit `d84c
 
 Drivstoff kom tilbake i commit `34da5f5`, med en ring for rekkevidden, forbruk som steg med farten, og påfyll på depotene. Jakob droppet det inntil videre. En stille spiller som ikke fulgte med på tanken, gikk tom på 31 % av 100 kart i full fart og 18 % i halv.
 
+Et tidligere mål var å nå den øverste raden på kartet. Siste utgave ligger i commit `d3677b2`.
+
 Første mål var å finne tre skjulte depoter, der radioen ga kolonne og rad i to meldinger og nøklene kom fra de to første depotene. Siste utgave ligger i commit `b41f98b`.
 
 Det vi lærte: å krysse peilinger vant 94 % av 200 kart, mens å bare følge siste signal vant 92 %. Krysspeiling må lønne seg mer hvis den skal være kjernen i spillet.
@@ -442,10 +460,11 @@ Kartet er et dempet landskap sett ovenfra, med mørk petroleumsfarge rundt. Gult
 - Skal operasjonen bare melde fiender som en alliert stasjon ser? Nå melder den alltid hvor det fremmede skipet er.
 - Hva skal dronene gjøre? Nå speider de. De kan også angripe, eller lure det fremmede skipet bort.
 - Er det for lett å følge skipet når koden først kan leses?
+- Skal soldaten også svare på radioen med tale?
 - Er tre narremål og ett treff med skade passe vanskelig?
 - Hvor tregt skal skipet svare på ny kurs og fart?
 - Skal skipet kunne gå bakover?
 
 ## Ikke bygget ennå
 
-Lagring, lyd, flere skip og vær er ikke med. Landskapet påvirker ikke spillet. På radaren mangler peilelinje og avstandsring til måling, og følging av mål. Lukkes appen, starter skipet på nytt.
+Lagring, annen lyd enn radioen, flere skip og vær er ikke med. Landskapet påvirker ikke spillet. På radaren mangler peilelinje og avstandsring til måling, og følging av mål. Lukkes appen, starter skipet på nytt.

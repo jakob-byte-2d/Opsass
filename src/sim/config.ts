@@ -18,12 +18,28 @@ export const CONFIG = {
   turnEaseSeconds: 12,
 
   /** Avstander er i nautiske mil. */
-  /** Reisen går fra syd til nord. Kartet er vunnet når skipet når den øverste raden. */
-  journey: {
-    /** Nesten nederst på kartet. y vokser sørover, og 0 er midt på. */
-    start: { x: 0, y: 52.5 },
-    /** Så mange rader øverst regnes som målet. */
-    goalRows: 1,
+  /** Oppdraget: finn soldaten nord på kartet, og fly tilbake til basen. */
+  mission: {
+    /** Skipet starter på basen, nesten nederst på kartet. y vokser sørover, og 0 er midt på. */
+    base: { x: 0, y: 52.5 },
+    /** Soldaten er mellom disse, og høyst så langt til siden for midten. */
+    north: -48,
+    south: -25,
+    side: 35,
+    /** Minste avstand til en fiendtlig radarstasjon. */
+    stationGap: 6,
+    /** Søkeområdet er en sirkel. Soldaten er høyst `searchError` fra midten av den. */
+    searchRadius: 12,
+    searchError: 9,
+    /** Så langt unna høres nødsenderen. */
+    beaconRange: 25,
+    sightRange: 1.5,
+    /** Så langt unna synes soldaten på infrarødt. */
+    heatRange: 4,
+    pickupRange: 1,
+    /** Litt over «Slow», så skipet ikke må ned på nøyaktig 6 knop. */
+    pickupSpeed: 6.5,
+    homeRange: 1,
   },
 
   depots: {
@@ -33,10 +49,10 @@ export const CONFIG = {
     /** Så mange grader kan det ligge til siden for nord. */
     firstSpread: 20,
     /** De andre ligger to og to, ett på hver side, rundt disse stedene fra syd til nord. */
-    bands: [24, -3, -30],
-    bandSpread: 5,
-    sideMin: 10,
-    sideMax: 28,
+    bands: [37, 22, 7],
+    bandSpread: 2,
+    sideMin: 12,
+    sideMax: 30,
     /** Så nær må skipet være for å legge til. */
     dockRange: 1,
   },
@@ -51,14 +67,14 @@ export const CONFIG = {
     /** Minste avstand til et depot. */
     depotGap: 9,
     spread: 3,
-    /** Fra syd til nord. De fientlige ligger mellom depotene, så veien rett nord er voktet. */
+    /** Fra syd til nord. Én fiendtlig vokter veien mellom depotene, og resten vokter nord. */
     zones: [
-      { side: 'ally', y: 35, from: -18, to: 18 },
-      { side: 'enemy', y: 11, from: -14, to: 14 },
-      { side: 'ally', y: -3, from: -5, to: 5 },
-      { side: 'enemy', y: -17, from: -24, to: -6 },
-      { side: 'enemy', y: -17, from: 6, to: 24 },
-      { side: 'enemy', y: -43, from: -14, to: 14 },
+      { side: 'ally', y: 29, from: -6, to: 6 },
+      { side: 'enemy', y: 14, from: -6, to: 6 },
+      { side: 'ally', y: -4, from: -8, to: 8 },
+      { side: 'enemy', y: -17, from: -28, to: -8 },
+      { side: 'enemy', y: -17, from: 8, to: 28 },
+      { side: 'enemy', y: -40, from: -14, to: 14 },
     ],
   },
 
@@ -110,15 +126,24 @@ export const CONFIG = {
     bandwidth: 500,
     /** Tid mellom hver melding fra operasjonen om hvor fienden er sett. */
     messageSeconds: 900,
-    /** Så mange observasjoner av fienden, og så mange signaler fra den, husker loggen. */
+    /** Så mange observasjoner av fienden, og så mange meldinger fra den, husker loggen. */
     loggedSightings: 4,
   },
 
-  /** De kodede meldingene til det fremmede skipet. */
+  /** Radioen til fienden. */
   codes: {
+    /** Tid mellom rutinemeldingene. */
     patrolSeconds: 600,
-    /** Under jakt melder det oftere. */
+    /** Under jakt melder skipet oftere. */
     huntSeconds: 300,
+    /** Så mange rutinemeldinger går det mellom hver fra en radarstasjon. */
+    stationTurn: 3,
+    /** Rutinemeldingen utgår hvis noen har sagt noe så nylig. */
+    quietSeconds: 150,
+    /** Så lenge går det før det samme kan sies igjen. */
+    repeatSeconds: 240,
+    /** Hvor ofte senderen sier hvor den er. 1 er hver gang, 2 er hver andre. */
+    tellsPosition: { patrol: 2, station: 2, tracked: 1, respond: 1, search: 2, lost: 1 },
   },
 
   infrared: {

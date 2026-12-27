@@ -182,9 +182,11 @@ header {
 
 .given {
   display: flex;
-  gap: 12px;
+  justify-content: space-between;
+  gap: 6px;
+  max-width: 270px;
   color: var(--muted);
-  font-size: 13px;
+  font-size: 12px;
   white-space: nowrap;
 }
 

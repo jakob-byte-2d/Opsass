@@ -6,13 +6,20 @@ import {
   pointAlong,
   type Point,
 } from './geometry';
-import { createCodedStation, receiveCoded, type CodedStation } from './codes';
+import {
+  createCodedStation,
+  receiveCoded,
+  say,
+  type ChatterKind,
+  type CodedStation,
+  type Intercept,
+} from './codes';
 import { advanceDrones, type Hangar } from './drones';
 import { advanceGuns, createGuns, type Battery, type Guns, type Salvo } from './guns';
 import { watchHeat } from './infrared';
 import type { Mark } from './marks';
-import { cellCorner } from './grid';
 import { advanceMissiles, type Launcher, type Missile } from './missiles';
+import { advanceMission, createMission, isRescued, type Mission } from './mission';
 import {
   beamPasses,
   createOwnRadar,
@@ -21,7 +28,7 @@ import {
   type OwnRadar,
   type Radar,
 } from './radar';
-import { createRadio, receiveRadio, type Radio } from './radio';
+import { createRadio, pickFrequency, receiveRadio, type Radio } from './radio';
 import { random, randomBetween, randomNormal, type RandomSource } from './random';
 import { advanceStations, placeStations, type Station } from './stations';
 import { advanceThreats, returnFire, type Decoy, type Threat } from './threats';
@@ -90,6 +97,7 @@ export interface World {
   radio: Radio;
   /** Vinkelen er fra baugen til der sensoren peker. Positiv er styrbord. */
   infrared: { offset: number };
+  mission: Mission;
   depots: Depot[];
   stations: Station[];
   stranger: Stranger;
@@ -147,18 +155,29 @@ export type WorldEvent =
   /** En salve fra det fremmede skipet traff med så mange granater. */
   | { type: 'struck'; hits: number }
   | { type: 'shotDown' }
-  /** En kodet melding. Innholdet hentes fra `intercept()`. */
-  | { type: 'intercepted' }
+  /** En melding på frekvensen til fienden. */
+  | { type: 'intercepted'; intercept: Intercept }
+  /** Skipet eller en drone ser soldaten. */
+  | { type: 'located'; position: Point }
+  /** Skipet er ved soldaten, men flyr for fort. */
+  | { type: 'tooFast' }
+  | { type: 'aboard' }
   | { type: 'caught' };
 
 export function createWorld(seed: number): World {
   const source = { rngState: seed | 0 };
-  const vessel = createVessel({ ...CONFIG.journey.start });
+  const vessel = createVessel({ ...CONFIG.mission.base });
   const depots = placeDepots(source, vessel.position);
-  const stranger = createStranger(source, vessel.position, depots);
   const stations = placeStations(source, depots.map((d) => d.position));
+  const stranger = createStranger(source, depots, stations);
   const radio = createRadio(source);
   const coded = createCodedStation(source, [radio.operation]);
+  const mission = createMission(
+    source,
+    { ...CONFIG.mission.base },
+    stations.filter((s) => s.side === 'enemy').map((s) => s.position),
+    pickFrequency(source, [radio.operation, coded.frequency]),
+  );
   return {
     seed,
     rngState: source.rngState,
@@ -170,6 +189,7 @@ export function createWorld(seed: number): World {
     marks: [],
     radio,
     infrared: { offset: 0 },
+    mission,
     depots,
     stations,
     stranger,
@@ -228,10 +248,10 @@ function shuffle<T>(source: RandomSource, items: readonly T[]): T[] {
 }
 
 /** Det fremmede skipet begynner ved et av depotene midt på kartet, langt fra spilleren. */
-function createStranger(source: RandomSource, start: Point, depots: Depot[]): Stranger {
+function createStranger(source: RandomSource, depots: Depot[], stations: Station[]): Stranger {
   const middle = depots.filter((d) => Math.abs(d.position.y) < CONFIG.stranger.startWithin);
   const { position } = middle[Math.floor(random(source) * middle.length)];
-  const target = patrolPoint(source, depots, start);
+  const target = patrolPoint(source, guarded(depots, stations));
   const heading = bearingTo(position, target);
   const speed = CONFIG.stranger.patrolSpeed;
   return {
@@ -256,13 +276,23 @@ function createStranger(source: RandomSource, start: Point, depots: Depot[]): St
   };
 }
 
-/** Det vokter veien nordover, og velger derfor et depot spilleren ikke har passert. */
-function patrolPoint(source: RandomSource, depots: Depot[], player: Point): Point {
-  const ahead = depots.slice(1).filter((d) => d.position.y < player.y);
-  const guarded = ahead.length > 0 ? ahead : depots.slice(-2);
-  const { position } = guarded[Math.floor(random(source) * guarded.length)];
+/** Stedene det fremmede skipet vokter: depotene etter det første, og sine egne radarstasjoner. */
+function guarded(depots: Depot[], stations: Station[]): Point[] {
+  return [...depots.slice(1), ...stations.filter((s) => s.side === 'enemy')].map((p) => p.position);
+}
+
+function patrolPoint(source: RandomSource, places: Point[]): Point {
+  const position = places[Math.floor(random(source) * places.length)];
   const course = randomBetween(source, 0, 360);
   return pointAlong(position, course, randomBetween(source, 0, CONFIG.stranger.patrolRadius));
+}
+
+/** Det vokter veien foran spilleren: nordover til soldaten er om bord, og så sørover. */
+function nextPatrol(world: World): Point {
+  const { depots, stations, vessel, mission } = world;
+  const all = guarded(depots, stations);
+  const ahead = all.filter(({ y }) => (mission.aboardAt === null ? y < vessel.position.y : y > vessel.position.y));
+  return patrolPoint(world, ahead.length > 0 ? ahead : all);
 }
 
 /** Et vrak blir stående på kartet. Et skip vises bare mens skipet eller en drone ser det. */
@@ -275,16 +305,9 @@ export function sights({ stranger, vessel, hangar }: World): Sight[] {
   return [{ kind: stranger.destroyed ? 'wreck' : 'vessel', position, heading }];
 }
 
-/** Alt nord for denne linja er målet. */
-export const GOAL_LINE = cellCorner({ column: 0, row: CONFIG.journey.goalRows }).y;
-
-export function hasArrived({ vessel }: World): boolean {
-  return vessel.position.y <= GOAL_LINE;
-}
-
 /** Om kartet er vunnet eller tapt. Da står spillet stille. */
 export function isOver(world: World): boolean {
-  return world.defeat !== null || hasArrived(world);
+  return world.defeat !== null || isRescued(world);
 }
 
 /** Flytter spillet ett sekund fram. Endrer `world` og returnerer det som skjedde. */
@@ -298,6 +321,7 @@ export function advanceWorld(world: World): WorldEvent[] {
   advanceDrones(world, events);
   advanceThreats(world, events);
   if (world.defeat) return events;
+  advanceMission(world, events);
   sweepOwnRadar(world);
   sweepStrangerRadar(world, events);
   advanceStations(world, events);
@@ -321,10 +345,11 @@ function advanceStranger(world: World): void {
   const arrived = distance(vessel.position, stranger.target) < 0.5;
   if (stranger.hunt && (arrived || world.time - stranger.hunt.time > config.memorySeconds)) {
     stranger.hunt = null;
-    stranger.target = patrolPoint(world, world.depots, world.vessel.position);
+    stranger.target = nextPatrol(world);
+    say(world, 'lost', vessel.position);
     stranger.radarSwitch = world.time + config.radarOnSeconds;
   } else if (arrived) {
-    stranger.target = patrolPoint(world, world.depots, world.vessel.position);
+    stranger.target = nextPatrol(world);
   }
 
   if (stranger.hunt) {
@@ -377,11 +402,21 @@ export function measureBearing(world: World, from: Point, to: Point): number {
   return normalizeCourse(bearingTo(from, to) + error);
 }
 
+/** Det mannskapet sier på radioen når de får et nytt slags spor. */
+const REACTIONS: Record<Clue, ChatterKind> = {
+  station: 'respond',
+  heard: 'heard',
+  seen: 'spotted',
+  missile: 'seeker',
+  drone: 'drone',
+};
+
 export function hunt(world: World, clue: Clue, target: Point): void {
   const { stranger } = world;
   // Å se spilleren er det beste sporet, så et ferskt syn går foran alt annet.
   const fresh = stranger.hunt?.clue === 'seen' && world.time - stranger.hunt.time < 240;
   if (clue !== 'seen' && fresh) return;
+  if (stranger.hunt?.clue !== clue) say(world, REACTIONS[clue], stranger.vessel.position);
   stranger.hunt = {
     clue,
     time: world.time,
@@ -435,7 +470,7 @@ function lookOut(world: World, events: WorldEvent[]): void {
     events.push({ type: 'sighted' });
   }
   hunt(world, 'seen', here);
-  if (miles <= CONFIG.stranger.catchRange && !hasArrived(world)) {
+  if (miles <= CONFIG.stranger.catchRange && !isRescued(world)) {
     world.defeat = stranger.hunt!.startedBy;
     events.push({ type: 'caught' });
   }

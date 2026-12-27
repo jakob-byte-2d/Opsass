@@ -1,5 +1,6 @@
 import { CONFIG } from './config';
 import { cellOf, type Cell } from './grid';
+import { beaconStrength } from './mission';
 import { randomBetween, type RandomSource } from './random';
 import type { World, WorldEvent } from './world';
 
@@ -53,12 +54,21 @@ export function isTunedTo({ radio }: World, sender: number): boolean {
   return Math.abs(radio.frequency - sender) <= clearWithin;
 }
 
-/** Fra 0 (bare støy) til 1 (midt på en sender). */
+/** Fra 0 (bare støy) til 1 (midt på en sender). Nødsenderen er svakere jo lenger unna den er. */
 export function radioStrength(world: World): number {
-  const senders = [world.radio.operation];
-  if (!world.stranger.destroyed) senders.push(world.coded.frequency);
-  const gaps = senders.map((frequency) => Math.abs(frequency - world.radio.frequency));
-  return Math.max(0, 1 - Math.min(...gaps, bandwidth) / bandwidth);
+  const { radio, coded, mission, stranger, stations } = world;
+  const isEnemyLeft = !stranger.destroyed || stations.some((s) => s.side === 'enemy');
+  const senders = [
+    { frequency: radio.operation, power: 1 },
+    { frequency: coded.frequency, power: isEnemyLeft ? 1 : 0 },
+    { frequency: mission.beacon, power: beaconStrength(world) },
+  ];
+  return Math.max(
+    ...senders.map(({ frequency, power }) => {
+      const gap = Math.abs(frequency - radio.frequency);
+      return power * Math.max(0, 1 - gap / bandwidth);
+    }),
+  );
 }
 
 /** Operasjonen melder hvor fienden er sett. Lytter spilleren et annet sted, går meldingen tapt. */

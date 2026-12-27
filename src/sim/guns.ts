@@ -1,3 +1,4 @@
+import { say } from './codes';
 import { CONFIG } from './config';
 import { bearingTo, distance, normalizeCourse, pointAlong, type Point } from './geometry';
 import { randomNormal } from './random';
@@ -54,6 +55,7 @@ function fire(world: World, battery: Battery, own: boolean): void {
   const course = bearingTo(origin, target);
   battery.stock -= 1;
   battery.readyAt = world.time + config.reloadSeconds;
+  if (!own) say(world, 'salvo', origin);
   world.salvos.push({
     own,
     origin,
