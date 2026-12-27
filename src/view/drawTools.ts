@@ -74,7 +74,7 @@ function drawCoverage({ ctx, camera, adjusted }: MapView, world: World, tool: To
 
 /** Kanonene dekker en ring rundt skipet. */
 function drawGunRange({ ctx, camera }: MapView, world: World): void {
-  ctx.strokeStyle = ctx.fillStyle = PALETTE.ink;
+  ctx.strokeStyle = ctx.fillStyle = PALETTE.paper;
   ctx.lineWidth = 2.5;
   ctx.globalAlpha = FAINT;
   circle(ctx, CONFIG.guns.range * camera.scale, camera.toScreen(world.vessel.position));

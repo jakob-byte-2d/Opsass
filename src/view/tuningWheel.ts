@@ -1,6 +1,6 @@
 import { CONFIG } from '../sim/config';
 import { formatFrequency } from './format';
-import { PALETTE } from './palette';
+import { FONT, PALETTE } from './palette';
 import { RollingScale } from './rollingScale';
 
 const { minFrequency, maxFrequency, tuneStep } = CONFIG.radio;
@@ -35,7 +35,7 @@ export class TuningWheel extends RollingScale {
     const middle = width / 2;
     const first = Math.max(minFrequency, Math.ceil((shown - middle / scale) / TICK - 1) * TICK);
     const last = Math.min(maxFrequency, shown + middle / scale + TICK);
-    ctx.font = '13px B612, system-ui, sans-serif';
+    ctx.font = `13px ${FONT}`;
     ctx.fillStyle = PALETTE.tape;
     for (let mark = first; mark <= last; mark += TICK) {
       const x = middle + (mark - shown) * scale;

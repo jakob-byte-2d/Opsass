@@ -1,7 +1,8 @@
 import type { Upgrade } from '../sim/upgrades';
 import type { Depot } from '../sim/world';
 import type { MapView } from './drawMap';
-import { PALETTE } from './palette';
+import { signPlace } from './facility';
+import { FONT, PALETTE } from './palette';
 import { UPGRADE_NAMES } from './tools';
 
 /** Tegnene er laget i en rute på 24, som i en ikonfil. */
@@ -24,7 +25,7 @@ const RADIUS = 15;
 
 /** Et depot med tegn og navn for det det gir. Et depot skipet har vært ved, er svakt og uten navn. */
 export function drawDepot({ ctx, camera }: MapView, { position, upgrade, visited }: Depot): void {
-  const p = camera.toScreen(position);
+  const p = signPlace(camera, position, 'depot');
   ctx.save();
   ctx.globalAlpha = visited ? 0.5 : 1;
   ctx.translate(p.x, p.y);
@@ -43,11 +44,11 @@ export function drawDepot({ ctx, camera }: MapView, { position, upgrade, visited
   ctx.stroke(ICONS[upgrade]);
   ctx.restore();
   if (!visited) {
-    ctx.font = '700 12px B612, system-ui, sans-serif';
+    ctx.font = `700 12px ${FONT}`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'top';
-    ctx.strokeStyle = PALETTE.paper;
-    ctx.fillStyle = PALETTE.ink;
+    ctx.strokeStyle = PALETTE.ink;
+    ctx.fillStyle = PALETTE.paper;
     ctx.lineWidth = 3;
     ctx.strokeText(UPGRADE_NAMES[upgrade], 0, RADIUS + 4);
     ctx.fillText(UPGRADE_NAMES[upgrade], 0, RADIUS + 4);

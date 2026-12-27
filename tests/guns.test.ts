@@ -40,7 +40,7 @@ function hitsPerSalvo(miles: number): number {
 
 describe('kanonene', () => {
   test('skyter selv på et skip innen rekkevidde, og treffer oftere på kort hold', () => {
-    const [near, middle, far] = [0.8, 1.5, 2.8].map(hitsPerSalvo);
+    const [near, middle, far] = [1.6, 3, 5.6].map(hitsPerSalvo);
     expect(near).toBeGreaterThan(middle);
     expect(middle).toBeGreaterThan(far);
     expect(far).toBeGreaterThan(0.2);
@@ -53,7 +53,7 @@ describe('kanonene', () => {
   });
 
   test('holder ilden når de får beskjed om det', () => {
-    const world = worldWithStranger(1.5);
+    const world = worldWithStranger(3);
     setFreeFire(world, false);
     run(world, 60);
     expect(world.guns.stock).toBe(guns.startStock);
@@ -63,7 +63,7 @@ describe('kanonene', () => {
   });
 
   test('må lades mellom hver salve, og går tomme', () => {
-    const world = worldWithStranger(2.8);
+    const world = worldWithStranger(5.6);
     world.strangers[0].hull = 1000;
     run(world, guns.reloadSeconds);
     expect(world.guns.stock).toBe(guns.startStock - 1);
@@ -74,7 +74,7 @@ describe('kanonene', () => {
   });
 
   test('ødelegger skipet etter nok treff, og melder hver salve', () => {
-    const world = worldWithStranger(1);
+    const world = worldWithStranger(2);
     const events = run(world, 300).map((e) => e.type);
     expect(world.strangers[0].destroyed).toBe(true);
     expect(events).toContain('salvo');
@@ -85,7 +85,7 @@ describe('kanonene', () => {
   });
 
   test('det fremmede skipet skyter tilbake, og skroget tåler ikke alt', () => {
-    const world = worldWithStranger(0.9);
+    const world = worldWithStranger(1.8);
     world.guns.stock = 0;
     world.strangers[0].guns.stock = 8;
     const events: string[] = [];
@@ -109,7 +109,7 @@ describe('kanonene', () => {
       run(world, 40);
       return 8 - world.strangers[0].guns.stock;
     };
-    expect(shots(2)).toBe(2);
+    expect(shots(4)).toBe(2);
     expect(shots(guns.range + 0.3)).toBe(0);
   });
 });

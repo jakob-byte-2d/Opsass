@@ -1,7 +1,7 @@
 import { say } from './codes';
 import { CONFIG } from './config';
 import { bearingTo, distance, normalizeCourse, type Point } from './geometry';
-import { addEcho, beamPasses } from './radar';
+import { addEcho, beamPasses, reportContact } from './radar';
 import { randomBetween, type RandomSource } from './random';
 import { has } from './upgrades';
 import { afloat, hear, hunt, type World, type WorldEvent } from './world';
@@ -43,7 +43,7 @@ export function knownStations(world: World): Station[] {
 
 export function advanceStations(world: World, events: WorldEvent[]): void {
   for (const station of world.stations) {
-    if (station.side === 'ally') share(world, station);
+    if (station.side === 'ally') share(world, station, events);
     else {
       watch(world, station, events);
       discover(world, station, events);
@@ -58,13 +58,13 @@ function sweeps({ beam, position }: Station, target: Point, miles: number): bool
 }
 
 /** En alliert stasjon sender ekkoene sine til spilleren. Den kjenner igjen sine egne og melder dem ikke. */
-function share(world: World, station: Station): void {
+function share(world: World, station: Station, events: WorldEvent[]): void {
   const paint = (target: Point): boolean => {
     if (!sweeps(station, target, config.allyRange)) return false;
     addEcho(world, station.position, target, config.allyRange, true);
     return true;
   };
-  for (const { vessel } of afloat(world)) paint(vessel.position);
+  for (const stranger of afloat(world)) if (paint(stranger.vessel.position)) reportContact(world, stranger, events);
   for (const threat of world.threats) if (paint(threat.position)) threat.echoed = true;
 }
 

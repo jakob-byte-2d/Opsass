@@ -14,7 +14,8 @@ interface Entry {
   text: string;
   time: number;
   cell: Cell | null;
-  isCipher?: boolean;
+  /** Topplinja viser den ikke når varselet er over. */
+  isLogOnly?: boolean;
 }
 
 interface RadioActions {
@@ -56,8 +57,7 @@ export class RadioPanel {
     showGiven(this.beacon, world.mission.beacon, isTunedTo(world, world.mission.beacon));
 
     this.entries = entries(world);
-    // Koden sier ikke noe uten nøkkel, så den står bare i loggen.
-    const message = this.entries.find((entry) => !entry.isCipher)!;
+    const message = this.entries.find((entry) => !entry.isLogOnly)!;
     this.lineText.textContent = `${capital(formatAge(world.time - message.time))}: ${message.text}`;
     this.showLog(world);
   }
@@ -115,9 +115,13 @@ function entries(world: World): Entry[] {
   );
 }
 
+export function contactText(cell: Cell): string {
+  return `Radar picked up an enemy ship at ${formatCell(cell)}`;
+}
+
 function operationEntries(world: World): Entry[] {
-  const seen = world.radio.log.map(({ time, cell }) => ({ text: `Enemy seen at ${formatCell(cell)}`, time, cell }));
-  return [order(world), ...seen].sort((a, b) => b.time - a.time);
+  const contacts = world.contacts.map(({ time, cell }) => ({ text: contactText(cell), time, cell, isLogOnly: true }));
+  return [order(world), ...contacts];
 }
 
 /** Ordren blir stående i loggen så lenge den gjelder. */
@@ -133,7 +137,8 @@ function order({ mission }: World): Entry {
 }
 
 function fromEnemy({ cipher, message, time }: Intercept): Entry {
-  if (!message) return { text: `Encrypted: ${cipher}`, time, cell: null, isCipher: true };
+  // Koden sier ikke noe uten nøkkel.
+  if (!message) return { text: `Encrypted: ${cipher}`, time, cell: null, isLogOnly: true };
   return { text: lineOf(message), time, cell: message.cell };
 }
 

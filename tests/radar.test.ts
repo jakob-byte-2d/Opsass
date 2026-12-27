@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { CONFIG } from '../src/sim/config';
 import { pointAlong, turnBetween } from '../src/sim/geometry';
+import { cellOf } from '../src/sim/grid';
 import { aimSector, heardAt, setRadar, setReach, setSector, type Echo } from '../src/sim/radar';
 import { advanceWorld, sights, type World } from '../src/sim/world';
 import { equippedWorld } from './helpers';
@@ -73,9 +74,34 @@ describe('ekko', () => {
   });
 
   test('kommer ikke fra et mål utenfor rekkevidden', () => {
-    const world = worldWith(90, 6.5);
-    setReach(world, 6);
+    const world = worldWith(90, 13);
+    setReach(world, 12);
     expect(collect(world, 5 * ROUND)).toEqual([]);
+  });
+});
+
+describe('beskjed om et skip på radaren', () => {
+  const contacts = (world: World, seconds: number) =>
+    Array.from({ length: seconds }, () => advanceWorld(world)).flat().filter((e) => e.type === 'contact');
+
+  test('kommer én gang så lenge radaren har det, og igjen når det har vært borte en stund', () => {
+    const world = worldWith(0, 900);
+    expect(contacts(world, 3 * ROUND)).toEqual([]);
+    placeStranger(world, 90, 10);
+    const cell = cellOf(world.strangers[0].vessel.position);
+    expect(contacts(world, radar.contactSeconds + 5 * ROUND)).toEqual([{ type: 'contact', cell }]);
+    expect(world.contacts).toEqual([{ time: expect.any(Number), cell }]);
+    placeStranger(world, 90, 900);
+    expect(contacts(world, radar.contactSeconds + ROUND)).toEqual([]);
+    placeStranger(world, 90, 10);
+    expect(contacts(world, 2 * ROUND)).toHaveLength(1);
+  });
+
+  test('kommer ikke når radaren er av', () => {
+    const world = worldWith(0, 900);
+    setRadar(world, false);
+    placeStranger(world, 90, 10);
+    expect(contacts(world, 5 * ROUND)).toEqual([]);
   });
 });
 
@@ -83,13 +109,13 @@ describe('rekkevidde', () => {
   test('lenger gjør at radaren høres lenger unna', () => {
     const hears = (reach: number) => {
       const world = worldWith(0, 900);
-      placeStranger(world, 90, 15);
+      placeStranger(world, 90, 30);
       setReach(world, reach);
       collect(world, ROUND + 1);
       return world.strangers[0].hunt !== null;
     };
     expect(hears(radar.range)).toBe(true);
-    expect(hears(6)).toBe(false);
+    expect(hears(12)).toBe(false);
     expect(heardAt(radar.range)).toBe(radar.exposureRange);
   });
 
@@ -117,7 +143,7 @@ describe('sektor', () => {
   test('blir ikke hørt av et skip utenfor sektoren', () => {
     const hears = (sector: number) => {
       const world = worldWith(0, 900);
-      placeStranger(world, 90, 15);
+      placeStranger(world, 90, 30);
       aimSector(world, sector);
       collect(world, 2 * ROUND);
       return world.strangers[0].hunt !== null;

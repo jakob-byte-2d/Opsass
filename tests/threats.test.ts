@@ -14,7 +14,7 @@ function run(world: World, seconds: number): WorldEvent['type'][] {
     .flat()
     .map((e) => e.type)
     // Radioen og infrarødt er ikke det som testes her.
-    .filter((type) => type !== 'heat' && type !== 'message');
+    .filter((type) => type !== 'heat' && type !== 'contact');
 }
 
 function emptyWorld(seed = 1): World {
@@ -54,8 +54,8 @@ function addThreat(world: World, miles: number, seekFrom: number): Threat {
 
 /** Skipet flyr nordover i full fart. */
 function sail(world: World): void {
-  world.vessel.speed = 20;
-  orderSpeed(world.vessel, 20);
+  world.vessel.speed = 80;
+  orderSpeed(world.vessel, 80);
 }
 
 const untilSeconds = (miles: number) => Math.ceil((miles / threats.speed) * 3600);
@@ -63,17 +63,17 @@ const untilSeconds = (miles: number) => Math.ceil((miles / threats.speed) * 3600
 describe('det fremmede skipet skyter', () => {
   test('etter å ha hørt radaren en stund, men ikke etter et kort søk', () => {
     const long = emptyWorld();
-    placeStranger(long, 90, 15);
+    placeStranger(long, 90, 30);
     setRadar(long, true);
     run(long, threats.aimSeconds - 60);
     expect(long.strangers[0].stock).toBe(threats.stock);
-    run(long, 360);
+    run(long, 240);
     expect(long.strangers[0].stock).toBe(threats.stock - 1);
 
     const short = emptyWorld();
-    placeStranger(short, 90, 15);
+    placeStranger(short, 90, 30);
     setRadar(short, true);
-    run(short, 200);
+    run(short, 100);
     setRadar(short, false);
     run(short, 3600);
     expect(short.strangers[0].stock).toBe(threats.stock);
@@ -83,7 +83,7 @@ describe('det fremmede skipet skyter', () => {
     const world = emptyWorld();
     world.strangers[0].stock = 2;
     // For langt unna til å treffe, men nær nok til å høre.
-    placeStranger(world, 90, 23.5);
+    placeStranger(world, 90, 47);
     setReach(world, CONFIG.radar.range);
     setRadar(world, true);
     run(world, threats.aimSeconds + 130);
@@ -98,44 +98,44 @@ describe('det fremmede skipet skyter', () => {
 describe('missil på vei', () => {
   test('treffer et skip som ligger stille, skader det først og skyter det så ned', () => {
     const world = emptyWorld();
-    addThreat(world, 6, 2);
-    expect(run(world, untilSeconds(7))).toEqual(['incoming', 'damaged']);
+    addThreat(world, 12, 4);
+    expect(run(world, untilSeconds(14))).toEqual(['incoming', 'damaged']);
     expect(world.damaged).toBe(true);
-    orderSpeed(world.vessel, 20);
+    orderSpeed(world.vessel, 80);
     expect(world.vessel.orderedSpeed).toBe(threats.damagedSpeed);
 
     orderSpeed(world.vessel, 0);
     world.vessel.speed = 0;
-    addThreat(world, 6, 2);
-    expect(run(world, untilSeconds(7)).at(-1)).toBe('shotDown');
+    addThreat(world, 12, 4);
+    expect(run(world, untilSeconds(14)).at(-1)).toBe('shotDown');
     expect(world.defeat).toBe('shot');
   });
 
   test('varsles når søkeren høres, med bare retning til det er synlig', () => {
     const world = emptyWorld();
-    addThreat(world, 8, 2);
-    run(world, untilSeconds(1.5));
+    addThreat(world, 16, 4);
+    run(world, untilSeconds(3));
     expect(knownThreats(world)).toEqual([]);
-    expect(run(world, untilSeconds(1))).toEqual(['incoming']);
+    expect(run(world, untilSeconds(2))).toEqual(['incoming']);
     const [threat] = knownThreats(world);
     expect(threat.position).toBeNull();
     expect(threat.heard).toBeCloseTo(90, 0);
-    run(world, untilSeconds(4));
+    run(world, untilSeconds(8));
     expect(knownThreats(world)[0].position).not.toBeNull();
   });
 
   test('radaren ser det før det begynner å søke', () => {
     const world = emptyWorld();
     setRadar(world, true);
-    addThreat(world, 9, 9);
-    expect(run(world, 125)).toEqual(['incoming']);
+    addThreat(world, 18, 18);
+    expect(run(world, 62)).toEqual(['incoming']);
     expect(knownThreats(world)).toEqual([{ heard: null, position: null, course: expect.closeTo(90, 0) }]);
   });
 
   test('faller ned når skipet er utenfor søket', () => {
     const world = emptyWorld();
-    addThreat(world, 20, 2);
-    const flight = threats.seekLength + threats.lockedLength + 3;
+    addThreat(world, 45, 4);
+    const flight = threats.seekLength + threats.lockedLength + 6;
     expect(run(world, untilSeconds(flight))).toEqual(['incoming', 'evaded']);
     expect(world.threats).toEqual([]);
     expect(world.damaged).toBe(false);
@@ -143,14 +143,14 @@ describe('missil på vei', () => {
 
   test('et depot reparerer skipet', () => {
     const world = emptyWorld();
-    addThreat(world, 3, 0);
-    run(world, untilSeconds(4));
+    addThreat(world, 6, 0);
+    run(world, untilSeconds(8));
     expect(world.damaged).toBe(true);
     world.depots[0].position = world.vessel.position;
     expect(run(world, 1)).toContain('docked');
     expect(world.damaged).toBe(false);
-    orderSpeed(world.vessel, 20);
-    expect(world.vessel.orderedSpeed).toBe(20);
+    orderSpeed(world.vessel, 80);
+    expect(world.vessel.orderedSpeed).toBe(80);
   });
 });
 
@@ -163,24 +163,24 @@ describe('narremål', () => {
       if (move) sail(world);
       addThreat(world, miles, 0);
       dropDecoy(world);
-      run(world, untilSeconds(miles + 3));
+      run(world, untilSeconds(miles + 8));
       return !world.damaged;
     });
     return safe.length / seeds.length;
   }
 
   test('lurer de fleste missiler når skipet flyr vekk i tide', () => {
-    const rate = escapes(3.5, true);
+    const rate = escapes(7, true);
     expect(rate).toBeGreaterThan(threats.decoyChance - 0.12);
     expect(rate).toBeLessThan(threats.decoyChance + 0.12);
   });
 
   test('hjelper ikke når skipet blir liggende ved siden av', () => {
-    expect(escapes(3.5, false)).toBe(0);
+    expect(escapes(7, false)).toBe(0);
   });
 
   test('hjelper ikke når det slippes for sent', () => {
-    expect(escapes(0.8, true)).toBe(0);
+    expect(escapes(1.6, true)).toBe(0);
   });
 
   test('tar slutt og brenner ut', () => {
@@ -196,7 +196,7 @@ describe('narremål', () => {
     const world = emptyWorld();
     sail(world);
     dropDecoy(world);
-    run(world, 120);
+    run(world, 60);
     expect(distance(world.decoys.burning[0].position, world.vessel.position)).toBeGreaterThan(0.5);
   });
 });

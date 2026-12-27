@@ -1,11 +1,12 @@
 import { CONFIG } from './config';
 import { bearingTo, distance, normalizeCourse, pointAlong, turnBetween, type Point } from './geometry';
+import { cellOf, type Cell } from './grid';
 import { randomNormal } from './random';
 import { uncover } from './stations';
 import { returnFire } from './threats';
 import { has } from './upgrades';
 import { courseAt, offsetTo } from './vessel';
-import { afloat, hunt, measureBearing, type World, type WorldEvent } from './world';
+import { afloat, hunt, measureBearing, type Stranger, type World, type WorldEvent } from './world';
 
 export interface Radar {
   on: boolean;
@@ -35,6 +36,12 @@ export interface Echo {
   time: number;
   /** Om det kom fra en alliert stasjon, og ikke fra radaren om bord. */
   shared: boolean;
+}
+
+/** Et fremmed skip en radar har plukket opp. */
+export interface Contact {
+  time: number;
+  cell: Cell;
 }
 
 const config = CONFIG.radar;
@@ -111,10 +118,20 @@ function paintTargets(world: World, events: WorldEvent[]): void {
   for (const { position } of world.depots) paint(position);
   // En stasjon står stille og sender hele tiden, så radaren kjenner den igjen.
   for (const station of world.stations) if (paint(station.position)) uncover(station, events);
-  for (const { vessel } of afloat(world)) paint(vessel.position);
+  for (const stranger of afloat(world)) if (paint(stranger.vessel.position)) reportContact(world, stranger, events);
   for (const threat of world.threats) {
     if (paint(threat.position)) threat.echoed = true;
   }
+}
+
+/** Melder et skip når en radar plukker det opp, men ikke igjen så lenge radaren har det. */
+export function reportContact(world: World, { track, vessel }: Stranger, events: WorldEvent[]): void {
+  const isNew = track.onRadar === null || world.time - track.onRadar > config.contactSeconds;
+  track.onRadar = world.time;
+  if (!isNew) return;
+  const cell = cellOf(vessel.position);
+  world.contacts = [...world.contacts, { time: world.time, cell }].slice(-CONFIG.radio.logged);
+  events.push({ type: 'contact', cell });
 }
 
 /** Et ekko fra en radar ved `origin`, med litt feil i retning og avstand. */

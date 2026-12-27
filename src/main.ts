@@ -1,5 +1,6 @@
-import '@fontsource/b612/latin-400.css';
-import '@fontsource/b612/latin-700.css';
+import '@fontsource/barlow-semi-condensed/latin-500.css';
+import '@fontsource/barlow-semi-condensed/latin-700.css';
+import '@fontsource/stardos-stencil/latin-700.css';
 import './style.css';
 import type { Point } from './sim/geometry';
 import { recallDrones, sendDrone } from './sim/drones';
@@ -9,18 +10,20 @@ import { addMark, removeMark, setMarkKind } from './sim/marks';
 import { launchMissile } from './sim/missiles';
 import { echoPosition, setRadar, setReach, setSector } from './sim/radar';
 import { tuneRadio } from './sim/radio';
-import { dropDecoy } from './sim/threats';
+import { dropDecoy, knownThreats } from './sim/threats';
 import { orderCourse, orderSpeed } from './sim/vessel';
 import { CONFIG } from './sim/config';
 import { advanceWorld, createWorld, isOver } from './sim/world';
 import { Camera } from './view/camera';
 import { fitCanvas } from './view/canvas';
 import { drawMap } from './view/drawMap';
+import { Exhaust } from './view/exhaust';
 import { Ending } from './view/ending';
 import { Hud } from './view/hud';
 import { attachMapInput } from './view/input';
 import { attachMenu } from './view/menu';
 import { Speaker } from './view/radio/speaker';
+import { Store } from './view/store';
 import { STEERING, toolReach, toolsIn, type Tool } from './view/tools';
 
 /** Sekunder i spillet per sekund på klokka ved 1×. */
@@ -43,9 +46,16 @@ const follow = document.querySelector<HTMLButtonElement>('#follow')!;
 const overview = document.querySelector<HTMLButtonElement>('#overview')!;
 const camera = new Camera();
 const speaker = new Speaker();
+const exhaust = new Exhaust();
 
-let world = createWorld(seedFromUrl() ?? randomSeed());
-let timeScale = 1;
+const fixedSeed = seedFromUrl();
+/** Et bestemt kart er til feilsøking, og skal ikke røre spillet som er lagret. */
+const store = fixedSeed === null ? new Store() : null;
+const saved = store?.load() ?? null;
+
+let world = saved ?? createWorld(fixedSeed ?? randomSeed());
+/** Et lagret spill venter til spilleren er klar. */
+let timeScale = saved ? 0 : 1;
 /** Farten tiden hadde da menyen ble åpnet. */
 let resumeScale = 1;
 let selectedMark: number | null = null;
@@ -72,6 +82,7 @@ function randomSeed(): number {
 
 function restart(): void {
   world = createWorld(randomSeed());
+  exhaust.reset();
   selectedMark = pointed = null;
   pending = 0;
   timeScale = resumeScale = 1;
@@ -80,6 +91,7 @@ function restart(): void {
   openTab();
   hud.clearNotice();
   speaker.hush();
+  store?.save(world);
 }
 
 /** Spillet venter mens menyen er åpen, og går så videre i samme fart. */
@@ -241,6 +253,7 @@ function advance(seconds: number): void {
     }
     if (isOver(world)) {
       timeScale = pending = 0;
+      store?.save(world);
       hud.clearNotice();
       ending.show(world);
     } else if (paused) timeScale = pending = 0;
@@ -252,7 +265,7 @@ function render(): void {
   follow.hidden = camera.following;
   overview.hidden = !camera.following;
   const { clientWidth: width, clientHeight: height } = canvas;
-  const view = { ctx, width, height, camera, selectedMark, tab: hud.tab, tools: toolsIn(hud.tab, world), adjusted: hud.coupled ?? adjusted, pointed: pointed?.cell ?? null };
+  const view = { ctx, width, height, camera, selectedMark, tab: hud.tab, tools: toolsIn(hud.tab, world), adjusted: hud.coupled ?? adjusted, pointed: pointed?.cell ?? null, exhaust };
   const isUnfinished = drawMap(view, world);
   hud.update(world, { timeScale, selectedMark });
   dirty = isUnfinished;
@@ -270,9 +283,12 @@ function resize(): void {
 
 let last = performance.now();
 function frame(now: number): void {
-  advance(Math.min(MAX_FRAME_SECONDS, Math.max(0, now - last) / 1000));
+  const dt = Math.min(MAX_FRAME_SECONDS, Math.max(0, now - last) / 1000);
+  advance(dt);
+  if (timeScale > 0 && !isOver(world)) { exhaust.update(world, dt, camera.scale); dirty = true; }
   last = now;
   speaker.update(world, timeScale === 0);
+  store?.update(world, now);
   if (holding) aimedAt = now;
   if (adjusted && now - aimedAt > AIM_MS) {
     adjusted = null;
@@ -296,6 +312,7 @@ attachMenu({
     return speaker.on;
   },
   isSoundOn: speaker.on,
+  isSaved: () => store?.works ?? false,
 });
 document.addEventListener('pointerdown', () => (holding = true));
 for (const end of ['pointerup', 'pointercancel']) {
@@ -307,8 +324,16 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
     timeScale = 0;
     dirty = true;
+    store?.save(world);
   }
 });
+window.addEventListener('pagehide', () => store?.save(world));
+if (saved) {
+  // Varslet om et missil på vei er ikke en del av spillet som er lagret.
+  const [threat] = knownThreats(world);
+  if (isOver(world)) ending.show(world);
+  else if (threat) hud.announce({ type: 'incoming', course: threat.course }, world);
+}
 new ResizeObserver(resize).observe(canvas);
 void document.fonts.ready.then(() => (dirty = true));
 requestAnimationFrame(frame);

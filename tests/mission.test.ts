@@ -24,7 +24,7 @@ function near(miles: number): World {
 }
 
 function types(events: WorldEvent[]): string[] {
-  return events.map((e) => e.type).filter((t) => t !== 'message' && t !== 'heat');
+  return events.map((e) => e.type).filter((t) => t !== 'contact' && t !== 'heat');
 }
 
 test('soldaten er nord på kartet, inne i søkeområdet og et stykke fra stasjonene', () => {
@@ -42,7 +42,7 @@ test('soldaten er nord på kartet, inne i søkeområdet og et stykke fra stasjon
 
 describe('letingen', () => {
   test('nødsenderen blir sterkere jo nærmere skipet er, og høres bare på sin frekvens', () => {
-    const [far, close, out] = [near(20), near(5), near(config.beaconRange + 1)];
+    const [far, close, out] = [near(40), near(10), near(config.beaconRange + 1)];
     for (const world of [far, close, out]) tuneRadio(world, world.mission.beacon);
     expect(radioStrength(far)).toBeGreaterThan(0);
     expect(radioStrength(close)).toBeGreaterThan(radioStrength(far));
@@ -59,8 +59,8 @@ describe('letingen', () => {
     expect(types(run(world, 5))).toEqual(['located']);
     expect(knownSoldier(world)).toEqual(world.mission.soldier);
 
-    const scouted = near(10);
-    setDroneDistance(scouted, 8);
+    const scouted = near(20);
+    setDroneDistance(scouted, 16);
     scouted.vessel.heading = scouted.vessel.orderedCourse = 0;
     sendDrone(scouted);
     expect(types(run(scouted, 600))).toContain('located');
@@ -76,9 +76,9 @@ describe('letingen', () => {
 describe('hjemturen', () => {
   test('soldaten kommer om bord bare når skipet flyr sakte', () => {
     const world = near(0.5);
-    world.vessel.speed = world.vessel.orderedSpeed = 20;
+    world.vessel.speed = world.vessel.orderedSpeed = 80;
     expect(types(run(world, 5))).toEqual(['located', 'tooFast']);
-    world.vessel.speed = world.vessel.orderedSpeed = 6;
+    world.vessel.speed = world.vessel.orderedSpeed = 20;
     expect(types(run(world, 1))).toEqual(['aboard']);
     expect(knownSoldier(world)).toBeNull();
     expect(beaconStrength(world)).toBe(0);

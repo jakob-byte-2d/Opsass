@@ -51,7 +51,8 @@ describe('allierte stasjoner', () => {
     const world = worldWith('ally', 0, 30, createWorld(1));
     const place = pointAlong(world.stations[0].position, 90, 8);
     parkStranger(world, place);
-    run(world, 2 * ROUND);
+    const events = run(world, 2 * ROUND);
+    expect(events.filter((e) => e.type === 'contact')).toHaveLength(1);
     expect(world.echoes.length).toBeGreaterThanOrEqual(2);
     for (const echo of world.echoes) {
       expect(echo.shared).toBe(true);

@@ -53,19 +53,6 @@ describe('rutenett', () => {
 });
 
 describe('radio', () => {
-  /** Så mange meldinger operasjonen sender i løpet av tiden. */
-  function listen(world: World, messages: number): number {
-    return run(world, messages * radio.messageSeconds).filter((e) => e.type === 'message').length;
-  }
-
-  /** Et skip som ikke finner spilleren mens testen lytter. */
-  function quietWorld(seed = 1): World {
-    const world = equippedWorld(seed);
-    world.strangers[0].vessel.maxSpeed = 0;
-    world.strangers[0].vessel.speed = 0;
-    return world;
-  }
-
   test('står på operasjonsfrekvensen fra start, og den er på et trinn i båndet', () => {
     for (const seed of SEEDS) {
       const { radio: own } = equippedWorld(seed);
@@ -96,19 +83,6 @@ describe('radio', () => {
     expect(strengths).toEqual([...strengths].sort((a, b) => a - b));
     expect(strengths.at(-1)).toBe(1);
   });
-
-  test('operasjonen melder hvor fienden er sett, og loggen husker de siste', () => {
-    const world = quietWorld();
-    expect(listen(world, 8)).toBe(8);
-    expect(world.radio.log).toHaveLength(radio.loggedSightings);
-    expect(world.radio.log.at(-1)!.cell).toEqual(cellOf(world.strangers[0].vessel.position));
-  });
-
-  test('et ødelagt skip meldes ikke', () => {
-    const world = quietWorld();
-    world.strangers[0].destroyed = true;
-    expect(listen(world, 3)).toBe(0);
-  });
 });
 
 describe('infrarødt', () => {
@@ -125,8 +99,8 @@ describe('infrarødt', () => {
   test('følger med når skipet svinger', () => {
     const world = emptyWorld();
     aimInfrared(world, 330);
-    world.vessel.speed = 20;
-    orderSpeed(world.vessel, 20);
+    world.vessel.speed = 80;
+    orderSpeed(world.vessel, 80);
     orderCourse(world.vessel, 100);
     run(world, 600);
     expect(infraredCourse(world)).toBeCloseTo(world.vessel.heading - 30);
@@ -149,7 +123,7 @@ describe('infrarødt', () => {
 
   test('avslører verken spilleren eller hva kilden er', () => {
     const world = emptyWorld();
-    moveStranger(world, 90, 6);
+    moveStranger(world, 90, 12);
     world.strangers[0].vessel.speed = 0;
     aimInfrared(world, 90);
     const events = run(world, 60);
@@ -161,7 +135,7 @@ describe('infrarødt', () => {
 
   test('varsler ikke på nytt når spilleren dreier sensoren bort og tilbake', () => {
     const world = emptyWorld();
-    moveStranger(world, 0, 6);
+    moveStranger(world, 0, 12);
     world.strangers[0].vessel.maxSpeed = world.strangers[0].vessel.speed = 0;
     expect(run(world, 5)).toHaveLength(1);
     aimInfrared(world, 180);

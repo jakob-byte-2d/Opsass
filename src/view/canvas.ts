@@ -47,9 +47,9 @@ export function wedge(
   ctx.closePath();
 }
 
-/** Fyller formen svakt og tegner kanten. Lavere `strength` gjør begge svakere. */
+/** Fyller formen så svakt at bakken synes gjennom, og tegner kanten. Lavere `strength` gjør begge svakere. */
 export function shade(ctx: CanvasRenderingContext2D, strength = 1): void {
-  ctx.globalAlpha = 0.35 * strength;
+  ctx.globalAlpha = 0.12 * strength;
   ctx.fill();
   ctx.globalAlpha = strength;
   ctx.stroke();

@@ -4,6 +4,7 @@ import type { World } from '../sim/world';
 import { circle, shade } from './canvas';
 import type { MapView } from './drawMap';
 import { beamGlow, drawEchoes } from './drawTools';
+import { signPlace } from './facility';
 import { PALETTE } from './palette';
 
 const { allyRange, enemyRange } = CONFIG.stations;
@@ -22,7 +23,7 @@ export function drawCoverageOfStations(view: MapView, world: World): void {
       ctx.fillStyle = beamGlow(ctx, p, beam, 1, '125, 255, 184');
       ctx.fill();
     }
-    ctx.strokeStyle = ctx.fillStyle = isAlly ? PALETTE.ally : PALETTE.danger;
+    ctx.strokeStyle = ctx.fillStyle = isAlly ? PALETTE.allyLine : PALETTE.danger;
     ctx.lineWidth = 2.5;
     if (!isAlly) ctx.setLineDash([8, 6]);
     if (isAlly) {
@@ -40,7 +41,7 @@ export function drawStations(view: MapView, world: World): void {
 }
 
 function drawMast({ ctx, camera }: MapView, { side, position }: Station): void {
-  const p = camera.toScreen(position);
+  const p = signPlace(camera, position, 'station');
   ctx.save();
   ctx.translate(p.x, p.y);
   // Firkantet, så den skiller seg fra depotene.

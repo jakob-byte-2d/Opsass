@@ -1,6 +1,6 @@
 import { normalizeCourse, turnBetween } from '../sim/geometry';
 import { formatCourse } from './format';
-import { PALETTE } from './palette';
+import { FONT, PALETTE } from './palette';
 import { RollingScale, type Lift } from './rollingScale';
 
 /** Halve bredden på feltet med navnet og retningen, uten og med avstand. */
@@ -67,7 +67,7 @@ export class CourseTape extends RollingScale {
       // Tallene skal ikke stikke fram bak feltet, eller stå for tett på en smal skjerm.
       if (!isTen || Math.abs(x - middle) < box + 12) continue;
       if (!letter && course % every !== 0) continue;
-      ctx.font = `${letter ? '700 17px' : '12px'} B612, system-ui, sans-serif`;
+      ctx.font = `${letter ? '700 17px' : '12px'} ${FONT}`;
       ctx.fillText(letter ?? formatCourse(course).slice(0, 3), x, 27);
     }
 
@@ -83,15 +83,23 @@ export class CourseTape extends RollingScale {
     ctx.lineTo(bow - 7, height);
     ctx.fill();
 
-    ctx.fillStyle = color;
+    const glass = ctx.createLinearGradient(0, 4, 0, height - 14);
+    glass.addColorStop(0, '#27291d');
+    glass.addColorStop(.22, color);
+    glass.addColorStop(.7, color);
+    glass.addColorStop(1, '#6d5b49');
+    ctx.fillStyle = glass;
     ctx.beginPath();
     ctx.roundRect(middle - box, 4, box * 2, height - 18, 5);
     ctx.fill();
+    ctx.strokeStyle = '#a19a7e';
+    ctx.lineWidth = 1;
+    ctx.stroke();
     ctx.fillRect(middle - 1.5, 0, 3, 6);
     ctx.fillStyle = PALETTE.ink;
-    ctx.font = '700 11px B612, system-ui, sans-serif';
+    ctx.font = `700 11px ${FONT}`;
     ctx.fillText(this.name.toUpperCase(), middle, 15);
-    ctx.font = '700 18px B612, system-ui, sans-serif';
+    ctx.font = `700 18px ${FONT}`;
     if (!lift) {
       ctx.fillText(formatCourse(shown), middle, height - 24);
       return;

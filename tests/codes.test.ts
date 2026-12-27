@@ -48,35 +48,37 @@ test('uten nøkkel er meldingen bare kode og varsles én gang, og nøkkelen lese
   expect(interceptLog(world).every((i) => i.message !== null)).toBe(true);
 });
 
-test('på patrulje snakker både skipene og stasjonene, og sier av og til hvor de er', () => {
+test('på patrulje snakker både skipene og stasjonene, men sier aldri hvor de er', () => {
   const world = keyed();
   const places: { speaker: unknown; kind: ChatterKind; cell: unknown }[] = [];
   for (let i = 0; i < 24 * codes.patrolSeconds; i++) {
     for (const { message } of run(world, 1)) {
       if (!message) continue;
-      if (message.cell && message.speaker !== 'station') {
-        expect(message.cell).toEqual(cellOf(world.strangers[message.speaker].vessel.position));
-      };
-      if (message.cell && message.kind === 'station') {
-        expect(world.stations.filter((s) => s.side === 'enemy').map((s) => cellOf(s.position))).toContainEqual(message.cell);
-      }
       places.push(message);
     }
   }
   expect(new Set(places.map((p) => p.speaker))).toEqual(new Set([0, 1, 2, 'station']));
   for (const kind of ['patrol', 'station'] as const) {
     const said = places.filter((p) => p.kind === kind);
-    expect(said.some((p) => p.cell)).toBe(true);
-    expect(said.some((p) => !p.cell)).toBe(true);
+    expect(said.length).toBeGreaterThan(0);
+    expect(said.every((p) => p.cell === null)).toBe(true);
   }
 });
 
-test('operasjonen og fienden høres samtidig, uansett hvor hjulet står', () => {
+test('et skip som gir opp jakten, og en stasjon som ser spilleren, oppgir ruta', () => {
+  const world = keyed();
+  const [stranger] = world.strangers;
+  const station = world.stations.find((s) => s.side === 'enemy')!;
+  const places = [cellOf(stranger.vessel.position), cellOf(station.position)];
+  say(world, 'lost', stranger);
+  say(world, 'tracked', station);
+  expect(run(world, 1).map((i) => i.message?.cell)).toEqual(places);
+});
+
+test('fienden høres uansett hvor hjulet står', () => {
   const world = keyed();
   tuneRadio(world, radio.minFrequency);
-  const types = Array.from({ length: 2 * radio.messageSeconds }, () => advanceWorld(world)).flat().map((e) => e.type);
-  expect(types).toContain('message');
-  expect(types).toContain('intercepted');
+  expect(run(world, 2 * codes.patrolSeconds).length).toBeGreaterThan(0);
 });
 
 test('skipet sier fra om nye spor, men ikke om det samme igjen med en gang', () => {

@@ -6,6 +6,7 @@ import {
   pointAlong,
   type Point,
 } from './geometry';
+import type { Cell } from './grid';
 import {
   createCodedStation,
   receiveCoded,
@@ -27,8 +28,9 @@ import {
   type Echo,
   type OwnRadar,
   type Radar,
+  type Contact,
 } from './radar';
-import { createRadio, pickFrequency, receiveRadio, type Radio } from './radio';
+import { createRadio, pickFrequency, type Radio } from './radio';
 import { random, randomBetween, randomNormal, type RandomSource } from './random';
 import { advanceStations, placeStations, type Station } from './stations';
 import { advanceThreats, returnFire, type Decoy, type Threat } from './threats';
@@ -43,6 +45,8 @@ export interface Track {
   scouted: boolean;
   /** Når det sist var i synsfeltet til infrarødt. */
   lastHeat: number | null;
+  /** Når en radar på spillerens side sist hadde det. */
+  onRadar: number | null;
 }
 
 /** Et depot er kjent fra start, med stedet og det det gir. */
@@ -96,6 +100,8 @@ export interface World {
   radar: OwnRadar;
   /** Det som lyser på radarskjermen, eldste først. */
   echoes: Echo[];
+  /** Skipene radaren har plukket opp, eldste først. */
+  contacts: Contact[];
   /** Det som er merket på kartet, av spilleren eller radioen. */
   marks: Mark[];
   radio: Radio;
@@ -142,8 +148,8 @@ export type WorldEvent =
   | { type: 'tracked'; course: number }
   /** Radaren eller en drone har funnet en fiendtlig stasjon. */
   | { type: 'uncovered'; position: Point }
-  /** En melding på operasjonsfrekvensen. Innholdet hentes fra `operationMessage()`. */
-  | { type: 'message' }
+  /** Egen eller alliert radar har plukket opp et fremmed skip. */
+  | { type: 'contact'; cell: Cell }
   | { type: 'heat'; course: number }
   | { type: 'locked' }
   | { type: 'hit' }
@@ -191,6 +197,7 @@ export function createWorld(seed: number): World {
     upgrades: [],
     radar: createOwnRadar(),
     echoes: [],
+    contacts: [],
     marks: [],
     radio,
     infrared: { offset: 0 },
@@ -203,7 +210,7 @@ export function createWorld(seed: number): World {
     launcher: {
       stock: 0,
       offset: 0,
-      seekFrom: 10,
+      seekFrom: CONFIG.missiles.startSeekFrom,
     },
     missiles: [],
     guns: createGuns(),
@@ -279,7 +286,7 @@ function createStranger(source: RandomSource, id: number, places: Places): Stran
     hull: CONFIG.stranger.hull,
     guns: { stock: CONFIG.stranger.salvos, readyAt: 0 },
     destroyed: false,
-    track: { seen: false, scouted: false, lastHeat: null },
+    track: { seen: false, scouted: false, lastHeat: null, onRadar: null },
   };
 }
 
@@ -338,7 +345,6 @@ export function advanceWorld(world: World): WorldEvent[] {
   sweepOwnRadar(world, events);
   for (const stranger of afloat(world)) sweepStrangerRadar(world, stranger, events);
   advanceStations(world, events);
-  receiveRadio(world, events);
   receiveCoded(world, events);
   watchHeat(world, events);
   lookOut(world, events);
@@ -353,7 +359,7 @@ function advanceStranger(world: World, stranger: Stranger): void {
   const { vessel, radar } = stranger;
   const config = CONFIG.stranger;
 
-  const arrived = distance(vessel.position, stranger.target) < 0.5;
+  const arrived = distance(vessel.position, stranger.target) < CONFIG.stranger.arriveRange;
   if (stranger.hunt && (arrived || world.time - stranger.hunt.time > config.memorySeconds)) {
     stranger.hunt = null;
     stranger.target = patrolPoint(world, stranger.id, world);

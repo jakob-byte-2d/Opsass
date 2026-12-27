@@ -36,8 +36,8 @@ test('et ekko peker på stedet det kom fra, også når skipet flyr', () => {
   const world = equippedWorld(1);
   const place = pointAlong(world.vessel.position, 90, 5);
   world.depots[0].position = place;
-  world.vessel.speed = 20;
-  orderSpeed(world.vessel, 20);
+  world.vessel.speed = 80;
+  orderSpeed(world.vessel, 80);
   setRadar(world, true);
   for (let i = 0; i < 300; i++) advanceWorld(world);
   const hits = world.echoes.filter((e) => {

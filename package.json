@@ -17,6 +17,7 @@
     "vitest": "^5.1.2"
   },
   "dependencies": {
-    "@fontsource/b612": "^6.0.0"
+    "@fontsource/barlow-semi-condensed": "^6.0.1",
+    "@fontsource/stardos-stencil": "^6.0.0"
   }
 }
