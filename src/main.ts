@@ -155,6 +155,7 @@ const hud = new Hud({
   onRecallDrones: redraws(() => recallDrones(world)),
   onDecoy: redraws(() => dropDecoy(world)),
   onRestart: redraws(restart),
+  onNoticeEnd: redraws(() => hud.clearNotice()),
   onTab: redraws(openTab),
 });
 const ending = new Ending(redraws(restart));

@@ -21,23 +21,22 @@ interface Entry {
 interface RadioActions {
   onTune: (frequency: number) => void;
   onMark: (position: Point, kind: MarkKind) => void;
-  /** Spilleren trykker på radiolinja i en annen fane. */
+  /** Spilleren trykker på topplinja. */
   onOpen: () => void;
 }
 
-/** Radioen: fanen med skyver og logg, og linja som står i de andre fanene. */
+/** Radioen: fanen med skyver og logg, og siste melding i topplinja. */
 export class RadioPanel {
   private readonly root = document.querySelector<HTMLElement>('#panel-radio')!;
   private readonly frequency = this.root.querySelector('.frequency')!;
   private readonly bars = [...this.root.querySelector('.bars')!.children];
   private readonly slider = this.root.querySelector('input')!;
-  private readonly status = this.root.querySelector('.reception')!;
   private readonly log = this.root.querySelector('.log')!;
-  private readonly line = document.querySelector<HTMLButtonElement>('#radio-line')!;
-  private readonly lineText = this.line.querySelector('.text')!;
-  /** De to oppgitte frekvensene står både i fanen og på linja. */
-  private readonly operation = [...document.querySelectorAll<HTMLElement>('.operation')];
-  private readonly enemy = [...document.querySelectorAll<HTMLElement>('.enemy')];
+  private readonly line = document.querySelector<HTMLButtonElement>('#messages')!;
+  private readonly lineText = this.line.querySelector('#radio-message')!;
+  /** De to oppgitte frekvensene. */
+  private readonly operation = this.line.querySelector<HTMLElement>('.operation')!;
+  private readonly enemy = this.line.querySelector<HTMLElement>('.enemy')!;
   private readonly rows: { button: HTMLButtonElement; title: Element; age: Element }[] = [];
   private given: number[] = [];
   private entries: Entry[] = [];
@@ -69,7 +68,6 @@ export class RadioPanel {
     this.lineText.textContent = message
       ? `${message.text}, ${formatAge(world.time - message.time)}`
       : status;
-    this.status.textContent = message ? `Siste melding ${formatAge(world.time - message.time)}` : status;
     this.entries = entries(world);
     this.showLog(world);
   }
@@ -84,14 +82,12 @@ export class RadioPanel {
     }, FLASH_MS);
   }
 
-  private showGiven(name: string, elements: HTMLElement[], own: number, frequency: number): void {
+  private showGiven(name: string, element: HTMLElement, own: number, frequency: number): void {
     const { minFrequency, maxFrequency } = CONFIG.radio;
     const share = (own - minFrequency) / (maxFrequency - minFrequency);
     this.root.style.setProperty(`--${name}`, String(share));
-    for (const element of elements) {
-      element.lastElementChild!.textContent = formatFrequency(own);
-      element.classList.toggle('tuned', own === frequency);
-    }
+    element.lastElementChild!.textContent = formatFrequency(own);
+    element.classList.toggle('tuned', own === frequency);
   }
 
   /** Radene gjenbrukes, så et trykk ikke går tapt når alderen på en melding endres. */

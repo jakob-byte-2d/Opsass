@@ -16,7 +16,8 @@ Et mobilspill om å navigere og kjempe med luftskip, og senere kanskje en flåte
 - Jamming er fjernet fra spillet.
 - Det er ingen valg eller underfaner inni fanene. Alle verktøyene i en fane ligger framme samtidig, og alle vises på kartet samtidig, i hver sin farge. Dette erstatter valgene «Radar» / «Infrarødt» og «Missil» / «Drone». At «hver fane» betyr verktøyene som hører til fanen, sa Jakob ja til.
 - De runde skivene i panelene er fjernet. Hvert verktøy har en «Sikt»-knapp med lampe. Når den lyser, retter et trykk på kartet det verktøyet, og ellers setter trykket kursen. I Våpen lyser missil fra start. Jakob sa ja til dette forslaget.
-- I de andre fanene står radioen som én linje med frekvensene og siste melding. Jakob sa ja til dette forslaget.
+- Topplinja viser bare beskjeder, fra radioen og ellers i spillet. Skrog, tid og fart er flyttet ned i panelet, og kursen i grader er fjernet, siden den leses av gradeskiva.
+- At topplinja også viser de to frekvensene og åpner Radio, at den erstatter radiolinja i panelet, og at menyknappen blir stående til høyre for den, er Claudes tolkning.
 - Operasjonsfrekvensen er alltid oppgitt. Der får spilleren meldinger om depoter og observasjoner av fienden.
 - Fienden sender kryptert på en annen oppgitt frekvens. Etter hvert får spilleren en nøkkel som gjør det mulig å lese signalene.
 - Radioen skal ha en liten logg, og depotruter skal merkes på kartet av seg selv. En tekst på kartet viser hva et trykk gjør. Et missil vises med en rød pil ved skipet, pause vises tydelig, og både seier og tap har en sluttskjerm. Utformingen er forslag.
@@ -50,7 +51,7 @@ Et mobilspill om å navigere og kjempe med luftskip, og senere kanskje en flåte
 
 Panelene har bare betjening og korte statuslinjer. Hvert verktøy har sin egen rad, med en strek i samme farge som på kartet. Retningen står i grader fra baugen.
 
-Kartet, tiden og statusen øverst er alltid synlige. Det er fartsspaken og gradeskiva også. Fanen bytter bare ut panelet, som er like høyt i alle faner, så kartet står stille.
+Topplinja, kartet, gradeskiva, fartsspaken og raden med skrog, tid og fart er alltid synlige. Fanen bytter bare ut panelet, som er like høyt i alle faner, så kartet står stille.
 
 | Fane | Rad | Betjening |
 | --- | --- | --- |
@@ -93,10 +94,18 @@ Ett luftskip på et åpent, tomt kart med tre skjulte depoter og ett fremmed ski
 - Radio viser bare kursstripa, som er svakt synlig i alle faner.
 - Mens spilleren stiller inn noe, og i fire sekunder etterpå, er siktet til det verktøyet tydelig.
 - Når fanen åpnes, «Sikt» slås på eller avstanden endres, zoomer kartet ut hvis siktet rekker lenger enn det viser. Det varer til fanen byttes. Flytter eller zoomer spilleren kartet selv, blir det som det er.
-- Meldinger kommer kort øverst.
+- Kartet har ingen beskjeder. De kommer i topplinja.
 - «Trykk: kurs», eller navnet på verktøyet, står nederst til venstre og viser hva et trykk gjør nå.
 - En rød pil peker inn mot skipet fra den kanten et missil kommer. Den vises i alle faner, og følger det spilleren vet: der missilet er sett, der søkeren høres, eller retningen fra varselet.
 - Når tiden står stille, får kartet gul ramme og knappen «Pause. Fortsett», som går videre i 1×.
+
+### Topplinja
+
+- Den viser de to oppgitte frekvensene, og under dem den siste meldingen på frekvensen radioen står på. Et trykk åpner Radio.
+- En ny radiomelding lyser gult i fire sekunder. Et varsel, for eksempel et funnet depot, lyser gult i fem sekunder i stedet for radiomeldingen.
+- Et missil på vei gjør linja rød. Det står til missilet er borte, eller til et nyere varsel kommer.
+- Fra start står det hvordan kursen og farten settes, til skipet er i fart eller den første meldingen kommer.
+- Høyden er fast, så kartet ikke flytter seg.
 
 ### Slutten på et kart
 
@@ -141,10 +150,10 @@ Ett luftskip på et åpent, tomt kart med tre skjulte depoter og ett fremmed ski
 - Et depot krever to meldinger: først kolonnen, så raden. Operasjonen gjør seg ferdig med ett depot før det neste. Når alle er kjent, gjentas rutene.
 - Lytter spilleren på en annen frekvens, blir meldingene utsatt, men går ikke tapt.
 - Alle rutene gjentas etter tur så lenge depotene ikke er sett.
-- Fanen viser frekvensen, signalstyrken og de to oppgitte frekvensene over skyveren, og hele loggen under.
-- I de andre fanene viser en linje de to frekvensene og den siste meldingen på den frekvensen radioen står på. Et trykk på linja åpner Radio.
+- Fanen viser skyveren, loggen, og frekvensen og signalstyrken under.
+- Topplinja viser den siste meldingen i alle faner.
 - Loggen har meldinger fra begge frekvensene, nyeste først: hvert depot én gang, og de fire siste observasjonene og signalene fra fienden. Et trykk på en melding med en hel rute viser og merker stedet. En ny nøkkel leser også de gamle signalene i loggen.
-- Nye meldinger lyser opp i radioen i stedet for å dekke kartet med tekst.
+- Nye meldinger lyser opp i topplinja i stedet for å dekke kartet med tekst.
 
 ### Infrarødt
 

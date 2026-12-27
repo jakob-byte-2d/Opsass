@@ -4,6 +4,7 @@ import { heatSources } from '../sim/infrared';
 import { canLaunch } from '../sim/missiles';
 import type { MarkKind } from '../sim/marks';
 import { heardAt } from '../sim/radar';
+import { operationLog } from '../sim/radio';
 import { knownThreats } from '../sim/threats';
 import { isOver, scouted, type World, type WorldEvent } from '../sim/world';
 import { CourseTape } from './courseTape';
@@ -61,16 +62,20 @@ export interface HudActions {
   onRecallDrones: () => void;
   onDecoy: () => void;
   onRestart: () => void;
+  /** Et varsel har stått lenge nok, og topplinja må tegnes på nytt. */
+  onNoticeEnd: () => void;
   /** En fane er åpnet. */
   onTab: () => void;
 }
 
 export class Hud {
-  private readonly heading = byId('heading');
   private readonly speed = byId('speed');
   private readonly clock = byId('clock');
-  private readonly hint = byId('hint');
+  /** Topplinja viser ett av disse om gangen: et varsel, det første hintet eller siste radiomelding. */
+  private readonly messages = byId('messages');
   private readonly notice = byId('notice');
+  private readonly hint = byId('hint');
+  private readonly radioMessage = byId('radio-message');
   private readonly restart = byId('restart');
   private readonly map = byId('map').parentElement!;
   private readonly resume = byId('resume');
@@ -85,7 +90,6 @@ export class Hud {
   private readonly listeningStatus = byId('listening-status');
   private readonly sensorsLamp = byId('sensors-lamp');
   private readonly radio: RadioPanel;
-  private readonly radioLine = byId('radio-line');
   private readonly infraredStatus = byId('infrared-status');
   private readonly weaponsLamp = byId('weapons-lamp');
   private readonly launcherName = byId('launcher-name');
@@ -117,12 +121,15 @@ export class Hud {
     ...document.querySelectorAll<HTMLButtonElement>('[data-aim]'),
   ];
   private noticeTimer = 0;
+  private isUrgent = false;
+  private readonly onNoticeEnd: () => void;
   private readonly tape: CourseTape;
   private readonly lever: SpeedLever;
   private readonly timeButtons = [...document.querySelectorAll<HTMLButtonElement>('[data-time]')];
 
   constructor(actions: HudActions) {
     this.tabs = new Tabs(byId('tabs'), actions.onTab);
+    this.onNoticeEnd = actions.onNoticeEnd;
     this.radio = new RadioPanel({
       onTune: actions.onTune,
       onMark: actions.onMarkMessage,
@@ -202,14 +209,11 @@ export class Hud {
 
   update(world: World, { timeScale, selectedMark }: ViewState): void {
     const { vessel } = world;
-    this.heading.textContent = formatCourse(vessel.heading);
     this.speed.textContent = formatKnots(vessel.speed);
     this.clock.textContent = formatClock(world.time);
     this.tape.update(vessel.orderedCourse, vessel.heading);
-    const underway = vessel.orderedSpeed > 0 || vessel.speed > 0;
-    // Hintet gjelder kursen, og ville dekket siktet når et trykk retter et verktøy.
+    this.updateMessages(world);
     const aims = this.aimed !== null;
-    this.hint.hidden = underway || isOver(world) || aims || !this.notice.hidden;
     const over = isOver(world);
     this.restart.hidden = !over;
     const paused = timeScale === 0 && !over;
@@ -225,7 +229,6 @@ export class Hud {
     for (const button of this.markButtons) press(button, button.dataset.mark === mark?.kind);
     this.updateSensors(world);
     this.radio.update(world);
-    this.radioLine.hidden = this.tab === 'radio';
     this.updateLauncher(world);
     this.updateDrones(world);
     this.updateGuns(world);
@@ -299,6 +302,18 @@ export class Hud {
       stock === 0 ? 'Ingen narremål igjen' : `Slipp narremål (${stock} igjen)`;
   }
 
+  private updateMessages(world: World): void {
+    const { vessel } = world;
+    // Et missil på vei er det viktigste, så varselet står til det er borte.
+    if (this.isUrgent && knownThreats(world).length === 0) this.clearNotice();
+    const underway = vessel.orderedSpeed > 0 || vessel.speed > 0;
+    const silent = operationLog(world).length === 0;
+    this.hint.hidden = !this.notice.hidden || underway || !silent || isOver(world);
+    this.radioMessage.hidden = !this.notice.hidden || !this.hint.hidden;
+    this.messages.classList.toggle('alarm', this.isUrgent);
+    this.messages.classList.toggle('notice', !this.notice.hidden && !this.isUrgent);
+  }
+
   announce(event: WorldEvent, world: World): void {
     if (event.type === 'message' || event.type === 'intercepted') {
       this.radio.flash();
@@ -307,11 +322,15 @@ export class Hud {
     if (event.type === 'caught' || event.type === 'shotDown') return;
     this.notice.textContent = describe(event, world);
     this.notice.hidden = false;
+    this.isUrgent = event.type === 'incoming';
     clearTimeout(this.noticeTimer);
-    this.noticeTimer = window.setTimeout(() => this.clearNotice(), NOTICE_MS);
+    if (this.isUrgent) return;
+    this.noticeTimer = window.setTimeout(this.onNoticeEnd, NOTICE_MS);
   }
 
   clearNotice(): void {
+    clearTimeout(this.noticeTimer);
+    this.isUrgent = false;
     this.notice.hidden = true;
   }
 }
@@ -326,7 +345,7 @@ function describe(event: Exclude<WorldEvent, { type: Silent }>, world: World): s
     case 'sighted':
       return 'Et fremmed skip er på synsavstand. Kom deg unna eller skyt.';
     case 'discovered':
-      return `Depot ${event.number} er funnet. Du fikk ett missil, ${CONFIG.guns.depotStock} salver og en kodenøkkel. ${event.remaining} igjen.`;
+      return `Depot ${event.number} er funnet. Du fikk ett missil, ${CONFIG.guns.depotStock} salver og en nøkkel. ${event.remaining} igjen.`;
     case 'heat':
       return `Varmekilde i retning ${formatCourse(event.course)}`;
     case 'incoming':

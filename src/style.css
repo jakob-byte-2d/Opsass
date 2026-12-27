@@ -64,16 +64,24 @@ input:focus-visible,
 header {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: calc(8px + env(safe-area-inset-top)) 14px 8px;
+  gap: 6px;
+  padding: calc(6px + env(safe-area-inset-top)) 8px 6px;
 }
 
+/* Det viktigste om skipet, øverst i panelet. Farten står rett over spaken. */
 .status {
-  display: grid;
-  flex: 1;
-  grid-template-columns: 1fr 1.2fr 1fr auto;
-  gap: 8px;
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: baseline;
+  justify-content: space-between;
   margin: 0;
+  line-height: 20px;
+}
+
+.status div {
+  display: flex;
+  gap: 6px;
+  align-items: baseline;
 }
 
 .status dt {
@@ -81,12 +89,18 @@ header {
   font-size: 13px;
 }
 
+/* Bredden er fast, så raden ikke rører seg når tallene endres. */
 .status dd {
-  min-width: 4ch;
+  min-width: 5ch;
   margin: 0;
   font-variant-numeric: tabular-nums;
-  font-size: 20px;
+  font-size: 16px;
   white-space: nowrap;
+}
+
+.status div:last-child dd {
+  min-width: 6.5ch;
+  text-align: right;
 }
 
 .menu-open {
@@ -101,34 +115,41 @@ header {
   fill: currentColor;
 }
 
-/* Linja med de to frekvensene og siste melding står i alle faner unntatt Radio. */
-.radio-line {
-  display: block;
-  width: 100%;
-  height: 44px;
-  margin-bottom: 4px;
+/* Topplinja har fast høyde, med plass til to linjer under frekvensene, så kartet står stille. */
+.messages {
+  flex: 1;
+  min-width: 0;
+  height: 60px;
   padding: 0 10px;
   background: var(--deeper);
-  font-size: 13px;
+  font-size: 14px;
   line-height: 18px;
   text-align: left;
 }
 
-.radio-line .text {
-  display: block;
+.messages .text {
+  display: -webkit-box;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 
-.radio-line.new,
+/* Nye radiomeldinger og varsler lyser gult. Et missil på vei er rødt, og går foran. */
+.messages.new,
+.messages.notice,
 .log.new button:first-child {
   background: var(--accent);
   color: var(--deeper);
 }
 
-.radio-line.new .given,
-.radio-line.new .given .tuned,
+.messages.alarm {
+  background: #b3261a;
+  color: #fff;
+  font-weight: 700;
+}
+
+.messages:is(.new, .notice, .alarm) .given,
+.messages:is(.new, .notice, .alarm) .given .tuned,
 .log.new button:first-child span {
   color: inherit;
 }
@@ -146,38 +167,19 @@ header {
   font-weight: 700;
 }
 
-/* Like høy som de andre panelene med linja over, så kartet ikke flytter seg når fanen byttes. */
+/* Like høy som de andre panelene, så kartet ikke flytter seg når fanen byttes. */
 .radio {
   --tick: linear-gradient(var(--muted), var(--muted));
   display: grid;
-  grid-template-rows: 20px 44px minmax(0, 1fr) 44px;
-  height: 236px;
+  grid-template-rows: 44px minmax(0, 1fr) 44px;
+  gap: 4px;
+  height: 188px;
 }
 
 .radio .tuning {
   display: flex;
   gap: 10px;
-  align-items: end;
-  line-height: 20px;
-}
-
-.radio .tuning .given {
-  margin-left: auto;
-}
-
-.radio .frequency {
-  font-size: 16px;
-  white-space: nowrap;
-}
-
-.reception {
-  margin: 0 144px 0 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  color: var(--muted);
-  font-size: 14px;
-  line-height: 44px;
+  align-items: center;
 }
 
 /* Hele høyden kan dras i. */
@@ -304,7 +306,6 @@ input[type='range']::-webkit-slider-thumb {
 }
 
 .log {
-  margin-bottom: 6px;
   overflow-y: auto;
   overscroll-behavior: contain;
 }
@@ -369,21 +370,6 @@ input[type='range']::-webkit-slider-thumb {
   width: 100%;
   height: 100%;
   touch-action: none;
-}
-
-.hint {
-  position: absolute;
-  /* Under kolonnenavnene langs kanten av kartet. */
-  top: 26px;
-  left: 24px;
-  right: 24px;
-  width: fit-content;
-  margin: 0;
-  padding: 8px 14px;
-  border-radius: 6px;
-  background: var(--deep);
-  font-size: 14px;
-  pointer-events: none;
 }
 
 /* Alt nederst på kartet stables, så knappene aldri dekker hverandre. */
@@ -569,8 +555,8 @@ dd.warning {
 .deck {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 58px;
-  gap: 8px;
-  padding: 8px 8px 0 10px;
+  gap: 4px 8px;
+  padding: 6px 8px 0 10px;
 }
 
 /* Tiden deler den nederste raden med panelet. */
@@ -810,14 +796,6 @@ button:disabled {
 }
 
 @media (max-width: 379px) {
-  .status {
-    gap: 6px;
-  }
-
-  .status dd {
-    font-size: 17px;
-  }
-
   .row button {
     padding: 0 6px;
     font-size: 13px;
@@ -850,7 +828,7 @@ button:disabled {
 
   .deck {
     grid-template-columns: minmax(0, 1fr) 52px;
-    gap: 5px;
+    gap: 4px 5px;
     padding: 6px 5px 0;
   }
 
@@ -888,33 +866,12 @@ button:disabled {
     display: none;
   }
 
-  /* Kartet er lavt, så varsler ligger helt øverst for ikke å dekke skipet. */
-  #hint {
-    display: none;
-  }
-
-  .radio .tuning,
-  .radio .given {
-    gap: 6px;
-    font-size: 11px;
-  }
-
-  .radio .frequency {
-    font-size: 14px;
-  }
-
-  .reception {
-    font-size: 11px;
+  .messages {
+    font-size: 13px;
   }
 
   .lever .mark {
     left: 17px;
     font-size: 11px;
-  }
-
-  .hint {
-    top: 3px;
-    padding: 5px 8px;
-    font-size: 12px;
   }
 }
