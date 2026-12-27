@@ -24,6 +24,9 @@ import { Tabs } from './tabs';
 import { STEERING, type Tab, type Tool } from './tools';
 
 const NOTICE_MS = 5000;
+/** Disse blir stående hele tiden, selv om et rutinevarsel kommer rett etter. */
+const KEPT: ReadonlySet<WorldEvent['type']> = new Set<WorldEvent['type']>(['docked', 'located', 'aboard']);
+const ROUTINE: ReadonlySet<WorldEvent['type']> = new Set<WorldEvent['type']>(['signal', 'contact', 'heat', 'intercepted', 'droneHome', 'salvo']);
 /** Lampa lyser til to radarrunder er gått uten signal. */
 const SIGNAL_FRESH = (2 * 360) / CONFIG.radar.degreesPerSecond;
 
@@ -119,6 +122,10 @@ export class Hud {
   );
   private noticeTimer = 0;
   private isUrgent = false;
+  /** Varselet som vises, er noe spilleren må få med seg. */
+  private isKept = false;
+  /** Det nyeste rutinevarselet som kom imens. */
+  private waiting: string | null = null;
   private readonly onNoticeEnd: () => void;
   private readonly tape: CourseTape;
   private readonly lever: SpeedLever;
@@ -320,17 +327,34 @@ export class Hud {
     // Loggen har den også, så den går ikke foran et missil.
     if (event.type === 'contact' && this.isUrgent) return;
     if (event.type === 'caught' || event.type === 'shotDown') return;
-    this.notice.textContent = describe(event, world);
-    this.notice.hidden = false;
+    const text = describe(event, world);
+    // Peilinger kommer ofte, og skal ikke viske ut at skipet nettopp fikk et nytt system.
+    if (this.isKept && ROUTINE.has(event.type)) {
+      this.waiting = text;
+      return;
+    }
+    this.show(text);
+    this.isKept = KEPT.has(event.type);
     this.isUrgent = event.type === 'incoming';
+    if (this.isUrgent) clearTimeout(this.noticeTimer);
+  }
+
+  private show(text: string): void {
+    this.waiting = null;
+    this.notice.textContent = text;
+    this.notice.hidden = false;
     clearTimeout(this.noticeTimer);
-    if (this.isUrgent) return;
-    this.noticeTimer = window.setTimeout(this.onNoticeEnd, NOTICE_MS);
+    this.noticeTimer = window.setTimeout(() => {
+      this.isKept = false;
+      if (this.waiting === null) this.onNoticeEnd();
+      else this.show(this.waiting);
+    }, NOTICE_MS);
   }
 
   clearNotice(): void {
     clearTimeout(this.noticeTimer);
-    this.isUrgent = false;
+    this.isUrgent = this.isKept = false;
+    this.waiting = null;
     this.notice.hidden = true;
   }
 }
@@ -360,7 +384,7 @@ function describe(event: Exclude<WorldEvent, { type: Silent }>, world: World): s
     case 'uncovered':
       return `Enemy radar station at ${formatCell(cellOf(event.position))}. Stay outside the red circle.`;
     case 'intercepted':
-      return 'You picked up a coded enemy message. The nearest depot has the key.';
+      return 'You picked up a coded enemy message. The Listening depot has the key.';
     case 'sighted':
       return 'An enemy ship is very close. Get away or fight.';
     case 'docked':

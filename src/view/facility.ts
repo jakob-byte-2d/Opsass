@@ -1,3 +1,4 @@
+import { CONFIG } from '../sim/config';
 import { knownStations } from '../sim/stations';
 import type { World } from '../sim/world';
 import type { Point } from '../sim/geometry';
@@ -23,6 +24,15 @@ const VISIBLE = 5;
 /** Tegnet på kartet løftes gradvis fra midten til over anlegget når anlegget er mellom disse, i piksler. */
 const LIFT = { from: 10, to: 22 };
 const SIGN = 18;
+/**
+ * Så langt fra midten kan tegnet stå, i nautiske mil. Spilleren styrer mot tegnet, så skipet må være
+ * godt innenfor rekkevidde når det er der. En stasjon skal ingen legge til ved.
+ */
+export const SIGN_REACH: Record<Kind, number> = {
+  base: CONFIG.mission.homeRange * 0.6,
+  depot: CONFIG.depots.dockRange * 0.6,
+  station: Infinity,
+};
 
 const GROUND = tone(126);
 const WORN = tone(146);
@@ -37,7 +47,7 @@ export function signPlace(camera: Camera, position: Point, kind: Kind): Point {
   const p = camera.toScreen(position);
   const radius = FACILITY_RADIUS[kind] * camera.scale;
   const share = Math.min(1, Math.max(0, (radius - LIFT.from) / (LIFT.to - LIFT.from)));
-  return { x: p.x, y: p.y - share * (radius + SIGN) };
+  return { x: p.x, y: p.y - share * Math.min(radius + SIGN, SIGN_REACH[kind] * camera.scale) };
 }
 
 export function drawFacilities(view: MapView, world: World): void {
