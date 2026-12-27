@@ -28,6 +28,7 @@ import {
   type Echo,
   type OwnRadar,
   type Radar,
+  type Contact,
 } from './radar';
 import { createRadio, pickFrequency, type Radio } from './radio';
 import { random, randomBetween, randomNormal, type RandomSource } from './random';
