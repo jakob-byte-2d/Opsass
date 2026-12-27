@@ -26,13 +26,13 @@ export class Exhaust {
    const drift=.3+power*.65;
    this.puffs.push({x:vessel.position.x+x*c-y*s,y:vessel.position.y+x*s+y*c,
     vx:-s*drift+(Math.random()-.5)*.45,vy:c*drift+(Math.random()-.5)*.45,
-    age:0,life:1.8+Math.random()*2.5,radius:.12+Math.random()*.15,dark:damage>.28||Math.random()<power*.4});
+    age:0,life:3+Math.random()*3,radius:.25+Math.random()*.25,dark:damage>.28||Math.random()<power*.4});
   }
  }
  draw({ctx,camera}:MapView):void {
   if(camera.scale<4)return;
   ctx.save();
-  for(const p of this.puffs){const q=camera.toScreen(p);const t=p.age/p.life;const r=Math.max(1,(p.radius+t*.65)*camera.scale*shipSize(camera.scale));const a=(1-t)*.30;
+  for(const p of this.puffs){const q=camera.toScreen(p);const t=p.age/p.life;const r=Math.max(1,(p.radius+t*1.4)*camera.scale*shipSize(camera.scale));const a=(1-t)*.5;
    const g=ctx.createRadialGradient(q.x,q.y,0,q.x,q.y,r);
    g.addColorStop(0,p.dark?'rgba(24,25,21,'+a+')':'rgba(155,155,140,'+a+')');
    g.addColorStop(.5,p.dark?'rgba(43,44,36,'+a*.65+')':'rgba(128,130,120,'+a*.6+')');g.addColorStop(1,'rgba(90,90,80,0)');

@@ -85,7 +85,8 @@ export class CourseTape extends RollingScale {
 
     const glass = ctx.createLinearGradient(0, 4, 0, height - 14);
     glass.addColorStop(0, '#27291d');
-    glass.addColorStop(.46, color);
+    glass.addColorStop(.22, color);
+    glass.addColorStop(.7, color);
     glass.addColorStop(1, '#6d5b49');
     ctx.fillStyle = glass;
     ctx.beginPath();
