@@ -39,7 +39,7 @@ export function drawTools(view: MapView, world: World): void {
   // Lyttingen har ikke noe sikte, og vises sammen med de andre sensorene.
   if (tab === 'sensors') {
     drawBearings(view, world);
-    drawEchoes(view, world);
+    drawEchoes(view, world, false);
   }
   if (tab === 'weapons' && has(world, 'guns')) drawGunRange(view, world);
 }
@@ -94,11 +94,24 @@ function drawBeam({ ctx, camera }: MapView, world: World): void {
   const { radar, vessel } = world;
   if (!radar.on) return;
   const here = camera.toScreen(vessel.position);
-  const glow = ctx.createConicGradient(toRadians(radar.beam), here.x, here.y);
-  const clear = 'rgba(255, 210, 62, 0)';
-  const bright = 'rgba(255, 210, 62, 0.6)';
+  ctx.fillStyle = beamGlow(ctx, here, radar.beam, radar.direction, '255, 210, 62');
+  traceRadar(ctx, here, world, camera.scale);
+  ctx.fill();
+}
+
+/** Lyset i en radarstråle. `rgb` er fargen, og halen ligger bak strålen. */
+export function beamGlow(
+  ctx: CanvasRenderingContext2D,
+  at: Point,
+  beam: number,
+  direction: 1 | -1,
+  rgb: string,
+): CanvasGradient {
+  const glow = ctx.createConicGradient(toRadians(beam), at.x, at.y);
+  const clear = `rgba(${rgb}, 0)`;
+  const bright = `rgba(${rgb}, 0.6)`;
   const tail = TAIL / 360;
-  if (radar.direction === 1) {
+  if (direction === 1) {
     glow.addColorStop(0, clear);
     glow.addColorStop(1 - tail, clear);
     glow.addColorStop(1, bright);
@@ -107,15 +120,14 @@ function drawBeam({ ctx, camera }: MapView, world: World): void {
     glow.addColorStop(tail, clear);
     glow.addColorStop(1, clear);
   }
-  ctx.fillStyle = glow;
-  traceRadar(ctx, here, world, camera.scale);
-  ctx.fill();
+  return glow;
 }
 
-/** Et ekko er en bue der målet var da strålen traff. Den falmer. */
-function drawEchoes({ ctx, camera }: MapView, world: World): void {
+/** Et ekko er en bue der målet var da strålen traff. Den falmer. De fra allierte stasjoner er grønne. */
+export function drawEchoes({ ctx, camera }: MapView, world: World, shared: boolean): void {
   ctx.lineCap = 'round';
-  for (const { origin, course, miles, time } of world.echoes) {
+  for (const { origin, course, miles, time, shared: isShared } of world.echoes) {
+    if (isShared !== shared) continue;
     const from = camera.toScreen(origin);
     const radius = Math.max(1, miles * camera.scale);
     const half = Math.max((ECHO_HALF * Math.PI) / 180, Math.min(1, ECHO_MIN / radius));
@@ -127,7 +139,7 @@ function drawEchoes({ ctx, camera }: MapView, world: World): void {
     ctx.strokeStyle = PALETTE.ink;
     ctx.lineWidth = 8;
     ctx.stroke();
-    ctx.strokeStyle = PALETTE.beam;
+    ctx.strokeStyle = shared ? PALETTE.allyBeam : PALETTE.beam;
     ctx.lineWidth = 4;
     ctx.stroke();
   }
@@ -155,8 +167,9 @@ function drawHeat({ ctx, camera }: MapView, world: World): void {
 function drawBearings({ ctx, camera }: MapView, world: World): void {
   const length = CONFIG.radar.exposureRange * camera.scale;
   ctx.strokeStyle = PALETTE.bearing;
-  world.bearings.forEach(({ origin, course, time }, i) => {
-    const newest = i === world.bearings.length - 1;
+  world.bearings.forEach(({ source, origin, course, time }, i) => {
+    // Den nyeste linja til hver radar er tykk.
+    const newest = !world.bearings.some((b, j) => j > i && b.source === source);
     ctx.globalAlpha = 1 - 0.75 * ((world.time - time) / CONFIG.listening.keepSeconds);
     ctx.lineWidth = newest ? 4 : 1.5;
     ray(ctx, course, 0, length, camera.toScreen(origin));

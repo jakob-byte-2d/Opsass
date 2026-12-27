@@ -352,6 +352,10 @@ function describe(event: Exclude<WorldEvent, { type: Silent }>, world: World): s
   switch (event.type) {
     case 'signal':
       return `Enemy radar at ${formatCourse(event.course)}`;
+    case 'tracked':
+      return `A radar station at ${formatCourse(event.course)} has spotted you.${world.stranger.destroyed ? '' : ' The enemy ship is coming.'}`;
+    case 'uncovered':
+      return `Enemy radar station at ${formatCell(cellOf(event.position))}. Stay outside the red circle.`;
     case 'sighted':
       return 'Enemy ship in sight. Get away or fight.';
     case 'docked':

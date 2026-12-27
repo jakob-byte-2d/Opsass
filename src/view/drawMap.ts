@@ -8,6 +8,7 @@ import { predictTrack, type Vessel } from '../sim/vessel';
 import { GOAL_LINE, sights, type Sight, type World } from '../sim/world';
 import type { Camera } from './camera';
 import { drawDepot } from './drawDepot';
+import { drawCoverageOfStations, drawStations } from './drawStation';
 import { drawTools } from './drawTools';
 import { PALETTE } from './palette';
 import { drawTerrain } from './terrain';
@@ -35,7 +36,7 @@ export interface MapView {
 }
 
 /**
- * Kartet er verden sett ovenfra med rutenett: landskapet, målet, depotene, det spilleren kan se, kursstripa, egne
+ * Kartet er verden sett ovenfra med rutenett: landskapet, målet, depotene, stasjonene, det spilleren kan se, kursstripa, egne
  * markeringer, og siktene og bildene til verktøyene i den åpne fanen.
  * Returnerer true når landskapet trenger ett bilde til.
  */
@@ -44,8 +45,10 @@ export function drawMap(view: MapView, world: World): boolean {
   const isUnfinished = drawTerrain(ctx, width, height, camera, world.seed);
   drawGrid(view);
   drawGoal(view);
+  drawCoverageOfStations(view, world);
   drawTools(view, world);
   drawCourse(view, world.vessel);
+  drawStations(view, world);
   for (const depot of world.depots) drawDepot(view, depot);
   for (const sight of sights(world)) drawSight(view, sight);
   if (view.pointed) drawPointed(view, view.pointed);

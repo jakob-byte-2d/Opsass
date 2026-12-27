@@ -10,7 +10,7 @@ Et mobilspill om å navigere og kjempe med luftskip, og senere kanskje en flåte
 
 - Målet er å komme seg fra syd til nord på kartet, innom depoter på veien som gjør skipet mer stridsdyktig.
 - Depotene er kjent fra før og gir forskjellige oppgraderinger, som missiler, droner og infrarødt. Dette erstatter det tomme kartet med skjulte depoter. Spilleren starter med Radio.
-- Det skal komme faste radarstasjoner på kartet, både allierte og fientlige. Spilleren ser radarbildet til de allierte. De fientlige er skjult til spilleren oppdager dem.
+- Det er faste radarstasjoner på kartet, både allierte og fientlige. Spilleren ser radarbildet til de allierte. De fientlige er skjult til spilleren oppdager dem.
 - Spilleren får nøkkelen til fiendens kode tidlig. Da kan meldingene om at fienden leter, finner og skyter, både leses og høres, og noen ganger oppgir de hvor de er. Radioen til fienden skal være tale på engelsk, med sjargong, gjerne litt uprofesjonell og morsom.
 - Historien lages uten språkmodell.
 - All tekst i spillet er på engelsk. Dokumentasjon og kommentarer er fortsatt på norsk. Navnene i dette dokumentet er derfor de norske.
@@ -74,16 +74,16 @@ Topplinja, kartet, gradeskiva, fartsspaken og raden med skrog, tid og fart er al
 
 ## Planen for reisen
 
-Jakob sa ja til steg 1. Resten er planen til Claude, og bygges ett steg om gangen.
+Jakob sa ja til steg 1 og 2. Resten er planen til Claude, og bygges ett steg om gangen.
 
 1. **Reisen og depotene.** Bygget, se under. Hele spillet er på engelsk.
-2. **Radarstasjonene.** Allierte stasjoner viser strålen og ekkoene sine i alle faner. Fiendens stasjoner ser spilleren innenfor rekkevidden og sender nærmeste skip.
+2. **Radarstasjonene.** Bygget, se under.
 3. **Fiendens radio.** Ferdigskrevne meldinger som tale, utløst av det fienden faktisk gjør.
 4. **Flere fiender.** Tre skip med hvert sitt område, og ny balanse.
 
 ## Nå: reisen nordover
 
-Ett luftskip skal fra rad 23 nederst til rad 1 øverst, 107 nm unna. Sju depoter er kjent, og ett fremmed skip vokter veien. Kartet er vunnet når skipet når den øverste raden, og tapt hvis det fremmede skipet tar igjen spilleren eller skyter ned skipet. Rett fram i full fart tar det 5,4 timer i spillet, eller knapt elleve minutter ved 1×.
+Ett luftskip skal fra rad 23 nederst til rad 1 øverst, 107 nm unna. Sju depoter og to allierte radarstasjoner er kjent. Fire skjulte, fiendtlige stasjoner og ett fremmed skip vokter veien. Kartet er vunnet når skipet når den øverste raden, og tapt hvis det fremmede skipet tar igjen spilleren eller skyter ned skipet. Rett fram i full fart tar det 5,4 timer i spillet, eller knapt elleve minutter ved 1×.
 
 ### Depoter og oppgraderinger
 
@@ -107,6 +107,18 @@ Fordelingen og tallene er forslag.
 - Et nytt depot reparerer også skipet, og gir ett missil og 3 salver til et skip som alt har missiler eller kanoner.
 - Skipet legger til av seg selv innen 1 nm. Et depot det har vært ved, er svakt på kartet og gir ikke mer.
 - Ingen sperre tvinger spilleren innom depotene.
+
+### Radarstasjoner
+
+At de finnes, at bildet til de allierte vises, og at de fientlige er skjult, har Jakob bestemt. Resten er forslag.
+
+- Det er to allierte stasjoner, sør på kartet og nær midten. De står på kartet fra start, med rekkevidde (14 nm), stråle og ekko i grønt. De vises i alle faner, for de er ikke et instrument om bord.
+- En alliert stasjon viser det fremmede skipet og missiler. Den melder ikke skipet til spilleren eller depotene, og den avslører ikke spilleren.
+- Det er fire fiendtlige stasjoner: én sør for midten, to ved siden av hverandre nord for midten, og én nær målet. Plassen varierer litt fra kart til kart.
+- En fiendtlig stasjon ser spilleren på 10 nm, og kan høres på 24 nm med lytting. Hver radar har sin egen peilelinje. Siden stasjonen står stille, krysser linjene hverandre der den er.
+- Ser den spilleren, flyr det fremmede skipet mot stedet, uansett hvor langt unna det er. Med lytting om bord får spilleren et varsel. Uten får spilleren ikke vite det.
+- Stasjonen kommer på kartet når skipet er innen 4 nm eller en drone innen 3 nm. Da vises rekkevidden som en rød, stiplet sirkel i alle faner. Før det kan radaren om bord gi et vanlig ekko av den.
+- Stasjonene kan ikke ødelegges, og de skyter ikke.
 
 ### Styring
 
@@ -138,6 +150,7 @@ Fordelingen og tallene er forslag.
 - Radio viser bare kursstripa, som er svakt synlig i alle faner.
 - Siktet til verktøyet skiva er koblet til, er tydelig. Det er det også i fire sekunder etter at en avstand er endret.
 - Når fanen åpnes, skiva kobles om eller avstanden endres, zoomer kartet ut hvis siktet rekker lenger enn det viser. Det varer til fanen byttes. Flytter eller zoomer spilleren kartet selv, blir det som det er.
+- Radarstasjonene spilleren kjenner, vises med rekkevidde i alle faner.
 - Målet er alt nord for en gul linje under rad 1.
 - «Whole map» viser hele kartet, så ruta kan planlegges. «Follow ship» går tilbake til skipet med samme zoom som før. Dette er et forslag.
 - Kartet har ingen beskjeder. De kommer i topplinja.
@@ -298,16 +311,16 @@ Tallene ligger i `src/sim/config.ts`.
 
 ### Det vi vet om balansen
 
-Målt på 200 kart etter at reisen kom, med en automatisk spiller som flyr i full fart, slipper narremål og har fri ild når den har kanoner. «Viker» vet alltid hvor det fremmede skipet er, og svinger unna på 6 nm. En ekte spiller vet mindre.
+Målt på 200 kart med radarstasjonene, med en automatisk spiller som flyr i full fart, slipper narremål og har fri ild når den har kanoner. Den flyr aldri rundt stasjonene. «Viker» vet alltid hvor det fremmede skipet er, og svinger unna på 6 nm. En ekte spiller vet mindre.
 
-| Rute | Vant uten å vike | Vant når den viker | Timer per seier |
-| --- | --- | --- | --- |
-| Rett nord | 73 % | 92 % | 5,4 |
-| Bare det første depotet | 73 % | 94 % | 5,4 |
-| Fire depoter, det nærmeste i hvert par | 88 % | 96 % | 5,8 |
-| Alle sju | 81 % | 93 % | 11,5 |
+| Rute | Vant uten å vike | Før stasjonene | Vant når den viker | Timer per seier |
+| --- | --- | --- | --- | --- |
+| Rett nord | 53 % | 73 % | 79 % | 5,4 |
+| Bare det første depotet | 56 % | 73 % | 77 % | 5,5 |
+| Fire depoter, det nærmeste i hvert par | 88 % | 88 % | 94 % | 5,8 |
+| Alle sju | 80 % | 81 % | 91 % | 11,4 |
 
-Depotene hjelper altså, men det går for ofte bra å fly rett forbi dem. Det ene fremmede skipet er for tregt til å følge etter når spilleren først er forbi. Radarstasjonene og flere skip skal rette på det.
+Stasjonene gjør det altså klart farligere å fly rett forbi depotene, mens den som tar fire av dem, klarer seg like godt som før. En del av forskjellen kan komme av at omveiene går utenom stasjonene midt på kartet.
 
 Målingene videre er fra det gamle målet, der spilleren lette etter tre skjulte depoter.
 
@@ -425,6 +438,8 @@ Kartet er et dempet landskap sett ovenfra, med mørk petroleumsfarge rundt. Gult
 ## Åpne spørsmål
 
 - Hvor fort skal et luftskip gå? 20 knop er arvet fra steget da det var et skip på sjøen.
+- Skal missiler kunne ødelegge en fiendtlig radarstasjon?
+- Skal operasjonen bare melde fiender som en alliert stasjon ser? Nå melder den alltid hvor det fremmede skipet er.
 - Hva skal dronene gjøre? Nå speider de. De kan også angripe, eller lure det fremmede skipet bort.
 - Er det for lett å følge skipet når koden først kan leses?
 - Er tre narremål og ett treff med skade passe vanskelig?

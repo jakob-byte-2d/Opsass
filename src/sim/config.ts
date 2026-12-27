@@ -41,6 +41,27 @@ export const CONFIG = {
     dockRange: 1,
   },
 
+  /** Radarstasjonene på bakken. x og y er nautiske mil fra midten, og y vokser sørover. */
+  stations: {
+    allyRange: 14,
+    /** Så langt ser en fiendtlig stasjon spilleren. Den høres like langt som andre radarer. */
+    enemyRange: 10,
+    /** Så nær må skipet være for å oppdage en fiendtlig stasjon. */
+    sightRange: 4,
+    /** Minste avstand til et depot. */
+    depotGap: 9,
+    spread: 3,
+    /** Fra syd til nord. De fientlige ligger mellom depotene, så veien rett nord er voktet. */
+    zones: [
+      { side: 'ally', y: 35, from: -18, to: 18 },
+      { side: 'enemy', y: 11, from: -14, to: 14 },
+      { side: 'ally', y: -3, from: -5, to: 5 },
+      { side: 'enemy', y: -17, from: -24, to: -6 },
+      { side: 'enemy', y: -17, from: 6, to: 24 },
+      { side: 'enemy', y: -43, from: -14, to: 14 },
+    ],
+  },
+
   radar: {
     /** Lengste rekkevidde spilleren kan velge.  */
     range: 12,
