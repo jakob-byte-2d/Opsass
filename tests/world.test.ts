@@ -5,8 +5,6 @@ import { orderCourse, orderSpeed } from '../src/sim/vessel';
 import {
   advanceWorld,
   createWorld,
-  hasArrived,
-  isOver,
   sights,
   type World,
   type WorldEvent,
@@ -76,7 +74,7 @@ describe('reisen', () => {
     }
   });
 
-  test('depotene ligger på kartet, spredt og sør for målet', () => {
+  test('depotene ligger spredt på den sørlige halvdelen av kartet', () => {
     const edge = (CONFIG.grid.cells * CONFIG.grid.cellSize) / 2;
     for (const seed of SEEDS) {
       const world = createWorld(seed);
@@ -84,24 +82,10 @@ describe('reisen', () => {
       expect(distance(world.vessel.position, places[0])).toBeLessThanOrEqual(depots.firstMax + 1e-9);
       places.forEach((place, i) => {
         expect(Math.abs(place.x)).toBeLessThan(edge);
-        expect(cellOf(place).row).toBeGreaterThanOrEqual(CONFIG.journey.goalRows);
-        for (const other of places.slice(0, i)) expect(distance(place, other)).toBeGreaterThan(10);
+        expect(cellOf(place).row).toBeGreaterThanOrEqual(CONFIG.grid.cells / 2);
+        for (const other of places.slice(0, i)) expect(distance(place, other)).toBeGreaterThan(5);
       });
     }
-  });
-
-  test('er vunnet når skipet når den øverste raden, også uten å besøke depotene', () => {
-    const world = worldWith();
-    world.vessel.position = { x: 5, y: -54.9 };
-    world.vessel.speed = 20;
-    orderSpeed(world.vessel, 20);
-    expect(isOver(world)).toBe(false);
-    run(world, 60);
-    expect(hasArrived(world)).toBe(true);
-    expect(world.defeat).toBeNull();
-    const { time } = world;
-    run(world, 10);
-    expect(world.time).toBe(time);
   });
 });
 
@@ -307,9 +291,9 @@ describe('det fremmede skipet', () => {
     expect(distance(world.vessel.position, world.stranger.vessel.position)).toBeGreaterThan(10);
   });
 
-  test('kan ikke ta spilleren etter at målet er nådd', () => {
+  test('kan ikke ta spilleren etter at soldaten er hjemme', () => {
     const world = worldWith();
-    world.vessel.position = { x: 0, y: -56 };
+    world.mission.aboardAt = 0;
     placeStranger(world, 90, 0.3, false);
     run(world, 60);
     expect(world.defeat).toBeNull();

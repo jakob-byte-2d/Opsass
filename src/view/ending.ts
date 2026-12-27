@@ -1,4 +1,5 @@
-import { hasArrived, type Clue, type World } from '../sim/world';
+import { isRescued } from '../sim/mission';
+import type { Clue, World } from '../sim/world';
 import { attachDialog, openDialog } from './dialog';
 import { formatClock, formatShare } from './format';
 
@@ -24,12 +25,13 @@ export class Ending {
   }
 
   show(world: World): void {
-    const won = hasArrived(world);
+    const won = isRescued(world);
     this.dialog.classList.toggle('won', won);
-    this.dialog.querySelector('h1')!.textContent = won ? 'You made it' : 'You lost';
+    this.dialog.querySelector('h1')!.textContent = won ? 'Mission complete' : 'You lost';
     this.dialog.querySelector('p')!.textContent = reason(world);
     const facts = [
       ['Time', formatClock(world.time)],
+      ['Soldier', won ? 'Rescued' : world.mission.aboardAt === null ? 'Still missing' : 'Lost with the ship'],
       ['Depots', `${world.depots.filter((d) => d.visited).length} of ${world.depots.length}`],
       ['Enemy', world.stranger.destroyed ? 'Destroyed' : 'Still flying'],
       ['Hull', formatShare(world.hull / world.maxHull)],
@@ -49,7 +51,7 @@ export class Ending {
 }
 
 function reason({ defeat }: World): string {
-  if (defeat === null) return 'Your ship reached the north.';
+  if (defeat === null) return 'The soldier is safely back at base.';
   if (defeat === 'shot') return 'Your ship was shot down.';
   return `The enemy ship caught up with you. ${CAUGHT_BY[defeat]}`;
 }

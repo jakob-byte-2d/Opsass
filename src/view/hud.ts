@@ -306,8 +306,7 @@ export class Hud {
     // Et missil på vei er det viktigste, så varselet står til det er borte.
     if (this.isUrgent && knownThreats(world).length === 0) this.clearNotice();
     const underway = vessel.orderedSpeed > 0 || vessel.speed > 0;
-    const silent = world.radio.log.length === 0;
-    this.hint.hidden = !this.notice.hidden || underway || !silent || isOver(world);
+    this.hint.hidden = !this.notice.hidden || underway || world.mission.aboardAt !== null || isOver(world);
     this.radioMessage.hidden = !this.notice.hidden || !this.hint.hidden;
     this.messages.classList.toggle('alarm', this.isUrgent);
     this.messages.classList.toggle('notice', !this.notice.hidden && !this.isUrgent);
@@ -360,6 +359,12 @@ function describe(event: Exclude<WorldEvent, { type: Silent }>, world: World): s
       return 'Enemy ship in sight. Get away or fight.';
     case 'docked':
       return FITTED[event.upgrade] + (event.repaired ? ' Hull repaired.' : '');
+    case 'located':
+      return `Soldier found at ${formatCell(cellOf(event.position))}. Go there and slow down to 6 knots.`;
+    case 'tooFast':
+      return 'Too fast to pick up the soldier. Slow down to 6 knots.';
+    case 'aboard':
+      return 'Soldier on board. Now fly back to base.';
     case 'heat':
       return `Heat source at ${formatCourse(event.course)}`;
     case 'incoming':

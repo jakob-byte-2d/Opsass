@@ -20,6 +20,7 @@ import { Ending } from './view/ending';
 import { Hud } from './view/hud';
 import { attachMapInput } from './view/input';
 import { attachMenu } from './view/menu';
+import { Speaker } from './view/radio/speaker';
 import { STEERING, toolReach, toolsIn, type Tool } from './view/tools';
 
 /** Sekunder i spillet per sekund på klokka ved 1×. */
@@ -41,6 +42,7 @@ const ctx = canvas.getContext('2d')!;
 const follow = document.querySelector<HTMLButtonElement>('#follow')!;
 const overview = document.querySelector<HTMLButtonElement>('#overview')!;
 const camera = new Camera();
+const speaker = new Speaker();
 
 let world = createWorld(seedFromUrl() ?? randomSeed());
 let timeScale = 1;
@@ -77,6 +79,7 @@ function restart(): void {
   camera.follow();
   openTab();
   hud.clearNotice();
+  speaker.hush();
 }
 
 /** Spillet venter mens menyen er åpen, og går så videre i samme fart. */
@@ -229,10 +232,12 @@ function advance(seconds: number): void {
     dirty = true;
     for (const event of advanceWorld(world)) {
       hud.announce(event, world);
+      if (event.type === 'intercepted') speaker.say(event.intercept);
       // Et skip på synsavstand krever raske valg, så hurtigspolingen stopper.
       // Et missil er framme på noen sekunder, så spilleren får tid til å velge.
       if (event.type === 'incoming') paused = true;
-      if (event.type === 'sighted' || event.type === 'scouted') timeScale = Math.min(timeScale, 1);
+      // Skipet må bremse ved soldaten, så det gjelder der også.
+      if (['sighted', 'scouted', 'located', 'tooFast'].includes(event.type)) timeScale = Math.min(timeScale, 1);
     }
     if (isOver(world)) {
       timeScale = pending = 0;
@@ -267,6 +272,7 @@ let last = performance.now();
 function frame(now: number): void {
   advance(Math.min(MAX_FRAME_SECONDS, Math.max(0, now - last) / 1000));
   last = now;
+  speaker.update(world, timeScale === 0);
   if (holding) aimedAt = now;
   if (adjusted && now - aimedAt > AIM_MS) {
     adjusted = null;
@@ -281,7 +287,16 @@ function frame(now: number): void {
 }
 
 attachMapInput(canvas, camera, () => (dirty = true), redraws(tapMap));
-attachMenu({ onOpen: redraws(standStill), onClose: redraws(moveOn), onRestart: redraws(restart) });
+attachMenu({
+  onOpen: redraws(standStill),
+  onClose: redraws(moveOn),
+  onRestart: redraws(restart),
+  onSound: () => {
+    speaker.toggle();
+    return speaker.on;
+  },
+  isSoundOn: speaker.on,
+});
 document.addEventListener('pointerdown', () => (holding = true));
 for (const end of ['pointerup', 'pointercancel']) {
   document.addEventListener(end, () => (holding = false));

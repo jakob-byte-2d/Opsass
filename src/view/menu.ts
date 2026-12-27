@@ -3,14 +3,21 @@ import { attachDialog, openDialog } from './dialog';
 const RESTART = 'New map';
 const CONFIRM = 'Tap again for a new map';
 
-/** Menyen med pause, nytt kart og hjelp. Spillet står stille mens den er åpen. */
+/** Menyen med pause, lyd, nytt kart og hjelp. Spillet står stille mens den er åpen. */
 export function attachMenu(actions: {
   onOpen: () => void;
   onClose: () => void;
   onRestart: () => void;
+  /** Slår lyden av eller på, og sier hva den er etterpå. */
+  onSound: () => boolean;
+  isSoundOn: boolean;
 }): void {
   const menu = attachDialog('menu', actions.onClose);
   const restart = document.querySelector<HTMLButtonElement>('#menu-restart')!;
+  const sound = document.querySelector<HTMLButtonElement>('#menu-sound')!;
+  const showSound = (on: boolean) => (sound.textContent = `Sound: ${on ? 'on' : 'off'}`);
+  showSound(actions.isSoundOn);
+  sound.addEventListener('click', () => showSound(actions.onSound()));
   document.querySelector('#menu-open')!.addEventListener('click', () => {
     restart.textContent = RESTART;
     actions.onOpen();

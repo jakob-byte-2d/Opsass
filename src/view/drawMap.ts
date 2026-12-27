@@ -5,9 +5,10 @@ import type { Salvo } from '../sim/guns';
 import type { Mark } from '../sim/marks';
 import { knownThreats } from '../sim/threats';
 import { predictTrack, type Vessel } from '../sim/vessel';
-import { GOAL_LINE, sights, type Sight, type World } from '../sim/world';
+import { sights, type Sight, type World } from '../sim/world';
 import type { Camera } from './camera';
 import { drawDepot } from './drawDepot';
+import { drawMission, drawSearchArea } from './drawMission';
 import { drawCoverageOfStations, drawStations } from './drawStation';
 import { drawTools } from './drawTools';
 import { PALETTE } from './palette';
@@ -36,7 +37,7 @@ export interface MapView {
 }
 
 /**
- * Kartet er verden sett ovenfra med rutenett: landskapet, målet, depotene, stasjonene, det spilleren kan se, kursstripa, egne
+ * Kartet er verden sett ovenfra med rutenett: landskapet, søkeområdet, basen, depotene, stasjonene, det spilleren kan se, kursstripa, egne
  * markeringer, og siktene og bildene til verktøyene i den åpne fanen.
  * Returnerer true når landskapet trenger ett bilde til.
  */
@@ -44,12 +45,13 @@ export function drawMap(view: MapView, world: World): boolean {
   const { ctx, width, height, camera } = view;
   const isUnfinished = drawTerrain(ctx, width, height, camera, world.seed);
   drawGrid(view);
-  drawGoal(view);
+  drawSearchArea(view, world);
   drawCoverageOfStations(view, world);
   drawTools(view, world);
   drawCourse(view, world.vessel);
   drawStations(view, world);
   for (const depot of world.depots) drawDepot(view, depot);
+  drawMission(view, world);
   for (const sight of sights(world)) drawSight(view, sight);
   if (view.pointed) drawPointed(view, view.pointed);
   for (const mark of world.marks) drawMark(view, mark);
@@ -82,32 +84,6 @@ function drawGrid({ ctx, width, height, camera }: MapView): void {
     ctx.lineTo(right, y);
   }
   ctx.stroke();
-}
-
-/** Målet er alt nord for den gule linja. */
-function drawGoal({ ctx, width, camera }: MapView): void {
-  const { y } = camera.toScreen({ x: 0, y: GOAL_LINE });
-  if (y < 0) return;
-  ctx.fillStyle = PALETTE.beam;
-  ctx.globalAlpha = 0.3;
-  ctx.fillRect(0, 0, width, y);
-  ctx.globalAlpha = 1;
-  ctx.strokeStyle = PALETTE.ink;
-  ctx.lineWidth = 6;
-  ctx.beginPath();
-  ctx.moveTo(0, y);
-  ctx.lineTo(width, y);
-  ctx.stroke();
-  ctx.strokeStyle = PALETTE.beam;
-  ctx.lineWidth = 3;
-  ctx.stroke();
-  ctx.font = '700 14px B612, system-ui, sans-serif';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'top';
-  ctx.strokeStyle = PALETTE.paper;
-  ctx.fillStyle = PALETTE.ink;
-  ctx.strokeText('GOAL', width / 2, y + 7);
-  ctx.fillText('GOAL', width / 2, y + 7);
 }
 
 /** Navnene står langs kanten av skjermen, så de alltid synes. */

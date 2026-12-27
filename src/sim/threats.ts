@@ -1,3 +1,4 @@
+import { say } from './codes';
 import { CONFIG } from './config';
 import { bearingTo, distance, normalizeCourse, pointAlong, turnBetween, type Point } from './geometry';
 import { random, randomBetween } from './random';
@@ -55,6 +56,7 @@ export function returnFire(world: World, clue: 'heard' | 'seen', course: number)
       : randomBetween(world, config.guessMin, config.guessMax);
   stranger.stock -= 1;
   stranger.reloadedAt = world.time + config.reloadSeconds;
+  say(world, 'missile', from);
   world.threats.push({
     position: from,
     course,
@@ -128,15 +130,24 @@ function fly(world: World, threat: Threat, events: WorldEvent[]): boolean {
 
   if (threat.phase === 'locked' && distance(threat.position, target) <= config.hitRange) {
     // Et narremål hjelper ikke hvis skipet fortsatt er like ved.
-    if (distance(target, ship) <= config.blastRange) damageVessel(world, CONFIG.hull.missile, events);
+    const isHit = distance(target, ship) <= config.blastRange;
+    if (isHit) damageVessel(world, CONFIG.hull.missile, events);
     else events.push({ type: 'evaded' });
+    report(world, isHit ? 'hit' : 'missed');
     return false;
   }
   const reach =
     threat.seekFrom + config.seekLength + (threat.phase === 'locked' ? config.lockedLength : 0);
   if (threat.travelled < reach) return true;
   if (threat.warned !== null) events.push({ type: 'evaded' });
+  report(world, 'missed');
   return false;
+}
+
+/** Mannskapet som skjøt, sier hvordan det gikk. */
+function report(world: World, result: 'hit' | 'missed'): void {
+  const { stranger } = world;
+  if (!stranger.destroyed) say(world, result, stranger.vessel.position);
 }
 
 function knowledge(world: World, { position, phase }: Threat): Omit<KnownThreat, 'course'> {

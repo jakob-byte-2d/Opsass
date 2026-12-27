@@ -29,19 +29,22 @@ export function infraredCourse({ vessel, infrared }: World): number {
 function visible(world: World): Visible[] {
   if (!has(world, 'infrared')) return [];
   const { vesselRange, fieldOfView } = CONFIG.infrared;
-  const { stranger } = world;
+  const { stranger, mission } = world;
   const here = world.vessel.position;
   const aimedAt = infraredCourse(world);
   // Depotene er kjent, og ville bare forstyrret bildet.
-  const sources: { position: Point; memory: Visible['memory'] }[] = [
+  const sources: { position: Point; memory: Visible['memory']; range?: number }[] = [
     ...(stranger.destroyed
       ? []
       : [{ position: stranger.vessel.position, memory: stranger.track }]),
     ...world.threats.map((t) => ({ position: t.position, memory: t })),
+    ...(mission.aboardAt === null
+      ? [{ position: mission.soldier, memory: mission, range: CONFIG.mission.heatRange }]
+      : []),
   ];
-  return sources.flatMap(({ position, memory }) => {
+  return sources.flatMap(({ position, memory, range = vesselRange }) => {
     const course = bearingTo(here, position);
-    const strength = 1 - distance(here, position) / vesselRange;
+    const strength = 1 - distance(here, position) / range;
     const inView = Math.abs(turnBetween(aimedAt, course)) <= fieldOfView / 2;
     return strength > 0 && inView ? [{ course, strength, memory }] : [];
   });
