@@ -1,6 +1,5 @@
 import { CONFIG } from './config';
-import { cellCenter, cellOf, type Cell } from './grid';
-import { addMark } from './marks';
+import { cellOf, type Cell } from './grid';
 import { randomBetween, type RandomSource } from './random';
 import type { World, WorldEvent } from './world';
 
@@ -37,7 +36,7 @@ export interface RadioMessage {
 }
 
 const config = CONFIG.radio;
-const { minFrequency, maxFrequency, step, minGap, bandwidth, messageSeconds } = config;
+const { minFrequency, maxFrequency, step, tuneStep, clearWithin, minGap, bandwidth, messageSeconds } = config;
 
 export function createRadio(source: RandomSource): Radio {
   const operation = pickFrequency(source, []);
@@ -59,8 +58,13 @@ export function pickFrequency(source: RandomSource, taken: number[]): number {
 }
 
 export function tuneRadio(world: World, frequency: number): void {
-  const rounded = Math.round(frequency / step) * step;
+  const rounded = Math.round(frequency / tuneStep) * tuneStep;
   world.radio.frequency = Math.min(maxFrequency, Math.max(minFrequency, rounded));
+}
+
+/** Om radioen står nær nok en sender til at meldingene er tydelige. */
+export function isTunedTo({ radio }: World, sender: number): boolean {
+  return Math.abs(radio.frequency - sender) <= clearWithin;
 }
 
 /** Fra 0 (bare støy) til 1 (midt på en sender). */
@@ -78,7 +82,7 @@ export function radioStrength(world: World): number {
 export function receiveRadio(world: World, events: WorldEvent[]): void {
   const { radio, stranger, time } = world;
   const clock = time + radio.offset;
-  if (radio.frequency !== radio.operation || clock % messageSeconds !== 0) return;
+  if (!isTunedTo(world, radio.operation) || clock % messageSeconds !== 0) return;
   const turn = clock / messageSeconds;
   if (turn % config.sightingEvery === 0 && !stranger.destroyed) {
     record(radio, { kind: 'sighting', time, cell: cellOf(stranger.vessel.position) });
@@ -93,14 +97,11 @@ export function receiveRadio(world: World, events: WorldEvent[]): void {
   events.push({ type: 'message' });
 }
 
-/** Forteller spilleren neste del av ruta. Når hele er kjent, merkes den på kartet. */
+/** Forteller spilleren neste del av ruta. Å merke den på kartet er opp til spilleren. */
 function brief(world: World, index: number): void {
-  const { briefing, position } = world.depots[index];
+  const { briefing } = world.depots[index];
   if (!briefing.column) briefing.column = true;
-  else if (!briefing.row) {
-    briefing.row = true;
-    addMark(world, cellCenter(cellOf(position)), 'depot', index);
-  }
+  else briefing.row = true;
 }
 
 /** Det første depotet det mangler noe om. Er alle kjent, gjentas de etter tur. */

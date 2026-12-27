@@ -1,6 +1,6 @@
 import { CONFIG } from './config';
 import { cellOf, columnName, rowName, type Cell } from './grid';
-import { pickFrequency } from './radio';
+import { isTunedTo, pickFrequency } from './radio';
 import { randomBetween, type RandomSource } from './random';
 import type { World, WorldEvent } from './world';
 
@@ -52,7 +52,7 @@ export function addKey(world: World): void {
 
 export function receiveCoded(world: World, events: WorldEvent[]): void {
   const { coded, stranger } = world;
-  if (stranger.destroyed || coded.frequency !== world.radio.frequency) return;
+  if (stranger.destroyed || !isTunedTo(world, coded.frequency)) return;
   const every = stranger.hunt ? config.huntSeconds : config.patrolSeconds;
   if ((world.time + coded.offset) % every !== 0) return;
   const isFirst = coded.log.length === 0;

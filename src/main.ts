@@ -1,16 +1,17 @@
 import '@fontsource/b612/latin-400.css';
 import '@fontsource/b612/latin-700.css';
 import './style.css';
-import { bearingTo, distance, type Point } from './sim/geometry';
+import type { Point } from './sim/geometry';
 import { recallDrones, sendDrone, setDroneDistance } from './sim/drones';
 import { setFreeFire } from './sim/guns';
-import { addMark, removeMark, setMarkKind, type Mark, type MarkKind } from './sim/marks';
+import { cellCenter, type Cell } from './sim/grid';
+import { addMark, removeMark, setMarkKind } from './sim/marks';
 import { launchMissile, setSeekDistance } from './sim/missiles';
 import { echoPosition, setRadar, setReach, setSector } from './sim/radar';
 import { tuneRadio } from './sim/radio';
 import { dropDecoy } from './sim/threats';
 import { orderCourse, orderSpeed } from './sim/vessel';
-import { advanceWorld, createWorld, isOver, scouted } from './sim/world';
+import { advanceWorld, createWorld, isOver } from './sim/world';
 import { Camera } from './view/camera';
 import { fitCanvas } from './view/canvas';
 import { drawMap } from './view/drawMap';
@@ -24,11 +25,11 @@ import { STEERING, TAB_TOOLS, toolReach, type Tool } from './view/tools';
 const TIME_FACTOR = 30;
 /** Lengste tidshopp per bilde, så spillet ikke raser av gårde etter en pause. */
 const MAX_FRAME_SECONDS = 0.1;
-/** Trykk oppå skipet gir ingen tydelig retning. */
-const TAP_DEAD_ZONE = 20;
 /** Så nær en markering eller et ekko, i piksler, må fingeren være for å treffe. */
 const FINGER_REACH = 26;
 
+/** Så lenge vises ruta til en melding spilleren trykker på. */
+const POINT_MS = 6000;
 /** Så lenge er siktet tydelig på kartet etter siste endring. */
 const AIM_MS = 4000;
 
@@ -45,6 +46,8 @@ let selectedMark: number | null = null;
 /** Verktøyet spilleren stiller inn akkurat nå. */
 let adjusted: Tool | null = null;
 let aimedAt = 0;
+/** Ruta til en melding i radiologgen, mens den vises. */
+let pointed: { cell: Cell; until: number } | null = null;
 /** Holder spilleren fingeren på et instrument, blir siktet stående tydelig. */
 let holding = false;
 let pending = 0;
@@ -63,7 +66,7 @@ function randomSeed(): number {
 
 function restart(): void {
   world = createWorld(randomSeed());
-  selectedMark = null;
+  selectedMark = pointed = null;
   pending = 0;
   timeScale = resumeScale = 1;
   camera.endPeek();
@@ -121,22 +124,20 @@ function showReach(tool: Tool): void {
 
 function openTab(): void {
   adjusted = null;
-  hud.resetAim();
+  hud.uncouple();
   camera.endPeek();
   const [first] = TAB_TOOLS[hud.tab];
   if (first) showReach(first);
 }
 
 const hud = new Hud({
-  onCourse: redraws((degrees) => orderCourse(world.vessel, degrees)),
+  onTurn: redraws(turn),
   onSpeed: redraws((knots) => orderSpeed(world.vessel, knots)),
   onTimeScale: redraws((scale) => (timeScale = scale)),
   onRadar: redraws(() => setRadar(world, !world.radar.on)),
   onReach: reaches('radar', (miles) => setReach(world, miles)),
   onSector: aims('radar', (on) => setSector(world, on)),
-  onArm: redraws(arm),
-  onAimAhead: redraws((tool) => aimTool(tool, world.vessel.heading)),
-  onMarkScouted: redraws(markScouted),
+  onCouple: redraws(couple),
   onMarkKind: redraws((kind) => {
     if (selectedMark !== null) setMarkKind(world, selectedMark, kind);
   }),
@@ -146,7 +147,7 @@ const hud = new Hud({
   }),
   onMarkClose: redraws(() => (selectedMark = null)),
   onTune: redraws((frequency) => tuneRadio(world, frequency)),
-  onMarkMessage: redraws((position, kind) => markPlace(position, kind)),
+  onShowCell: redraws(showCell),
   onSeekDistance: reaches('missile', (miles) => setSeekDistance(world, miles)),
   onLaunch: redraws(() => launchMissile(world)),
   onFreeFire: redraws((on) => setFreeFire(world, on)),
@@ -160,27 +161,19 @@ const hud = new Hud({
 });
 const ending = new Ending(redraws(restart));
 
-/** «Sikt» på et verktøy er slått på eller av. Radaren må ha en sektor for å kunne rettes. */
-function arm(tool: Tool | null): void {
+/** Gradeskiva er koblet om. Radaren må ha en sektor for å kunne rettes. */
+function couple(tool: Tool | null): void {
   adjusted = null;
   if (!tool) return;
   if (tool === 'radar') setSector(world, true);
-  highlight(tool);
   showReach(tool);
 }
 
-/** Et trykk på kartet retter verktøyet med «Sikt» på. Uten et slikt gjelder det skipet. */
-function tapMap(screen: Point): void {
-  const here = camera.toScreen(world.vessel.position);
-  if (Math.hypot(screen.x - here.x, screen.y - here.y) < TAP_DEAD_ZONE) return;
-  const course = bearingTo(here, screen);
-  if (hud.aimed) aimTool(hud.aimed, course);
+/** Gradeskiva er dreid, og retter det den er koblet til. */
+function turn(course: number): void {
+  const { coupled } = hud;
+  if (coupled) STEERING[coupled].aim(world, course);
   else orderCourse(world.vessel, course);
-}
-
-function aimTool(tool: Tool, course: number): void {
-  STEERING[tool].aim(world, course);
-  highlight(tool);
 }
 
 /** Avstanden mellom to steder på kartet, målt på skjermen. */
@@ -189,8 +182,8 @@ function screenDistance(position: Point, screen: Point): number {
   return Math.hypot(at.x - screen.x, at.y - screen.y);
 }
 
-/** Å holde inne på kartet velger markeringen under fingeren, eller merker ekkoet eller stedet der. */
-function holdMap(screen: Point): void {
+/** Et trykk på kartet velger markeringen under fingeren, eller merker ekkoet eller stedet der. */
+function tapMap(screen: Point): void {
   const near = world.marks.find((mark) => screenDistance(mark.position, screen) < FINGER_REACH);
   selectedMark = (near ?? addMark(world, echoAt(screen) ?? camera.toWorld(screen))).id;
 }
@@ -209,25 +202,11 @@ function echoAt(screen: Point): Point | null {
   return best;
 }
 
-/** Merker det dronene ser nå. */
-function markScouted(): void {
-  for (const { kind, position } of scouted(world)) {
-    if (kind === 'wreck') continue;
-    markPlace(position, kind);
-  }
-}
-
-/** Et sted som alt er merket, får ikke en ny markering. */
-function markPlace(position: Point, kind: MarkKind): void {
-  const known = world.marks.find((mark) => distance(mark.position, position) < 0.1);
-  selectAndReveal(known ?? addMark(world, position, kind));
-}
-
-/** En markering satt fra en fane kan ligge utenfor det kartet viser. */
-function selectAndReveal(mark: Mark): void {
-  adjusted = null;
-  selectedMark = mark.id;
-  camera.reveal(world.vessel.position, mark.position);
+/** Viser ruta til en melding en liten stund. Å merke den er opp til spilleren. */
+function showCell(cell: Cell): void {
+  selectedMark = null;
+  pointed = { cell, until: performance.now() + POINT_MS };
+  camera.reveal(world.vessel.position, cellCenter(cell));
 }
 
 function advance(seconds: number): void {
@@ -256,7 +235,7 @@ function render(): void {
   if (camera.following) camera.center = world.vessel.position;
   follow.hidden = camera.following;
   const { clientWidth: width, clientHeight: height } = canvas;
-  const view = { ctx, width, height, camera, selectedMark, tools: TAB_TOOLS[hud.tab], adjusted };
+  const view = { ctx, width, height, camera, selectedMark, tools: TAB_TOOLS[hud.tab], adjusted: hud.coupled ?? adjusted, pointed: pointed?.cell ?? null };
   const isUnfinished = drawMap(view, world);
   hud.update(world, { timeScale, selectedMark });
   dirty = isUnfinished;
@@ -281,11 +260,15 @@ function frame(now: number): void {
     adjusted = null;
     dirty = true;
   }
+  if (pointed && now > pointed.until) {
+    pointed = null;
+    dirty = true;
+  }
   if (dirty) render();
   requestAnimationFrame(frame);
 }
 
-attachMapInput(canvas, camera, () => (dirty = true), redraws(tapMap), redraws(holdMap));
+attachMapInput(canvas, camera, () => (dirty = true), redraws(tapMap));
 attachMenu({ onOpen: redraws(standStill), onClose: redraws(moveOn), onRestart: redraws(restart) });
 document.addEventListener('pointerdown', () => (holding = true));
 for (const end of ['pointerup', 'pointercancel']) {

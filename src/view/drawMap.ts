@@ -1,6 +1,6 @@
 import { CONFIG } from '../sim/config';
 import { pointAlong, type Point } from '../sim/geometry';
-import { cellCorner, cellOf, columnName, rowName } from '../sim/grid';
+import { cellCorner, columnName, rowName, type Cell } from '../sim/grid';
 import type { Salvo } from '../sim/guns';
 import type { Mark } from '../sim/marks';
 import { knownThreats } from '../sim/threats';
@@ -28,6 +28,8 @@ export interface MapView {
   tools: readonly Tool[];
   /** Verktøyet spilleren stiller inn akkurat nå. */
   adjusted: Tool | null;
+  /** Ruta til en melding spilleren har trykket på. */
+  pointed: Cell | null;
 }
 
 /**
@@ -42,6 +44,7 @@ export function drawMap(view: MapView, world: World): boolean {
   drawTools(view, world);
   drawCourse(view, world.vessel);
   for (const sight of sights(world)) drawSight(view, sight);
+  if (view.pointed) drawPointed(view, view.pointed);
   for (const mark of world.marks) drawMark(view, mark);
   for (const { position } of world.decoys.burning) drawFlare(view, position);
   for (const { position } of world.hangar.out) drawDrone(view, position);
@@ -131,18 +134,21 @@ function drawWarning({ ctx, camera }: MapView, position: Point, course: number):
   ctx.restore();
 }
 
-/** Markeringene har en farge ingenting i verden har. Fra radioen er bare ruta kjent. */
-function drawMark({ ctx, camera, selectedMark }: MapView, { id, position, kind, depot }: Mark): void {
-  if (depot !== null) {
-    const corner = camera.toScreen(cellCorner(cellOf(position)));
-    const size = CONFIG.grid.cellSize * camera.scale;
-    ctx.fillStyle = ctx.strokeStyle = PALETTE.mark;
-    ctx.globalAlpha = 0.14;
-    ctx.fillRect(corner.x, corner.y, size, size);
-    ctx.globalAlpha = 1;
-    ctx.lineWidth = 2;
-    ctx.strokeRect(corner.x, corner.y, size, size);
-  }
+/** Ruta meldingen gjelder. Den vises bare en kort stund, og ligner ikke en markering. */
+function drawPointed({ ctx, camera }: MapView, cell: Cell): void {
+  const corner = camera.toScreen(cellCorner(cell));
+  const size = CONFIG.grid.cellSize * camera.scale;
+  ctx.fillStyle = PALETTE.beam;
+  ctx.strokeStyle = PALETTE.ink;
+  ctx.globalAlpha = 0.45;
+  ctx.fillRect(corner.x, corner.y, size, size);
+  ctx.globalAlpha = 1;
+  ctx.lineWidth = 2.5;
+  ctx.strokeRect(corner.x, corner.y, size, size);
+}
+
+/** Markeringene har en farge ingenting i verden har. */
+function drawMark({ ctx, camera, selectedMark }: MapView, { id, position, kind }: Mark): void {
   const p = camera.toScreen(position);
   ctx.beginPath();
   if (kind === 'depot') ctx.rect(p.x - 9, p.y - 9, 18, 18);

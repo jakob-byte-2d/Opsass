@@ -3,7 +3,6 @@ import { CONFIG } from '../src/sim/config';
 import { pointAlong } from '../src/sim/geometry';
 import { cellCorner, cellOf, columnName, rowName } from '../src/sim/grid';
 import { aimInfrared, heatSources, infraredCourse } from '../src/sim/infrared';
-import { removeMark, setMarkKind } from '../src/sim/marks';
 import { operationLog, operationMessage, radioStrength, tuneRadio } from '../src/sim/radio';
 import { orderCourse, orderSpeed } from '../src/sim/vessel';
 import { advanceWorld, createWorld, sights, type World, type WorldEvent } from '../src/sim/world';
@@ -83,7 +82,7 @@ describe('radio', () => {
   test('frekvensen holdes på trinnene og innenfor båndet', () => {
     const world = createWorld(1);
     tuneRadio(world, 4449);
-    expect(world.radio.frequency).toBe(4400);
+    expect(world.radio.frequency).toBe(4440);
     tuneRadio(world, 99999);
     expect(world.radio.frequency).toBe(radio.maxFrequency);
     tuneRadio(world, 0);
@@ -145,19 +144,21 @@ describe('radio', () => {
     expect(operationLog(world).filter((m) => m.done)).toHaveLength(1);
   });
 
-  test('en hel depotrute merkes på kartet én gang, til depotet er sett', () => {
+  test('spillet setter ingen markeringer, heller ikke når hele ruta er kjent', () => {
     const world = quietWorld();
     listen(world, 9);
-    expect(world.marks.map((m) => [m.kind, m.depot, cellOf(m.position)])).toEqual(
-      world.depots.map(({ position }, i) => ['depot', i, cellOf(position)]),
-    );
-    // Det spilleren sletter, kommer ikke tilbake, og det spilleren endrer, blir et eget notat.
-    removeMark(world, world.marks[0].id);
-    setMarkKind(world, world.marks[0].id, 'unknown');
-    listen(world, 9);
-    world.depots.forEach((d) => (d.track.number = 1));
-    run(world, 1);
-    expect(world.marks.map((m) => [m.kind, m.depot])).toEqual([['unknown', null]]);
+    expect(world.depots.every((d) => d.briefing.row)).toBe(true);
+    expect(world.marks).toEqual([]);
+  });
+
+  test('meldinger høres også litt ved siden av senderen, men ikke langt unna', () => {
+    const heard = (gap: number) => {
+      const world = quietWorld();
+      tuneRadio(world, world.radio.operation + (world.radio.operation > 6000 ? -gap : gap));
+      return listen(world, 3).length;
+    };
+    expect(heard(radio.clearWithin)).toBe(heard(0));
+    expect(heard(radio.clearWithin + radio.tuneStep)).toBe(0);
   });
 
   test('et depot som er sett, meldes ikke mer', () => {

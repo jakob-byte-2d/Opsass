@@ -1,5 +1,5 @@
 import { CONFIG } from '../sim/config';
-import type { Point } from '../sim/geometry';
+import { cellOf, type Cell } from '../sim/grid';
 import { heatSources } from '../sim/infrared';
 import { canLaunch } from '../sim/missiles';
 import type { MarkKind } from '../sim/marks';
@@ -8,18 +8,20 @@ import { operationLog } from '../sim/radio';
 import { knownThreats } from '../sim/threats';
 import { isOver, scouted, type World, type WorldEvent } from '../sim/world';
 import { CourseTape } from './courseTape';
+import { Gauge } from './gauge';
 import {
+  formatCell,
   formatClock,
   formatCourse,
   formatKnots,
-  formatOffset,
   formatShare,
 } from './format';
 import { SpeedLever } from './lever';
+import { PALETTE } from './palette';
 import { RadioPanel } from './radioPanel';
 import { RangeSlider } from './rangeSlider';
 import { Tabs } from './tabs';
-import { FIRST_AIM, STEERING, type Tab, type Tool } from './tools';
+import { STEERING, type Tab, type Tool } from './tools';
 
 const NOTICE_MS = 5000;
 /** Lampa lyser til to radarrunder er gått uten signal. */
@@ -37,23 +39,22 @@ function byId<T extends HTMLElement>(id: string): T {
 }
 
 export interface HudActions {
-  onCourse: (degrees: number) => void;
+  /** Gradeskiva er dreid. Den gjelder skipet, eller verktøyet den er koblet til. */
+  onTurn: (degrees: number) => void;
   onSpeed: (knots: number) => void;
   onTimeScale: (scale: number) => void;
   onRadar: () => void;
   onReach: (miles: number) => void;
   /** Velger mellom sektor og hele runden. */
   onSector: (on: boolean) => void;
-  /** «Sikt» er slått på for et verktøy, eller av. */
-  onArm: (tool: Tool | null) => void;
-  onAimAhead: (tool: Tool) => void;
-  onMarkScouted: () => void;
+  /** Gradeskiva er koblet til et verktøy, eller til skipet når det er null. */
+  onCouple: (tool: Tool | null) => void;
   onMarkKind: (kind: MarkKind) => void;
   onMarkRemove: () => void;
   onMarkClose: () => void;
   onTune: (frequency: number) => void;
-  /** Merker stedet en melding på radioen gjelder. */
-  onMarkMessage: (position: Point, kind: MarkKind) => void;
+  /** Viser ruta en melding på radioen gjelder. */
+  onShowCell: (cell: Cell) => void;
   onSeekDistance: (miles: number) => void;
   onLaunch: () => void;
   onFreeFire: (on: boolean) => void;
@@ -69,7 +70,7 @@ export interface HudActions {
 }
 
 export class Hud {
-  private readonly speed = byId('speed');
+  private readonly speed = new Gauge(byId('speed'));
   private readonly clock = byId('clock');
   /** Topplinja viser ett av disse om gangen: et varsel, det første hintet eller siste radiomelding. */
   private readonly messages = byId('messages');
@@ -79,13 +80,9 @@ export class Hud {
   private readonly restart = byId('restart');
   private readonly map = byId('map').parentElement!;
   private readonly resume = byId('resume');
-  private readonly tapMode = byId('tap-mode');
-  private readonly ahead = byId('ahead');
   private readonly radarStatus = byId('radar-status');
-  private readonly radarToggle = byId('radar-toggle');
-  private readonly sectorButtons = [
-    ...document.querySelectorAll<HTMLButtonElement>('[data-sector]'),
-  ];
+  private readonly radarSwitch = byId('radar-switch');
+  private readonly sectorSwitch = byId('sector-switch');
   private readonly reachSlider: RangeSlider;
   private readonly listeningStatus = byId('listening-status');
   private readonly sensorsLamp = byId('sensors-lamp');
@@ -97,28 +94,26 @@ export class Hud {
   private readonly launchButton = byId<HTMLButtonElement>('launch');
   private readonly gunName = byId('gun-name');
   private readonly gunStatus = byId('gun-status');
-  private readonly fireButtons = [
-    ...document.querySelectorAll<HTMLButtonElement>('[data-fire]'),
-  ];
+  private readonly fireSwitch = byId('fire-switch');
   private readonly droneName = byId('drone-name');
   private readonly droneStatus = byId('drone-status');
   private readonly droneTrips = byId('drone-trips');
   private readonly sendButton = byId<HTMLButtonElement>('send-drone');
   private readonly recallButton = byId<HTMLButtonElement>('recall-drones');
   private readonly decoyButton = byId<HTMLButtonElement>('decoy');
-  private readonly hull = byId('hull');
+  private readonly hull = new Gauge(byId('hull'));
   private readonly seekSlider: RangeSlider;
   private readonly droneSlider: RangeSlider;
-  private readonly markScouted = byId('mark-scouted');
   private readonly markMenu = byId('mark-menu');
   private readonly markButtons = [
     ...document.querySelectorAll<HTMLButtonElement>('[data-mark]'),
   ];
   private readonly tabs: Tabs;
-  /** Verktøyet et trykk på kartet retter, eller null når trykket gjelder skipet. */
-  aimed: Tool | null = null;
-  private readonly aimButtons = [
-    ...document.querySelectorAll<HTMLButtonElement>('[data-aim]'),
+  /** Verktøyet gradeskiva er koblet til, eller null når den styrer skipet. */
+  coupled: Tool | null = null;
+  private readonly courseButton = byId('couple-course');
+  private readonly coupleButtons = [
+    ...document.querySelectorAll<HTMLButtonElement>('[data-couple]'),
   ];
   private noticeTimer = 0;
   private isUrgent = false;
@@ -132,31 +127,27 @@ export class Hud {
     this.onNoticeEnd = actions.onNoticeEnd;
     this.radio = new RadioPanel({
       onTune: actions.onTune,
-      onMark: actions.onMarkMessage,
+      onShow: actions.onShowCell,
       onOpen: () => this.tabs.open('panel-radio'),
     });
     this.resume.addEventListener('click', () => actions.onTimeScale(1));
-    for (const button of this.aimButtons) {
-      button.addEventListener('click', () => {
-        const tool = button.dataset.aim as Tool;
-        this.aimed = this.aimed === tool ? null : tool;
-        actions.onArm(this.aimed);
-      });
+    const couple = (tool: Tool | null) => {
+      this.coupled = tool;
+      actions.onCouple(tool);
+    };
+    this.courseButton.addEventListener('click', () => couple(null));
+    for (const button of this.coupleButtons) {
+      const tool = button.dataset.couple as Tool;
+      button.closest<HTMLElement>('.row')!.style.setProperty('--color', STEERING[tool].color);
+      button.addEventListener('click', () => couple(this.coupled === tool ? null : tool));
     }
-    this.ahead.addEventListener('click', () => {
-      if (this.aimed) actions.onAimAhead(this.aimed);
+    this.sectorSwitch.addEventListener('click', () => {
+      const on = !isOn(this.sectorSwitch);
+      // Uten sektor er det ikke noe å rette.
+      if (!on && this.coupled === 'radar') this.coupled = null;
+      actions.onSector(on);
     });
-    for (const button of this.sectorButtons) {
-      button.addEventListener('click', () => {
-        const on = button.dataset.sector === 'on';
-        // Uten sektor er det ikke noe å rette.
-        if (!on && this.aimed === 'radar') this.aimed = null;
-        actions.onSector(on);
-      });
-    }
-    for (const button of this.fireButtons) {
-      button.addEventListener('click', () => actions.onFreeFire(button.dataset.fire === 'free'));
-    }
+    this.fireSwitch.addEventListener('click', () => actions.onFreeFire(!isOn(this.fireSwitch)));
     this.sendButton.addEventListener('click', actions.onSendDrone);
     this.recallButton.addEventListener('click', actions.onRecallDrones);
     this.decoyButton.addEventListener('click', actions.onDecoy);
@@ -165,6 +156,9 @@ export class Hud {
       min: radar.minRange,
       max: radar.range,
       step: 1,
+      ticks: [4, 5, 6, 7, 8, 9, 10, 11, 12],
+      numbers: [4, 6, 8, 10, 12],
+      below: heardAt,
       describe: (miles) => `Rekker ${miles} nm, høres på ${heardAt(miles)} nm`,
       onValue: actions.onReach,
     });
@@ -172,6 +166,8 @@ export class Hud {
       min: missiles.minSeekFrom,
       max: missiles.maxSeekFrom,
       step: missiles.seekStep,
+      ticks: [2, 5, 10, 15, 20],
+      numbers: [2, 10, 20],
       describe: (miles) => `Søk ${miles} nm`,
       onValue: actions.onSeekDistance,
     });
@@ -179,19 +175,20 @@ export class Hud {
       min: drones.minDistance,
       max: drones.maxDistance,
       step: drones.distanceStep,
+      ticks: [10, 20, 30, 40, 50, 60],
+      numbers: [20, 40, 60],
       describe: (miles) => `Flyr ${miles} nm`,
       onValue: actions.onDroneDistance,
     });
-    this.markScouted.addEventListener('click', actions.onMarkScouted);
     for (const button of this.markButtons) {
       button.addEventListener('click', () => actions.onMarkKind(button.dataset.mark as MarkKind));
     }
     byId('mark-remove').addEventListener('click', actions.onMarkRemove);
     byId('mark-close').addEventListener('click', actions.onMarkClose);
     this.launchButton.addEventListener('click', actions.onLaunch);
-    this.radarToggle.addEventListener('click', actions.onRadar);
+    this.radarSwitch.addEventListener('click', actions.onRadar);
     this.restart.addEventListener('click', actions.onRestart);
-    this.tape = new CourseTape(byId('tape'), actions.onCourse);
+    this.tape = new CourseTape(byId('tape'), actions.onTurn);
     this.lever = new SpeedLever(byId('lever'), actions.onSpeed);
     for (const button of this.timeButtons) {
       button.addEventListener('click', () => actions.onTimeScale(Number(button.dataset.time)));
@@ -202,28 +199,22 @@ export class Hud {
     return this.tabs.active.replace('panel-', '') as Tab;
   }
 
-  /** Trykket på kartet begynner likt hver gang en fane åpnes, så det aldri overrasker. */
-  resetAim(): void {
-    this.aimed = FIRST_AIM[this.tab];
+  /** Skiva styrer skipet igjen, så spilleren aldri stiller et verktøy som ikke synes. */
+  uncouple(): void {
+    this.coupled = null;
   }
 
   update(world: World, { timeScale, selectedMark }: ViewState): void {
     const { vessel } = world;
-    this.speed.textContent = formatKnots(vessel.speed);
+    this.speed.update(vessel.speed / CONFIG.fullSpeed, formatKnots(vessel.speed));
     this.clock.textContent = formatClock(world.time);
-    this.tape.update(vessel.orderedCourse, vessel.heading);
+    this.updateDial(world);
     this.updateMessages(world);
-    const aims = this.aimed !== null;
     const over = isOver(world);
     this.restart.hidden = !over;
     const paused = timeScale === 0 && !over;
     this.resume.hidden = !paused;
     this.map.classList.toggle('paused', paused);
-    this.tapMode.textContent = `Trykk: ${this.aimed ? STEERING[this.aimed].name : 'kurs'}`;
-    this.tapMode.classList.toggle('aims', aims);
-    this.tapMode.hidden = over;
-    this.ahead.hidden = over || !this.aimed || STEERING[this.aimed].offset(world) === 0;
-    for (const button of this.aimButtons) press(button, button.dataset.aim === this.aimed);
     const mark = world.marks.find((m) => m.id === selectedMark);
     this.markMenu.hidden = !mark;
     for (const button of this.markButtons) press(button, button.dataset.mark === mark?.kind);
@@ -240,19 +231,28 @@ export class Hud {
     }
   }
 
+  /** Navnet og fargen på skiva og lampene viser hva den er koblet til. */
+  private updateDial(world: World): void {
+    const { orderedCourse, heading } = world.vessel;
+    const { coupled } = this;
+    const coupling = coupled
+      ? { ...STEERING[coupled], course: STEERING[coupled].course(world) }
+      : { name: 'Kurs', color: PALETTE.courseOnDark, course: orderedCourse };
+    this.tape.update(coupling, heading);
+    press(this.courseButton, coupled === null);
+    for (const button of this.coupleButtons) press(button, button.dataset.couple === coupled);
+  }
+
   private updateSensors(world: World): void {
     const { on, reach, sector } = world.radar;
-    this.radarStatus.textContent = on ? 'På' : 'Av';
-    this.radarToggle.textContent = on ? 'Slå av' : 'Slå på';
-    press(this.radarToggle, on);
-    for (const button of this.sectorButtons) {
-      press(button, (button.dataset.sector === 'on') === sector.on);
-    }
+    this.radarStatus.textContent = sector.on ? formatCourse(STEERING.radar.course(world)) : 'Rundt';
+    flip(this.radarSwitch, on);
+    flip(this.sectorSwitch, sector.on);
     this.reachSlider.update(reach);
 
     const heat = heatSources(world).length > 0;
     this.infraredStatus.textContent =
-      sentence(formatOffset(world.infrared.offset)) + (heat ? ', ser varme' : '');
+      formatCourse(STEERING.infrared.course(world)) + (heat ? ', ser varme' : '');
 
     const last = world.bearings.at(-1);
     const hears = last !== undefined && world.time - last.time <= SIGNAL_FRESH;
@@ -261,9 +261,9 @@ export class Hud {
   }
 
   private updateLauncher(world: World): void {
-    const { stock, offset, seekFrom } = world.launcher;
+    const { stock, seekFrom } = world.launcher;
     this.launcherName.textContent = `Missil ×${stock}`;
-    this.launcherStatus.textContent = sentence(formatOffset(offset));
+    this.launcherStatus.textContent = formatCourse(STEERING.missile.course(world));
     this.seekSlider.update(seekFrom);
     this.launchButton.disabled = !canLaunch(world);
   }
@@ -273,29 +273,26 @@ export class Hud {
     this.gunName.textContent = `Kanoner ×${stock}`;
     this.gunStatus.textContent =
       stock === 0 ? 'Tom for salver' : world.time < readyAt ? 'Lader' : 'Klar';
-    for (const button of this.fireButtons) {
-      press(button, (button.dataset.fire === 'free') === freeFire);
-    }
+    flip(this.fireSwitch, freeFire);
   }
 
   private updateDrones(world: World): void {
-    const { ready, offset, distance: miles, out } = world.hangar;
+    const { ready, distance: miles, out } = world.hangar;
     this.weaponsLamp.hidden = out.length === 0 && world.missiles.length === 0;
     this.droneName.textContent = `Drone ×${ready}`;
-    this.droneStatus.textContent = sentence(formatOffset(offset));
+    this.droneStatus.textContent = formatCourse(STEERING.drone.course(world));
     this.droneSlider.update(miles);
     this.sendButton.disabled = ready === 0 || isOver(world);
     this.droneTrips.hidden = out.length > 0;
     this.recallButton.hidden = out.length === 0;
     this.recallButton.disabled = out.every((drone) => drone.phase === 'home');
-    this.markScouted.hidden = scouted(world).length === 0;
   }
 
   /** Narremålet ligger på kartet, så det er ett trykk unna uansett fane. */
   private updateDefence(world: World): void {
     const { stock } = world.decoys;
-    this.hull.textContent = formatShare(world.hull / CONFIG.hull.full);
-    this.hull.classList.toggle('warning', world.damaged);
+    const hull = world.hull / CONFIG.hull.full;
+    this.hull.update(hull, formatShare(hull));
     this.decoyButton.hidden = knownThreats(world).length === 0 || isOver(world);
     this.decoyButton.disabled = stock === 0;
     this.decoyButton.textContent =
@@ -358,10 +355,14 @@ function describe(event: Exclude<WorldEvent, { type: Silent }>, world: World): s
       return `Skipet er skadet og går høyst ${CONFIG.threats.damagedSpeed} knop. Et nytt depot reparerer det.`;
     case 'repaired':
       return 'Skipet er reparert.';
-    case 'scouted':
+    case 'scouted': {
+      const sight = scouted(world).find(({ kind, number }) => kind === event.kind && number === event.number);
+      const cell = sight && cellOf(sight.position);
+      const where = cell ? ` i ${formatCell(cell.column, cell.row)}` : '';
       return event.kind === 'depot'
-        ? 'Dronen ser et depot. Trykk «Merk» i Våpen for å se hvor.'
-        : 'Dronen ser et fremmed skip.';
+        ? `Dronen ser et depot${where}.`
+        : `Dronen ser et fremmed skip${where}.`;
+    }
     case 'droneHome':
       return 'Dronen er om bord igjen.';
     case 'droneLost':
@@ -377,10 +378,15 @@ function describe(event: Exclude<WorldEvent, { type: Silent }>, world: World): s
   }
 }
 
-function sentence(text: string): string {
-  return text[0].toUpperCase() + text.slice(1);
-}
-
 function press(button: HTMLElement, pressed: boolean): void {
   button.setAttribute('aria-pressed', String(pressed));
+}
+
+/** Vippebryteren viser begge stillingene, og et trykk hvor som helst på den vipper den. */
+function flip(rocker: HTMLElement, on: boolean): void {
+  rocker.setAttribute('aria-checked', String(on));
+}
+
+function isOn(rocker: HTMLElement): boolean {
+  return rocker.getAttribute('aria-checked') === 'true';
 }

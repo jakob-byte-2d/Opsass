@@ -1,125 +1,56 @@
 import { normalizeCourse, turnBetween } from '../sim/geometry';
-import { fitCanvas } from './canvas';
 import { formatCourse } from './format';
 import { PALETTE } from './palette';
-import { DRAG_START } from './slide';
+import { RollingScale } from './rollingScale';
 
-/** Så mange grader synes om gangen. */
-const SPAN = 120;
-/** Så brede blir gradene høyst, i piksler, på en stor skjerm. */
-const MAX_SCALE = 4;
-/** Halve bredden på feltet med valgt kurs. */
-const BOX = 29;
-/** Hvor fort skiva ruller på plass. Høyere er raskere. */
-const ROLL = 12;
+/** Halve bredden på feltet med navnet og retningen. */
+const BOX = 43;
 const LETTERS: Record<number, string> = { 0: 'N', 90: 'Ø', 180: 'S', 270: 'V' };
 
+/** Det gradeskiva er koblet til. */
+export interface Coupling {
+  /** Navnet står på skiva med store bokstaver. */
+  name: string;
+  color: string;
+  course: number;
+}
+
 /**
- * En lang gradeskive som ligger over fanene. Valgt kurs står i midten, og spilleren ruller skiva
- * sidelengs for å velge en ny. Den lille pila viser hvor baugen peker, og når midten når svingen
- * er ferdig.
+ * Den lange gradeskiva over fanene. Den stiller retningen til skipet eller til ett verktøy, og
+ * navn og farge viser hvilket. Den lille pila viser hvor baugen peker.
  */
-export class CourseTape {
-  private readonly canvas = document.createElement('canvas');
-  private readonly ctx = this.canvas.getContext('2d')!;
-  private course = 0;
+export class CourseTape extends RollingScale {
+  private name = '';
+  private color = '';
   private heading = 0;
-  /** Kursen som står i midten av skiva akkurat nå. */
-  private shown = 0;
-  private drag: { id: number; from: number; course: number; moved: boolean } | null = null;
-  private rolledAt: number | null = null;
 
-  constructor(
-    private readonly element: HTMLElement,
-    private readonly onCourse: (degrees: number) => void,
-  ) {
-    element.append(this.canvas);
-    // Uten dette tolker nettleseren draget som et sveip og svelger neste trykk på en knapp.
-    element.addEventListener('touchstart', (e) => e.preventDefault(), { passive: false });
-    element.addEventListener('pointerdown', (e) => {
-      if (e.button !== 0 || this.drag) return;
-      element.setPointerCapture(e.pointerId);
-      this.drag = { id: e.pointerId, from: e.clientX, course: this.shown, moved: false };
-    });
-    element.addEventListener('pointermove', (e) => {
-      const { drag } = this;
-      if (drag?.id !== e.pointerId) return;
-      const moved = e.clientX - drag.from;
-      if (Math.abs(moved) >= DRAG_START) drag.moved = true;
-      if (!drag.moved) return;
-      // Skiva følger fingeren, så et drag mot venstre gir en kurs lenger mot styrbord.
-      this.shown = normalizeCourse(drag.course - moved / this.scale);
-      this.onCourse(this.shown);
-      this.draw();
-    });
-    element.addEventListener('pointerup', (e) => {
-      const { drag } = this;
-      if (drag?.id !== e.pointerId) return;
-      this.drag = null;
-      if (!drag.moved) {
-        const box = element.getBoundingClientRect();
-        this.onCourse(this.shown + (e.clientX - box.left - box.width / 2) / this.scale);
-      }
-      this.roll();
-    });
-    element.addEventListener('pointercancel', () => {
-      this.drag = null;
-      this.roll();
-    });
-    element.addEventListener('keydown', (e) => {
-      const step = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1, PageUp: 10, PageDown: -10 }[e.key];
-      if (step === undefined) return;
-      e.preventDefault();
-      this.onCourse(this.course + step);
-    });
+  constructor(element: HTMLElement, onCourse: (degrees: number) => void) {
+    super(element, { span: 120, maxScale: 4, steps: [1, 10], onValue: onCourse });
   }
 
-  update(course: number, heading: number): void {
-    this.course = course;
-    this.heading = heading;
-    this.element.setAttribute('aria-valuenow', String(course));
+  update({ name, color, course }: Coupling, heading: number): void {
+    Object.assign(this, { name, color, heading });
+    this.element.style.setProperty('--coupled', color);
+    this.element.setAttribute('aria-label', `Retning for ${name.toLowerCase()}`);
+    this.element.setAttribute('aria-valuenow', String(Math.round(course) % 360));
     this.element.setAttribute('aria-valuetext', formatCourse(course));
-    this.draw();
-    this.roll();
+    this.show(course);
   }
 
-  /** Piksler per grad. */
-  private get scale(): number {
-    return Math.min(MAX_SCALE, this.element.clientWidth / SPAN);
+  protected bound(course: number): number {
+    return normalizeCourse(course);
   }
 
-  /** Ruller korteste vei til valgt kurs når den er satt et annet sted enn i skiva. */
-  private roll(): void {
-    if (this.drag || this.rolledAt !== null || this.shown === this.course) return;
-    this.rolledAt = performance.now();
-    const step = (now: number) => {
-      const seconds = Math.max(0, now - this.rolledAt!) / 1000;
-      this.rolledAt = now;
-      const left = turnBetween(this.shown, this.course);
-      const isStill = Math.abs(left) < 0.2 || matchMedia('(prefers-reduced-motion: reduce)').matches;
-      if (this.drag || isStill) {
-        this.rolledAt = null;
-        if (!this.drag) this.shown = this.course;
-      } else {
-        this.shown = normalizeCourse(this.shown + left * (1 - Math.exp(-ROLL * seconds)));
-        requestAnimationFrame(step);
-      }
-      this.draw();
-    };
-    requestAnimationFrame(step);
+  /** Korteste vei rundt. */
+  protected between(from: number, to: number): number {
+    return turnBetween(from, to);
   }
 
-  private draw(): void {
-    const { canvas, ctx, scale, shown } = this;
-    fitCanvas(canvas, ctx);
-    const { clientWidth: width, clientHeight: height } = canvas;
+  protected draw(width: number, height: number): void {
+    const { ctx, scale, shown, color } = this;
     const middle = width / 2;
-    const at = (course: number) => middle + turnBetween(shown, course) * scale;
-    ctx.clearRect(0, 0, width, height);
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
 
-    const every = scale < 3 ? 30 : 10;
+    const every = scale < 2.5 ? 30 : 10;
     const reach = Math.ceil(middle / scale) + 5;
     for (let mark = Math.ceil((shown - reach) / 5) * 5; mark <= shown + reach; mark += 5) {
       const x = middle + (mark - shown) * scale;
@@ -132,12 +63,13 @@ export class CourseTape {
       if (!isTen || Math.abs(x - middle) < BOX + 12) continue;
       if (!letter && course % every !== 0) continue;
       ctx.font = `${letter ? '700 17px' : '12px'} B612, system-ui, sans-serif`;
-      ctx.fillText(letter ?? formatCourse(course).slice(0, 3), x, 25);
+      ctx.fillText(letter ?? formatCourse(course).slice(0, 3), x, 27);
     }
 
-    // Det som gjenstår av svingen, og baugen. Utenfor skiva blir pila stående i kanten.
-    const bow = Math.max(9, Math.min(width - 9, at(this.heading)));
-    ctx.fillStyle = PALETTE.courseOnDark;
+    // Vinkelen mellom baugen og den valgte retningen. Utenfor skiva blir pila stående i kanten.
+    const at = middle + turnBetween(shown, this.heading) * scale;
+    const bow = Math.max(9, Math.min(width - 9, at));
+    ctx.fillStyle = color;
     ctx.fillRect(Math.min(bow, middle), height - 5, Math.abs(bow - middle), 3);
     ctx.fillStyle = PALETTE.paper;
     ctx.beginPath();
@@ -146,13 +78,15 @@ export class CourseTape {
     ctx.lineTo(bow - 7, height);
     ctx.fill();
 
-    ctx.fillStyle = PALETTE.courseOnDark;
+    ctx.fillStyle = color;
     ctx.beginPath();
-    ctx.roundRect(middle - BOX, 5, BOX * 2, height - 19, 5);
+    ctx.roundRect(middle - BOX, 4, BOX * 2, height - 18, 5);
     ctx.fill();
     ctx.fillRect(middle - 1.5, 0, 3, 6);
     ctx.fillStyle = PALETTE.ink;
-    ctx.font = '700 17px B612, system-ui, sans-serif';
-    ctx.fillText(formatCourse(shown), middle, 5 + (height - 19) / 2 + 1);
+    ctx.font = '700 11px B612, system-ui, sans-serif';
+    ctx.fillText(this.name.toUpperCase(), middle, 15);
+    ctx.font = '700 18px B612, system-ui, sans-serif';
+    ctx.fillText(formatCourse(shown), middle, height - 24);
   }
 }

@@ -10,7 +10,7 @@ import { addKey, createCodedStation, receiveCoded, type CodedStation } from './c
 import { advanceDrones, type Hangar } from './drones';
 import { advanceGuns, createGuns, type Battery, type Guns, type Salvo } from './guns';
 import { watchHeat } from './infrared';
-import { clearSeenMarks, type Mark } from './marks';
+import type { Mark } from './marks';
 import { advanceMissiles, type Launcher, type Missile } from './missiles';
 import {
   beamPasses,
@@ -301,7 +301,6 @@ export function advanceWorld(world: World): WorldEvent[] {
   receiveCoded(world, events);
   watchHeat(world, events);
   lookOut(world, events);
-  clearSeenMarks(world);
   advanceGuns(world, events);
   world.bearings = world.bearings.filter(
     (b) => world.time - b.time <= CONFIG.listening.keepSeconds,

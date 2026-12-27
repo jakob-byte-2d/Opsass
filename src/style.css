@@ -47,7 +47,8 @@ button[aria-pressed='true'] {
 
 button:focus-visible,
 input:focus-visible,
-.lever:focus-visible {
+.lever:focus-visible,
+.wheel:focus-visible {
   outline: 3px solid var(--accent);
   outline-offset: 2px;
 }
@@ -72,7 +73,7 @@ header {
 .status {
   display: flex;
   grid-column: 1 / -1;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   margin: 0;
   line-height: 20px;
@@ -89,18 +90,43 @@ header {
   font-size: 13px;
 }
 
-/* Bredden er fast, så raden ikke rører seg når tallene endres. */
 .status dd {
-  min-width: 5ch;
   margin: 0;
-  font-variant-numeric: tabular-nums;
-  font-size: 16px;
-  white-space: nowrap;
 }
 
-.status div:last-child dd {
-  min-width: 6.5ch;
-  text-align: right;
+/* Bredden er fast, så raden ikke rører seg når tallene endres. */
+#clock {
+  min-width: 5ch;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Rett viser med fem felt. Nåla står på verdien. */
+.gauge {
+  position: relative;
+  width: 84px;
+  height: 16px;
+  border-radius: 3px;
+  background:
+    repeating-linear-gradient(90deg, var(--muted) 0 1px, transparent 1px calc((100% - 1px) / 4)) bottom / 100% 6px no-repeat,
+    var(--deeper);
+}
+
+/* I det røde feltet er skipet skadet. */
+.gauge.hull {
+  background:
+    repeating-linear-gradient(90deg, var(--muted) 0 1px, transparent 1px calc((100% - 1px) / 4)) bottom / 100% 6px no-repeat,
+    linear-gradient(90deg, #b3261a 50%, var(--deeper) 50%);
+}
+
+.gauge i {
+  position: absolute;
+  top: -2px;
+  bottom: -2px;
+  left: calc(var(--share) * (100% - 3px));
+  width: 3px;
+  border-radius: 1px;
+  background: var(--accent);
+  box-shadow: 0 0 0 1px var(--deeper);
 }
 
 .menu-open {
@@ -169,7 +195,6 @@ header {
 
 /* Like høy som de andre panelene, så kartet ikke flytter seg når fanen byttes. */
 .radio {
-  --tick: linear-gradient(var(--muted), var(--muted));
   display: grid;
   grid-template-rows: 44px minmax(0, 1fr) 44px;
   gap: 4px;
@@ -178,8 +203,29 @@ header {
 
 .radio .tuning {
   display: flex;
-  gap: 10px;
+  gap: 8px;
   align-items: center;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.radio .gauge {
+  width: 100px;
+}
+
+.wheel {
+  overflow: hidden;
+  border-radius: 6px;
+  background: linear-gradient(90deg, #031a20, var(--deeper) 30% 70%, #031a20);
+  cursor: grab;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.wheel canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 
 /* Hele høyden kan dras i. */
@@ -201,56 +247,12 @@ input[type='range']::-webkit-slider-runnable-track {
   background: var(--deeper);
 }
 
-/* Strekene på sporet er de to oppgitte frekvensene. */
-.radio input::-webkit-slider-runnable-track {
-  background:
-    var(--tick) calc(var(--thumb) / 2 - 1px + var(--operation) * (100% - var(--thumb) + 2px)) 0 / 2px 100% no-repeat,
-    var(--tick) calc(var(--thumb) / 2 - 1px + var(--enemy) * (100% - var(--thumb) + 2px)) 0 / 2px 100% no-repeat,
-    var(--deeper);
-}
-
 input[type='range']::-webkit-slider-thumb {
   width: var(--thumb);
   height: 26px;
   border-radius: 4px;
   appearance: none;
   background: var(--accent);
-}
-
-.bars {
-  display: flex;
-  align-items: end;
-  gap: 2px;
-}
-
-.bars i {
-  width: 4px;
-  background: currentColor;
-  opacity: 0.25;
-}
-
-.bars i:nth-child(1) {
-  height: 4px;
-}
-
-.bars i:nth-child(2) {
-  height: 7px;
-}
-
-.bars i:nth-child(3) {
-  height: 10px;
-}
-
-.bars i:nth-child(4) {
-  height: 13px;
-}
-
-.bars i:nth-child(5) {
-  height: 16px;
-}
-
-.bars i.lit {
-  opacity: 1;
 }
 
 .menu {
@@ -395,38 +397,9 @@ input[type='range']::-webkit-slider-thumb {
   width: 100%;
 }
 
-.ahead {
-  margin-left: auto;
-  background: var(--deep);
-  font-size: 13px;
-}
-
 .follow {
   margin-left: auto;
   background: var(--deep);
-}
-
-/* Til høyre for radnavnene langs kanten. */
-.tap-mode {
-  margin: 0 0 0 20px;
-  padding: 4px 8px;
-  border-radius: 4px;
-  background: var(--deep);
-  font-size: 13px;
-}
-
-.tap-mode::before {
-  display: inline-block;
-  width: 9px;
-  height: 9px;
-  margin-right: 6px;
-  border-radius: 50%;
-  background: var(--course);
-  content: '';
-}
-
-.tap-mode.aims::before {
-  background: var(--accent);
 }
 
 .restart {
@@ -486,17 +459,28 @@ input[type='range']::-webkit-slider-thumb {
   white-space: nowrap;
 }
 
-dd.warning {
-  color: #ff9c84;
-}
-
 .controls {
   padding: 0 0 calc(12px + env(safe-area-inset-bottom));
 }
 
-.tape {
-  height: 48px;
+/* Knappen som kobler skiva tilbake til skipet, står alltid ved siden av den. */
+.helm {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
   background: var(--deeper);
+}
+
+.helm .couple {
+  --color: var(--course);
+  margin: 5px 4px 5px 6px;
+  padding: 0 4px;
+  font-size: 13px;
+}
+
+/* Hele skiva får et skjær av fargen til det den er koblet til. */
+.tape {
+  height: 56px;
+  background: color-mix(in srgb, var(--coupled, var(--deeper)) 22%, var(--deeper));
   cursor: grab;
   touch-action: none;
   -webkit-tap-highlight-color: transparent;
@@ -591,20 +575,13 @@ dd.warning {
   margin-right: 144px;
 }
 
+/* Resten av fargene settes sammen med fargen på gradeskiva. */
 .row.radar {
   --color: var(--accent);
 }
 
-.row.infrared {
-  --color: #ff8a4c;
-}
-
 .row.listening {
   --color: #a893ff;
-}
-
-.row.missile {
-  --color: #ff7a66;
 }
 
 .row.drone {
@@ -644,29 +621,86 @@ dd.warning {
   flex: 0 0 82px;
 }
 
-/* Verdien står over sporet, og hele høyden kan dras i. */
+/* Skalaen står over sporet, og for radaren også under. Hele høyden kan dras i. */
 .range {
   position: relative;
   flex: 1;
   min-width: 0;
+  height: 44px;
 }
 
-.range span {
+.range .scale {
   position: absolute;
+  z-index: 1;
   top: 0;
-  left: 2px;
-  font-size: 12px;
-  line-height: 18px;
-  white-space: nowrap;
+  right: 8px;
+  left: 8px;
+  height: 18px;
   pointer-events: none;
+}
+
+.range input + .scale {
+  top: auto;
+  bottom: 0;
+}
+
+.scale i {
+  position: absolute;
+  left: calc(var(--share) * 100%);
+  color: var(--muted);
+  font-size: 11px;
+  font-style: normal;
+  line-height: 13px;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+
+.scale i::after {
+  position: absolute;
+  top: 13px;
+  left: calc(50% - 0.5px);
+  width: 1px;
+  height: 4px;
+  background: var(--muted);
+  content: '';
+}
+
+.range input + .scale i {
+  top: 5px;
+}
+
+.range input + .scale i::after {
+  top: -4px;
 }
 
 .range input[type='range'] {
   padding-top: 18px;
 }
 
-/* Lampa lyser når et trykk på kartet retter verktøyet. */
-.aim::before {
+.range:has(input + .scale) input::-webkit-slider-runnable-track,
+.range:has(input + .scale) input::-webkit-slider-thumb {
+  height: 10px;
+}
+
+.range:has(input + .scale) input {
+  padding: 0;
+}
+
+/* Hva de to skalaene til radaren viser. */
+.legend {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  justify-content: space-between;
+  height: 44px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 13px;
+}
+
+/* Lampa lyser i fargen til det gradeskiva er koblet til. */
+.couple::before {
   display: inline-block;
   width: 9px;
   height: 9px;
@@ -676,13 +710,56 @@ dd.warning {
   content: '';
 }
 
-.aim[aria-pressed='true'] {
+.couple[aria-pressed='true'] {
   background: var(--raised);
-  box-shadow: inset 0 0 0 2px var(--accent);
+  box-shadow: inset 0 0 0 2px var(--color);
   color: var(--text);
 }
 
-.aim[aria-pressed='true']::before {
+.couple[aria-pressed='true']::before {
+  background: var(--color);
+  box-shadow: 0 0 6px var(--color);
+}
+
+/* Vippebryter: siden som er valgt, er vippet opp og har lys i lampa. */
+.row .rocker {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  background: var(--deeper);
+}
+
+.rocker span {
+  display: grid;
+  flex: 1;
+  align-content: center;
+  justify-items: center;
+  padding: 0 6px;
+  border-radius: 4px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.rocker span::before {
+  width: 12px;
+  height: 4px;
+  margin-bottom: 4px;
+  border-radius: 2px;
+  background: var(--raised);
+  content: '';
+}
+
+.rocker[aria-checked='false'] span:first-child,
+.rocker[aria-checked='true'] span:last-child {
+  background: linear-gradient(#2a7280, var(--raised));
+  box-shadow: 0 2px 0 #02161b;
+  color: var(--text);
+  font-weight: 700;
+}
+
+.rocker[aria-checked='false'] span:first-child::before,
+.rocker[aria-checked='true'] span:last-child::before {
   background: var(--accent);
 }
 
@@ -801,7 +878,7 @@ button:disabled {
     font-size: 13px;
   }
 
-  .aim::before {
+  .couple::before {
     margin-right: 3px;
   }
 
@@ -823,7 +900,20 @@ button:disabled {
 
 @media (max-width: 359px), (max-height: 600px) {
   .tape {
-    height: 44px;
+    height: 54px;
+  }
+
+  .helm {
+    grid-template-columns: 56px minmax(0, 1fr);
+  }
+
+  .gauge {
+    width: 72px;
+  }
+
+  .rocker span {
+    padding: 0 4px;
+    font-size: 11px;
   }
 
   .deck {
@@ -843,7 +933,7 @@ button:disabled {
     font-size: 12px;
   }
 
-  .aim::before {
+  .couple::before {
     width: 7px;
     height: 7px;
   }
@@ -860,11 +950,6 @@ button:disabled {
     flex-basis: 74px;
   }
 
-  /* Markeringen spilleren holder på med, og skipet når det kommer et missil, skal ikke dekkes. */
-  .corner:has(+ .mark-menu:not([hidden])) .tap-mode,
-  .bottom:has(.decoy:not([hidden])) .tap-mode {
-    display: none;
-  }
 
   .messages {
     font-size: 13px;

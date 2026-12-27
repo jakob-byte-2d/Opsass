@@ -26,9 +26,9 @@ test('en markering blir stående og påvirker ikke spillet', () => {
     return world;
   };
   const marked = play(true);
-  expect(marked.marks.filter((m) => m.depot === null)).toHaveLength(1);
-  // Radioen setter også markeringer, og id-ene avhenger av hvor mange som finnes.
-  expect({ ...marked, marks: [] }).toEqual({ ...play(false), marks: [] });
+  expect(marked.marks).toHaveLength(1);
+  // Bare spilleren setter markeringer.
+  expect({ ...marked, marks: [] }).toEqual(play(false));
 });
 
 test('et ekko peker på stedet det kom fra, også når skipet flyr', () => {

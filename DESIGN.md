@@ -15,17 +15,20 @@ Et mobilspill om å navigere og kjempe med luftskip, og senere kanskje en flåte
 - Fanen Styring er fjernet. Farten settes med en smal spak nede til høyre, i kanten av panelet, og er alltid tilgjengelig.
 - Jamming er fjernet fra spillet.
 - Det er ingen valg eller underfaner inni fanene. Alle verktøyene i en fane ligger framme samtidig, og alle vises på kartet samtidig, i hver sin farge. Dette erstatter valgene «Radar» / «Infrarødt» og «Missil» / «Drone». At «hver fane» betyr verktøyene som hører til fanen, sa Jakob ja til.
-- De runde skivene i panelene er fjernet. Hvert verktøy har en «Sikt»-knapp med lampe. Når den lyser, retter et trykk på kartet det verktøyet, og ellers setter trykket kursen. I Våpen lyser missil fra start. Jakob sa ja til dette forslaget.
+- Grensesnittet skal være så analogt som mulig.
+- Den lange gradeskiva stiller retningen på alt: kurs, radarsektor, infrarødt, missil og drone. Den kobles til ett om gangen, og det skal være tydelig hvilket. Dette erstatter «Sikt» og regelen om å rette verktøy ved å trykke på kartet. De runde skivene i panelene er fjernet.
+- Trykk på kartet er bare for å markere, og markeringer kommer ikke av seg selv.
+- Jakob sa ja til knappen «Skive» på hvert verktøy og «Kurs» ved skiva, navn og farge på skiva, at den går tilbake til kurs når fanen byttes, frekvenshjul uten hopp, vippebrytere med lampe, visere for skrog, fart og signal, og skala langs avstandsskyverne. At viserne er rette og ikke runde, er Claudes valg, siden Jakob ville ha bort sirklene.
 - Topplinja viser bare beskjeder, fra radioen og ellers i spillet. Skrog, tid og fart er flyttet ned i panelet, og kursen i grader er fjernet, siden den leses av gradeskiva.
 - At topplinja også viser de to frekvensene og åpner Radio, at den erstatter radiolinja i panelet, og at menyknappen blir stående til høyre for den, er Claudes tolkning.
 - Operasjonsfrekvensen er alltid oppgitt. Der får spilleren meldinger om depoter og observasjoner av fienden.
 - Fienden sender kryptert på en annen oppgitt frekvens. Etter hvert får spilleren en nøkkel som gjør det mulig å lese signalene.
-- Radioen skal ha en liten logg, og depotruter skal merkes på kartet av seg selv. En tekst på kartet viser hva et trykk gjør. Et missil vises med en rød pil ved skipet, pause vises tydelig, og både seier og tap har en sluttskjerm. Utformingen er forslag.
+- Radioen skal ha en liten logg. Et missil vises med en rød pil ved skipet, pause vises tydelig, og både seier og tap har en sluttskjerm. Utformingen er forslag.
 - Spillet har en menyknapp. Innholdet i menyen er forslag.
-- Spilleren velger kurs slik man gjør på et skip, med gradeskiva eller et trykk på kartet når ingen «Sikt» lyser.
-- Missiler, droner, infrarødt og radarsektoren rettes ved å trykke på kartet, ikke ved å dra i en knapp på siktet. Hvert verktøy husker sin egen retning.
+- Spilleren velger kurs slik man gjør på et skip, med gradeskiva.
+- Hvert verktøy husker sin egen retning.
 - Kartet skal ikke flytte seg når spilleren velger retning for droner eller missiler. At det gjelder infrarødt og radarsektoren også, er Claudes tolkning.
-- En lang gradeskive ligger rett over fanene og styrer skipet i alle faner. Hvordan den ruller, er Claudes forslag.
+- En lang gradeskive ligger rett over fanene, i alle faner. Hvordan den ruller, er Claudes forslag.
 - Panelet nederst er bare et kontrollpanel. Bildene fra radaren, infrarødt og lyttingen vises på kartet, men bare mens Sensorer er åpen.
 - Avstanden for missiler og droner settes med en skyver.
 - Dronene skal ha mye lengre rekkevidde enn de første 15 nm. Tallet 60 nm er forslag.
@@ -49,19 +52,19 @@ Et mobilspill om å navigere og kjempe med luftskip, og senere kanskje en flåte
 
 ## Fanene
 
-Panelene har bare betjening og korte statuslinjer. Hvert verktøy har sin egen rad, med en strek i samme farge som på kartet. Retningen står i grader fra baugen.
+Panelene har bare betjening og korte statuslinjer. Hvert verktøy har sin egen rad, med en strek i samme farge som på kartet. Retningen til hvert verktøy står som kompasskurs, den samme som på skiva.
 
 Topplinja, kartet, gradeskiva, fartsspaken og raden med skrog, tid og fart er alltid synlige. Fanen bytter bare ut panelet, som er like høyt i alle faner, så kartet står stille.
 
 | Fane | Rad | Betjening |
 | --- | --- | --- |
-| Sensorer | Radar | Av og på, 360° eller sektor, «Sikt» og rekkevidde. Ser langt, men avslører skipet |
-| | Infrarødt | «Sikt». Passivt søk på kort hold, som ikke avslører skipet |
+| Sensorer | Radar | Vippebrytere for av/på og 360°/sektor, «Skive» og rekkevidde. Ser langt, men avslører skipet |
+| | Infrarødt | «Skive». Passivt søk på kort hold, som ikke avslører skipet |
 | | Lytting | Går av seg selv. Gir retningen til andres radar, ikke avstand |
 | Radio | | Meldinger fra operasjonen, og krypterte signaler fra det fremmede skipet |
-| Våpen | Missil | Avstand, «Sikt» og «Skyt» |
-| | Kanoner | «Hold ild» eller «Fri ild». De skyter selv på kort hold |
-| | Drone | Avstand, «Sikt» og «Send». «Kall hjem» og «Merk» kommer når de kan brukes. Et forslag |
+| Våpen | Missil | Avstand, «Skive» og «Skyt» |
+| | Kanoner | Vippebryter for «Hold ild» og «Fri ild». De skyter selv på kort hold |
+| | Drone | Avstand, «Skive» og «Send». «Kall hjem» kommer når en drone er ute. Et forslag |
 
 ## Nå: tre faner og et fremmed skip
 
@@ -69,10 +72,12 @@ Ett luftskip på et åpent, tomt kart med tre skjulte depoter og ett fremmed ski
 
 ### Styring
 
-- Kursen velges med den lange gradeskiva over fanene, eller ved å trykke på kartet når ingen «Sikt» lyser.
-- Gradeskiva viser 120° om gangen, med valgt kurs i midten. Den rulles sidelengs for å sette kursen, og et trykk på en grad velger den. Et drag mot venstre svinger mot styrbord.
-- En hvit pil på skiva viser hvor baugen peker, og den når midten når svingen er ferdig. Er den utenfor skiva, står den i kanten.
-- Skiva virker i alle faner, så skipet kan styres mens spilleren sikter.
+- Gradeskiva over fanene er den eneste måten å stille en retning på. Fra start styrer den skipet.
+- «Skive» på et verktøy kobler den om, og lampa lyser. Bare ett kan være koblet til, og da holder skipet kursen det har. «Kurs» til venstre for skiva, eller et nytt trykk på «Skive», kobler den tilbake til skipet. Det gjør også et bytte av fane, så spilleren aldri stiller noe som ikke synes.
+- Navnet står på skiva med store bokstaver over retningen. Skiva, lampa, raden i panelet og siktet på kartet har samme farge: kurs rosa, radar gul, infrarødt oransje, missil rød og drone blå.
+- Når skiva kobles om, ruller den til retningen verktøyet alt har. «Skive» for radaren slår også på sektoren.
+- Gradeskiva viser 120° om gangen, med den valgte retningen i midten. Den rulles sidelengs, og et trykk på en grad velger den. Et drag mot venstre svinger mot styrbord.
+- En hvit pil på skiva viser hvor baugen peker. Under en sving nærmer den seg midten når skiva viser kurs. Er den utenfor skiva, står den i kanten.
 - Farten velges med spaken nede til høyre. Et trykk velger nærmeste trinn: stopp (0), sakte (6), halv (13) eller full (20 knop). Et drag velger enhver hel knop.
 - Håndtaket viser farten som er valgt, og søylen ved siden av viser farten skipet har nå.
 - Er skipet skadet, er den delen av spaken det ikke når, skravert.
@@ -92,10 +97,9 @@ Ett luftskip på et åpent, tomt kart med tre skjulte depoter og ett fremmed ski
   - **Kanoner:** rekkevidden som en ring.
 - Når fanen byttes, forsvinner bildet, men instrumentet virker videre i bakgrunnen. En lampe i fanen viser at det er på eller har funnet noe. Markeringer blir stående.
 - Radio viser bare kursstripa, som er svakt synlig i alle faner.
-- Mens spilleren stiller inn noe, og i fire sekunder etterpå, er siktet til det verktøyet tydelig.
-- Når fanen åpnes, «Sikt» slås på eller avstanden endres, zoomer kartet ut hvis siktet rekker lenger enn det viser. Det varer til fanen byttes. Flytter eller zoomer spilleren kartet selv, blir det som det er.
+- Siktet til verktøyet skiva er koblet til, er tydelig. Det er det også i fire sekunder etter at en avstand er endret.
+- Når fanen åpnes, skiva kobles om eller avstanden endres, zoomer kartet ut hvis siktet rekker lenger enn det viser. Det varer til fanen byttes. Flytter eller zoomer spilleren kartet selv, blir det som det er.
 - Kartet har ingen beskjeder. De kommer i topplinja.
-- «Trykk: kurs», eller navnet på verktøyet, står nederst til venstre og viser hva et trykk gjør nå.
 - En rød pil peker inn mot skipet fra den kanten et missil kommer. Den vises i alle faner, og følger det spilleren vet: der missilet er sett, der søkeren høres, eller retningen fra varselet.
 - Når tiden står stille, får kartet gul ramme og knappen «Pause. Fortsett», som går videre i 1×.
 
@@ -119,20 +123,18 @@ Ett luftskip på et åpent, tomt kart med tre skjulte depoter og ett fremmed ski
 
 ### Markeringer
 
-- Når radioen har gitt hele ruta til et depot, merkes ruta på kartet med en firkant. Den forsvinner når depotet er sett. Sletter spilleren den, kommer den ikke tilbake, og endrer spilleren typen, blir den et eget notat.
-- Ellers er en markering spillerens eget notat. Den er ukjent (sirkel), depot (firkant) eller skip (trekant), står stille og påvirker ikke spillet. Spillet retter den ikke hvis den er feil.
-- **På kartet:** Hold inne for å sette en markering, eller for å velge en som står der. Knapper nederst på kartet endrer typen eller sletter den.
-- **Ekko:** Holder spilleren inne på et ekko, settes markeringen nøyaktig der ekkoet var.
-- **Droner:** «Merk» setter markeringer på alt dronene ser nå, med riktig type.
-- Er en markering fra en fane utenfor skjermen, zoomer kartet ut til den synes.
+- En markering er spillerens eget notat. Den er ukjent (sirkel), depot (firkant) eller skip (trekant), står stille og påvirker ikke spillet. Spillet setter ingen selv, og retter dem ikke.
+- Et kort trykk på kartet setter en markering, eller velger en som står der. Knapper nederst på kartet endrer typen eller sletter den. Et drag flytter kartet.
+- Et trykk på et ekko setter markeringen nøyaktig der ekkoet var.
+- Et trykk på en melding i radiologgen viser ruta i seks sekunder, uten å merke den. Er den utenfor skjermen, zoomer kartet ut til den synes.
 
 ### Radar
 
 - Et ekko er en bue uten navn. Den lyser når strålen treffer, og falmer over tre runder. Et mål i fart etterlater derfor et spor.
 - Spillet sier ikke hva et ekko er, og setter ingen markering av seg selv.
 - Alle ekko kommer fra noe som er der. Det er ingen støy.
-- **Rekkevidden** velges med en skyver, fra 4 til 12 nm. Radaren høres dobbelt så langt unna som den ser, så kort rekkevidde er tryggere. Dette erstatter forsterkningen, som ikke kostet noe uten støy.
-- **Sektor** søker i 60° i stedet for rundt. Strålen kommer tilbake oftere, og et skip utenfor sektoren hører ikke radaren. Den rettes med «Sikt», som også slår på sektoren, og følger skipet.
+- **Rekkevidden** velges med en skyver, fra 4 til 12 nm. Skalaen over den viser hvor langt radaren ser, og den under hvor langt unna den høres. Radaren høres dobbelt så langt unna som den ser, så kort rekkevidde er tryggere. Dette erstatter forsterkningen, som ikke kostet noe uten støy.
+- **Sektor** søker i 60° i stedet for rundt. Strålen kommer tilbake oftere, og et skip utenfor sektoren hører ikke radaren. Den rettes med gradeskiva og følger skipet.
 - Et missil gir ekko som alt annet, men spillet varsler når det første kommer.
 
 ### Kodede meldinger
@@ -144,15 +146,15 @@ Ett luftskip på et åpent, tomt kart med tre skjulte depoter og ett fremmed ski
 
 ### Radio
 
-- Radioen står på operasjonsfrekvensen fra start. Begge frekvensene er oppgitt i radioen og vist som streker på skyveren. De er nye for hvert kart.
-- Skyveren hopper til en oppgitt frekvens når den er nær, så den er lett å treffe med fingeren.
+- Radioen står på operasjonsfrekvensen fra start. Begge frekvensene er oppgitt i topplinja. De er nye for hvert kart.
+- Frekvensen stilles med et hjul som ruller en skala under en fast nål. Hjulet hopper ikke til senderen. Viseren for signalet slår ut fra 0,5 MHz unna, og er på topp midt på senderen. Meldingene er tydelige innen 0,06 MHz.
 - Operasjonen sender hvert femte minutt. To av tre meldinger gjelder depoter, og den tredje gir ruta der fienden sist ble sett.
 - Et depot krever to meldinger: først kolonnen, så raden. Operasjonen gjør seg ferdig med ett depot før det neste. Når alle er kjent, gjentas rutene.
 - Lytter spilleren på en annen frekvens, blir meldingene utsatt, men går ikke tapt.
 - Alle rutene gjentas etter tur så lenge depotene ikke er sett.
-- Fanen viser skyveren, loggen, og frekvensen og signalstyrken under.
+- Fanen viser hjulet, loggen og viseren for signalet.
 - Topplinja viser den siste meldingen i alle faner.
-- Loggen har meldinger fra begge frekvensene, nyeste først: hvert depot én gang, og de fire siste observasjonene og signalene fra fienden. Et trykk på en melding med en hel rute viser og merker stedet. En ny nøkkel leser også de gamle signalene i loggen.
+- Loggen har meldinger fra begge frekvensene, nyeste først: hvert depot én gang, og de fire siste observasjonene og signalene fra fienden. Et trykk på en melding med en hel rute viser den på kartet. En ny nøkkel leser også de gamle signalene i loggen.
 - Nye meldinger lyser opp i topplinja i stedet for å dekke kartet med tekst.
 
 ### Infrarødt
@@ -180,7 +182,7 @@ Dette er Claudes forslag til hva dronene gjør.
 - Skipet har to droner. Spilleren velger retning og avstand, fra 2 til 60 nm. Siktet følger skipet til dronen er sendt.
 - En drone flyr i 60 knop, venter 10 minutter ved målet og flyr så hjem. En tur helt ut og hjem tar litt over to timer i spillet. Den kan kalles hjem før, og brukes igjen etterpå.
 - Den ser 3 nm rundt seg hele veien. Den kjenner igjen både depoter og skip, der radaren bare gir et ekko.
-- Et depot dronen ser, vises på kartet. Skipet må selv fly dit for at det skal telle.
+- Et depot dronen ser, vises på kartet, og topplinja sier hvilken rute det er i. Skipet må selv fly dit for at det skal telle.
 - Dronen sender ikke noe som kan høres. Kommer den nærmere enn 1,5 nm fra det fremmede skipet, blir den skutt ned, og skipet får retningen mot spilleren.
 
 ### Kanoner
@@ -191,21 +193,8 @@ Dette er Claudes forslag til hva dronene gjør.
 - Det tar 30 sekunder i spillet å lade, som er ett sekund på klokka ved 1×.
 - Skipet har 8 salver, og hvert depot gir 3 til. Det fremmede skipet tåler 10 granater, mens ett missil er nok.
 - Det fremmede skipet har de samme kanonene, men 6 salver, og får ikke flere. Det skyter når det er innen 3 nm, også når spilleren holder ilden. Det tar fortsatt spilleren igjen på 0,7 nm.
-- Skroget vises i prosent. En granat tar 10 %, og et missil 50 %. På 50 % eller mindre er skipet skadet og går høyst 15 knop, og på 0 % er det skutt ned.
+- Skroget vises med en viser, der det røde feltet betyr skade. En granat tar 10 %, og et missil 50 %. På 50 % eller mindre er skipet skadet og går høyst 15 knop, og på 0 % er det skutt ned.
 - Egne granater er gule på kartet, og fiendens er røde.
-
-### Trykk på kartet
-
-| «Sikt» | Et kort trykk på kartet |
-| --- | --- |
-| Ingen lyser | Setter kursen til skipet |
-| Lyser for et verktøy | Setter retningen til det verktøyet |
-
-Bare én «Sikt» kan lyse om gangen, og et nytt trykk på den slår den av. Hver gang en fane åpnes, begynner den likt: Sensorer og Radio uten sikte, og Våpen med missil. Det er et forslag, så et trykk aldri overrasker.
-
-Et trykk på kartet skyter ikke, det sikter bare. Å holde inne setter eller velger en markering, og et drag flytter kartet i alle faner. «Rett fram» kommer på kartet når verktøyet peker en annen vei.
-
-Skipet holder kursen videre og stopper ikke ved punktet.
 
 ### Det fremmede skipet
 
@@ -232,7 +221,7 @@ Dette er valgt av Claude for å få steget spillbart. Alt kan endres.
 
 | Valg | Hvorfor |
 | --- | --- |
-| Kursen velges på gradeskiva, med piltaster for enkeltgrader på en datamaskin | Alltid tilgjengelig, og nøyaktig nok med tommelen |
+| Retningen velges på gradeskiva, med piltaster for enkeltgrader på en datamaskin | Alltid tilgjengelig, og nøyaktig nok med tommelen |
 | Fartsspaken har fire trinn, og kan dras til enhver hel knop | Ligner en maskintelegraf, er lett å treffe og gir mer kontroll ved behov |
 | Spaken viser både valgt og faktisk fart | Skipet svarer tregt, og spilleren ser at det er på vei |
 | Gradeskiva viser hvor baugen er og hvilken vei den svinger | Spilleren ser at ordren er mottatt, og hvor mye av svingen som gjenstår |

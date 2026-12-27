@@ -66,7 +66,11 @@ export const CONFIG = {
   radio: {
     minFrequency: 3000,
     maxFrequency: 9000,
+    /** Senderne ligger på hele trinn, og hjulet på radioen går i finere trinn. */
     step: 100,
+    tuneStep: 20,
+    /** Så nær en sender er meldingene tydelige. */
+    clearWithin: 60,
     minGap: 600,
     /** Så langt fra en sender begynner spilleren å høre at det er noe der. */
     bandwidth: 500,
