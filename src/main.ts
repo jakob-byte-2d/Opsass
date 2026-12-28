@@ -285,7 +285,7 @@ let last = performance.now();
 function frame(now: number): void {
   const dt = Math.min(MAX_FRAME_SECONDS, Math.max(0, now - last) / 1000);
   advance(dt);
-  if (timeScale > 0 && !isOver(world)) { exhaust.update(world, dt, camera.scale); dirty = true; }
+  if (timeScale > 0 && !isOver(world)) { exhaust.update(world, dt); dirty = true; }
   last = now;
   speaker.update(world, timeScale === 0);
   store?.update(world, now);

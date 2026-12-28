@@ -6,7 +6,7 @@ import type { Mark } from '../sim/marks';
 import { knownThreats } from '../sim/threats';
 import { predictTrack, type Vessel } from '../sim/vessel';
 import { sights, type Sight, type World } from '../sim/world';
-import { drawAirship } from './airship';
+import { drawAirship, drawShipShadow } from './airship';
 import type { Exhaust } from './exhaust';
 import type { Camera } from './camera';
 import { drawDepot } from './drawDepot';
@@ -23,6 +23,9 @@ import type { Tab, Tool } from './tools';
 const PREDICT_SECONDS = 1800;
 const PREDICT_INTERVAL = 10;
 const FAR = 1000;
+
+/** Under så mange piksler per nautisk mil ligger tegnene tettere enn skipet er langt. */
+const FAR_SCALE = 4;
 
 export interface MapView {
   ctx: CanvasRenderingContext2D;
@@ -50,12 +53,19 @@ export function drawMap(view: MapView, world: World): boolean {
   const { ctx, width, height, camera } = view;
   const isUnfinished = drawTerrain(ctx, width, height, camera, world.seed);
   drawFacilities(view, world);
+  drawShipShadow(ctx, camera.toScreen(world.vessel.position), world.vessel.heading);
+  for (const { kind, position, heading } of sights(world)) {
+    if (kind === 'vessel') drawShipShadow(ctx, camera.toScreen(position), heading);
+  }
   drawVeil(view, world);
   drawGrid(view);
   drawSearchArea(view, world);
   drawCoverageOfStations(view, world);
   drawTools(view, world);
   drawCourse(view, world.vessel);
+  // Skipet er like stort langt ute, så der ligger det under tegnene i stedet for å dekke dem.
+  const isFar = camera.scale < FAR_SCALE;
+  if (isFar) drawOwnShip(view, world);
   drawStations(view, world);
   for (const depot of world.depots) drawDepot(view, depot);
   drawMission(view, world);
@@ -67,13 +77,21 @@ export function drawMap(view: MapView, world: World): boolean {
   for (const salvo of world.salvos) drawSalvo(view, salvo);
   for (const { position, course } of world.missiles) drawDart(view, position, course);
   for (const { position } of knownThreats(world)) if (position) drawFlare(view, position);
-  view.exhaust?.draw(view);
-  drawAirship(ctx, camera.toScreen(world.vessel.position), world.vessel.heading, true, camera.scale, {
-    upgrades: world.upgrades, phase: view.exhaust?.rotation, throttle: Math.max(world.vessel.speed, world.vessel.orderedSpeed) / CONFIG.fullSpeed, damage: 1 - world.hull / world.maxHull,
-  });
+  if (!isFar) drawOwnShip(view, world);
   for (const { course } of knownThreats(world)) drawWarning(view, world.vessel.position, course);
   drawCellNames(view);
   return isUnfinished;
+}
+
+function drawOwnShip({ ctx, camera, exhaust }: MapView, world: World): void {
+  const { vessel, upgrades, hull, maxHull } = world;
+  exhaust?.draw(ctx, camera);
+  drawAirship(ctx, camera.toScreen(vessel.position), vessel.heading, true, {
+    upgrades,
+    phase: exhaust?.rotation,
+    throttle: Math.max(vessel.speed, vessel.orderedSpeed) / CONFIG.fullSpeed,
+    damage: 1 - hull / maxHull,
+  });
 }
 
 /** Linjene mellom kolonnene og radene. */
@@ -219,7 +237,7 @@ function drawCourse({ ctx, camera }: MapView, vessel: Vessel): void {
 }
 
 function drawSight(view: MapView, { kind, position, heading }: Sight): void {
-  if (kind === 'vessel') drawAirship(view.ctx, view.camera.toScreen(position), heading, false, view.camera.scale);
+  if (kind === 'vessel') drawAirship(view.ctx, view.camera.toScreen(position), heading, false);
   else drawWreck(view, position);
 }
 

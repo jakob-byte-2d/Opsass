@@ -163,7 +163,8 @@ At de finnes, at bildet til de allierte vises, og at de fientlige er skjult, har
 - Husene er mye større enn i virkeligheten, for ellers ville de ikke synes. 
 - Basen, depotene og radarstasjonene er anlegg i bildet, med ryddet grunn, landingsplass, haller, tanker, master og parabol. De er større enn i virkeligheten, som husene. Tegnet med navn står over landingsplassen, og midt på anlegget når kartet er zoomet ut. Det står alltid så nær at skipet legger til når det flyr til tegnet. En fiendtlig stasjon tegnes først når den er funnet.
 - Bildet er dempet utenfor 6 nm fra skipet og fra hver drone, med en tynn, lys ring der synet slutter. 6 nm er der mannskapet ser et annet skip. Instrumenter og tegn er like klare overalt.
-- Skipet er et langt, naglet skrog med fire rotorer på vinger og glassnese, og viser oppgraderingene som er montert. Eget skip er olivengrått, og fremmede er rødbrune. Zoomes kartet langt ut, vises skipet som en pil.
+- Skipet er et langt, naglet skrog med fire rotorer på vinger og glassnese, og viser oppgraderingene som er montert. Eget skip er olivengrått, og fremmede er rødbrune.
+- Jakob har bestemt at skipet har samme størrelse på skjermen uansett zoom, og ser ut til å sveve ca. 100 m over bakken. Skyggen ligger derfor for seg selv på bakken, like langt unna ved all zoom og samme vei som skyggene til husene. Forslag: skroget er 75 piksler langt og regnes som 90 m. Fremmede skip og røyken følger samme regel. Når kartet er zoomet langt ut, ligger eget skip under tegnene, så depotene fortsatt kan leses.
 - Kolonne A til X og rad 1 til 24 vises med tynne linjer, og navnene følger kanten av skjermen. Det er de samme rutene som radioen bruker.
 - Verktøyene i den åpne fanen viser siktene sine svakt, og sensorene det de ser:
   - **Radar:** rekkevidden, strålen og ekkoene.
