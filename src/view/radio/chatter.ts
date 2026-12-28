@@ -1,9 +1,9 @@
 import { columnName, rowName, type Cell } from '../../sim/grid';
-import type { ChatterKind, Intercept } from '../../sim/codes';
+import type { ChatterKind, Transmission } from '../../sim/codes';
 import { formatCell } from '../format';
 import LINES from './lines.json';
 
-type Message = NonNullable<Intercept['message']>;
+type Message = Omit<Transmission, 'time'>;
 
 type Voice = keyof typeof LINES;
 /** Stemmene til skipene, i samme rekkefølge som områdene deres: syd, midten og nord. */

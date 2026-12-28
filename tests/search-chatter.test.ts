@@ -1,11 +1,11 @@
 import { expect, test } from 'vitest';
 import { CONFIG } from '../src/sim/config';
 import { receiveCoded } from '../src/sim/codes';
-import { equippedWorld } from './helpers';
+import { quietWorld } from './helpers';
 
 /** Meldingene når rutinemeldingen under jakt kommer, og skipet sist så spilleren for `ago` sekunder siden. */
 function chatter(ago: number): string[] {
-  const world = equippedWorld(1);
+  const world = quietWorld(1);
   world.time = 10 * CONFIG.codes.huntSeconds;
   world.coded.offset = 0;
   const time = world.time - ago;

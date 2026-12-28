@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#262624" />
-    <meta name="description" content="Find a missing soldier behind enemy lines with your airship and bring them home. Fit out at depots, and listen in on the enemy radio." />
+    <meta name="description" content="Find a missing soldier behind enemy lines with your airship and bring them home. Listen in on the enemy radio, and choose when to fight." />
     <link rel="icon" href="./icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="./icon-192.png" />
     <title>Opsass</title>
@@ -33,7 +33,6 @@
           </div>
           <div id="mark-menu" class="mark-menu" role="group" aria-label="Mark" hidden>
             <button data-mark="unknown">Unknown</button>
-            <button data-mark="depot">Depot</button>
             <button data-mark="vessel">Ship</button>
             <button id="mark-remove">Delete</button>
             <button id="mark-close" aria-label="Done">✓</button>
@@ -67,21 +66,21 @@
           </dl>
           <div class="instruments">
             <div id="panel-sensors" class="panel" role="tabpanel" aria-labelledby="tab-sensors">
-              <div class="row radar" data-system="radar" role="group" aria-label="Radar">
+              <div class="row radar" role="group" aria-label="Radar">
                 <p class="name"><b>Radar</b><span id="radar-status"></span></p>
                 <button id="radar-switch" class="rocker" role="switch" aria-label="Radar"><span>Off</span><span>On</span></button>
                 <button id="sector-switch" class="rocker" role="switch" aria-label="Search a sector"><span>360°</span><span>Sector</span></button>
                 <button data-couple="radar" class="couple" aria-label="Connect the dial to the radar sector">Dial</button>
               </div>
-              <div class="row radar" data-system="radar">
+              <div class="row radar">
                 <p class="legend" aria-hidden="true"><span>Sees nm</span><span>Heard nm</span></p>
                 <label id="radar-reach" class="range"><input type="range" aria-label="Radar range" /></label>
               </div>
-              <div class="row infrared" data-system="infrared" role="group" aria-label="Infrared">
+              <div class="row infrared" role="group" aria-label="Infrared">
                 <p class="name"><b>Infrared</b><span id="infrared-status"></span></p>
                 <button data-couple="infrared" class="couple" aria-label="Connect the dial to the infrared sensor">Dial</button>
               </div>
-              <div class="row listening last" data-system="listening">
+              <div class="row listening last">
                 <p class="name"><b>Listening</b><span id="listening-status"></span></p>
               </div>
             </div>
@@ -94,16 +93,16 @@
               </div>
             </div>
             <div id="panel-weapons" class="panel" role="tabpanel" aria-labelledby="tab-weapons">
-              <div class="row missile" data-system="missile" role="group" aria-label="Missile">
+              <div class="row missile" role="group" aria-label="Missile">
                 <p class="name"><b id="launcher-name"></b><span id="launcher-status"></span></p>
                 <button data-couple="missile" class="couple" aria-label="Connect the dial to the missile">Dial</button>
                 <button id="launch" class="launch" aria-label="Fire missile">Fire</button>
               </div>
-              <div class="row guns" data-system="guns" role="group" aria-label="Guns">
+              <div class="row guns" role="group" aria-label="Guns">
                 <p class="name"><b id="gun-name"></b><span id="gun-status"></span></p>
                 <button id="fire-switch" class="rocker" role="switch" aria-label="Guns free to fire"><span>Hold fire</span><span>Free fire</span></button>
               </div>
-              <div class="row drone" data-system="drone" role="group" aria-label="Drone">
+              <div class="row drone" role="group" aria-label="Drone">
                 <p class="name"><b id="drone-name"></b><span id="drone-status"></span></p>
                 <button data-couple="drone" class="couple" aria-label="Connect the dial to the drone">Dial</button>
                 <button id="send-drone" aria-label="Send drone">Send</button>
@@ -136,10 +135,10 @@
         <p>A soldier is missing somewhere in the yellow circle up north. Find them, pick them up and fly back to base. You pick them up by coming within 2 nm at 20 knots or less. Three enemy ships guard the way, one in the south, one in the middle and one in the north. They will try to catch you or shoot you down.</p>
         <h2>Finding the soldier</h2>
         <p>The soldier has an emergency beacon. Turn the wheel in Radio to the Beacon frequency, and the signal gets stronger as you get closer. Infrared sees the soldier from 8 nm, a drone from 6 nm and your own crew from 3 nm.</p>
-        <h2>Depots</h2>
-        <p>You start with only the radio. Every depot on the map shows the system it gives you, and you get it by flying there. A new depot also repairs the hull and tops up missiles and gun salvos if you have them. The nearest one gives you listening gear and the key to the enemy code. You choose which ones are worth the detour.</p>
+        <h2>Your ship</h2>
+        <p>Every system is on board from the start. You carry 3 missiles, 8 gun salvos, 2 drones and 6 decoys. There is nowhere to refill or repair, so make them last.</p>
         <h2>Radar stations</h2>
-        <p>Green stations are on your side. You always see what their radar sees, as green echoes, and it never gives you away. The enemy has hidden stations too. If one sees you, it sends the nearest enemy ship after you. Listening gear hears them before they see you: note where the purple lines cross. A station appears on the map once your radar or a drone has found it.</p>
+        <p>Green stations are on your side. You always see what their radar sees, as green echoes, and it never gives you away. The enemy has hidden stations too. If one sees you, it sends the nearest enemy ship after you. Your listening gear hears them before they see you: note where the purple lines cross. A station appears on the map once your radar or a drone has found it.</p>
         <h2>The map</h2>
         <p>Tap to place a mark, and tap a mark to change or delete it. Drag to move the map, and pinch to zoom. “Whole map” shows the full route. The game never marks anything for you, and it does not show enemy ships by itself. Work out where they are from radar and radio.</p>
         <h2>The top line</h2>
@@ -147,10 +146,10 @@
         <h2>Steering</h2>
         <p>The dial above the tabs sets every direction. Its name and colour show what it controls. Tap “Dial” on a tool to connect it, and “Course” to steer the ship again. It returns to the course when you change tabs. For missiles and drones it also sets the distance: drag up for farther and down for closer. The white arrow is the bow. The lever at lower right sets your speed.</p>
         <h2>The tabs</h2>
-        <p>What the tools in a tab see or cover is drawn on the map, in the same colour as their row in the panel. Everything you aim turns with the ship. A locked tool shows where its depot is.</p>
+        <p>What the tools in a tab see or cover is drawn on the map, in the same colour as their row in the panel. Everything you aim turns with the ship.</p>
         <dl>
           <dt>Sensors</dt><dd>Radar shows an echo of everything nearby, but it can be heard, and farther away the longer its range. Tap an echo to mark it. Infrared sees heat at short range without giving you away, but only shows the direction. Listening draws purple lines towards an enemy radar.</dd>
-          <dt>Radio</dt><dd>You always hear both your own side and the enemy. You get a message when your radar or an allied station picks up an enemy ship. The enemy ships and stations chat in code. The first depot gives you the key, and then you hear and read what they say. They may give away where they are when they hunt you or lose you. The wheel is for the soldier’s beacon: turn it until the signal is strongest. Tap a message to see its square on the map.</dd>
+          <dt>Radio</dt><dd>You always hear both your own side and the enemy. You get a message when your radar or an allied station picks up an enemy ship. You have the key to the enemy code, so you hear and read what their ships and stations say. They may give away where they are when they hunt you or lose you. The wheel is for the soldier’s beacon: turn it until the signal is strongest. Tap a message to see its square on the map.</dd>
           <dt>Weapons</dt><dd>Set direction and distance with the dial. The distance is how far a missile flies before it starts to seek, and how far a drone flies. A drone scouts where you send it and comes home again. The guns fire by themselves at short range when they are on free fire.</dd>
         </dl>
       </dialog>

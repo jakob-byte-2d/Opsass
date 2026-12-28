@@ -1,3 +1,4 @@
+import { CONFIG } from '../sim/config';
 import { isRescued } from '../sim/mission';
 import type { Clue, World } from '../sim/world';
 import { attachDialog, openDialog } from './dialog';
@@ -32,9 +33,8 @@ export class Ending {
     const facts = [
       ['Time', formatClock(world.time)],
       ['Soldier', won ? 'Rescued' : world.mission.aboardAt === null ? 'Still missing' : 'Lost with the ship'],
-      ['Depots', `${world.depots.filter((d) => d.visited).length} of ${world.depots.length}`],
       ['Enemy ships', `${world.strangers.filter((s) => s.destroyed).length} of ${world.strangers.length} destroyed`],
-      ['Hull', formatShare(world.hull / world.maxHull)],
+      ['Hull', formatShare(world.hull / CONFIG.hull.full)],
     ];
     this.dialog.querySelector('dl')!.replaceChildren(
       ...facts.map(([name, value]) => {

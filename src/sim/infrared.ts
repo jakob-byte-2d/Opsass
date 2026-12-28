@@ -1,6 +1,5 @@
 import { CONFIG } from './config';
 import { bearingTo, distance, turnBetween, type Point } from './geometry';
-import { has } from './upgrades';
 import { courseAt, offsetTo } from './vessel';
 import { afloat, type World, type WorldEvent } from './world';
 
@@ -27,12 +26,10 @@ export function infraredCourse({ vessel, infrared }: World): number {
 }
 
 function visible(world: World): Visible[] {
-  if (!has(world, 'infrared')) return [];
   const { vesselRange, fieldOfView } = CONFIG.infrared;
   const { mission } = world;
   const here = world.vessel.position;
   const aimedAt = infraredCourse(world);
-  // Depotene er kjent, og ville bare forstyrret bildet.
   const sources: { position: Point; memory: Visible['memory']; range?: number }[] = [
     ...afloat(world).map((s) => ({ position: s.vessel.position, memory: s.track })),
     ...world.threats.map((t) => ({ position: t.position, memory: t })),

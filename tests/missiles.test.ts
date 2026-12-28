@@ -9,7 +9,7 @@ import {
   setSeekDistance,
 } from '../src/sim/missiles';
 import { advanceWorld, sights, type World, type WorldEvent } from '../src/sim/world';
-import { equippedWorld } from './helpers';
+import { quietWorld } from './helpers';
 import { setRadar } from '../src/sim/radar';
 
 const { missiles } = CONFIG;
@@ -26,10 +26,9 @@ function run(world: World, seconds: number): WorldEvent['type'][] {
     .filter((type) => !['signal', 'contact', 'intercepted'].includes(type));
 }
 
-/** Det fremmede skipet flyr bort fra spilleren uten radar, og depotene er langt unna. */
+/** Det fremmede skipet flyr bort fra spilleren uten radar. */
 function range(course: number, miles: number): World {
-  const world = equippedWorld(1);
-  for (const depot of world.depots) depot.position = { x: 500, y: 500 };
+  const world = quietWorld(1);
   const [stranger] = world.strangers;
   stranger.vessel.position = pointAlong(world.vessel.position, course, miles);
   stranger.vessel.heading = course;
@@ -95,14 +94,12 @@ describe('missiler', () => {
     expect(distance(world.vessel.position, world.strangers[0].vessel.position)).toBeLessThan(before);
   });
 
-  test('lageret tar slutt og fylles på når et nytt depot blir besøkt', () => {
+  test('lageret tar slutt', () => {
     const world = range(70, 100);
     for (let i = 0; i < missiles.startStock + 2; i++) launchMissile(world);
     expect(world.missiles).toHaveLength(missiles.startStock);
     expect(canLaunch(world)).toBe(false);
-    world.depots[0].position = world.vessel.position;
-    run(world, 5);
-    expect(world.launcher.stock).toBe(missiles.depotStock);
+    expect(world.launcher.stock).toBe(0);
   });
 
   test('et missil følger innstillingene det hadde da det ble skutt', () => {

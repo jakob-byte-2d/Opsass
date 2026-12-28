@@ -4,7 +4,6 @@ import { cellOf, type Cell } from './grid';
 import { randomNormal } from './random';
 import { uncover } from './stations';
 import { returnFire } from './threats';
-import { has } from './upgrades';
 import { courseAt, offsetTo } from './vessel';
 import { afloat, hunt, measureBearing, type Stranger, type World, type WorldEvent } from './world';
 
@@ -62,7 +61,7 @@ export function echoPosition({ origin, course, miles }: Echo): Point {
 }
 
 export function setRadar(world: World, on: boolean): void {
-  world.radar.on = on && has(world, 'radar');
+  world.radar.on = on;
 }
 
 export function setReach(world: World, miles: number): void {
@@ -115,7 +114,6 @@ function paintTargets(world: World, events: WorldEvent[]): void {
     addEcho(world, here, position, config.range, false);
     return true;
   };
-  for (const { position } of world.depots) paint(position);
   // En stasjon står stille og sender hele tiden, så radaren kjenner den igjen.
   for (const station of world.stations) if (paint(station.position)) uncover(station, events);
   for (const stranger of afloat(world)) if (paint(stranger.vessel.position)) reportContact(world, stranger, events);

@@ -15,47 +15,34 @@ const { codes, radio } = CONFIG;
 function run(world: World, seconds: number) {
   return Array.from({ length: seconds }, () => advanceWorld(world))
     .flat()
-    .flatMap((e) => (e.type === 'intercepted' ? [e.intercept] : []));
+    .flatMap((e) => (e.type === 'intercepted' ? [e.message] : []));
 }
 
-function kinds(world: World, seconds: number): (ChatterKind | undefined)[] {
-  return run(world, seconds).map((i) => i.message?.kind);
-}
-
-function keyed(seed = 1, hasKey = true): World {
-  const world = createWorld(seed);
-  world.coded.hasKey = hasKey;
-  return world;
+function kinds(world: World, seconds: number): ChatterKind[] {
+  return run(world, seconds).map((i) => i.kind);
 }
 
 test('de tre frekvensene ligger fra hverandre i alle spill', () => {
   for (let seed = 1; seed <= 200; seed++) {
-    const world = keyed(seed);
+    const world = createWorld(seed);
     const all = [world.radio.operation, world.coded.frequency, world.mission.beacon].sort((a, b) => a - b);
     expect(all[1] - all[0]).toBeGreaterThanOrEqual(radio.minGap);
     expect(all[2] - all[1]).toBeGreaterThanOrEqual(radio.minGap);
   }
 });
 
-test('uten nøkkel er meldingen bare kode og varsles én gang, og nøkkelen leser også de gamle', () => {
-  const world = keyed(1, false);
+test('alle meldingene kan leses fra start, og loggen har den nyeste først', () => {
+  const world = createWorld(1);
   const heard = run(world, 3 * codes.patrolSeconds);
-  expect(heard).toHaveLength(1);
-  expect(heard[0].message).toBeNull();
-  expect(heard[0].cipher).toMatch(/^[A-Z]{4} [A-Z]{4} [A-Z]{4}$/);
-  world.coded.hasKey = true;
-  expect(interceptLog(world)).toHaveLength(3);
-  expect(interceptLog(world).every((i) => i.message !== null)).toBe(true);
+  expect(heard).toHaveLength(3);
+  expect(interceptLog(world)).toEqual(heard.reverse());
 });
 
 test('på patrulje snakker både skipene og stasjonene, men sier aldri hvor de er', () => {
-  const world = keyed();
+  const world = createWorld(1);
   const places: { speaker: unknown; kind: ChatterKind; cell: unknown }[] = [];
   for (let i = 0; i < 24 * codes.patrolSeconds; i++) {
-    for (const { message } of run(world, 1)) {
-      if (!message) continue;
-      places.push(message);
-    }
+    places.push(...run(world, 1));
   }
   expect(new Set(places.map((p) => p.speaker))).toEqual(new Set([0, 1, 2, 'station']));
   for (const kind of ['patrol', 'station'] as const) {
@@ -66,23 +53,23 @@ test('på patrulje snakker både skipene og stasjonene, men sier aldri hvor de e
 });
 
 test('et skip som gir opp jakten, og en stasjon som ser spilleren, oppgir ruta', () => {
-  const world = keyed();
+  const world = createWorld(1);
   const [stranger] = world.strangers;
   const station = world.stations.find((s) => s.side === 'enemy')!;
   const places = [cellOf(stranger.vessel.position), cellOf(station.position)];
   say(world, 'lost', stranger);
   say(world, 'tracked', station);
-  expect(run(world, 1).map((i) => i.message?.cell)).toEqual(places);
+  expect(run(world, 1).map((i) => i.cell)).toEqual(places);
 });
 
 test('fienden høres uansett hvor hjulet står', () => {
-  const world = keyed();
+  const world = createWorld(1);
   tuneRadio(world, radio.minFrequency);
   expect(run(world, 2 * codes.patrolSeconds).length).toBeGreaterThan(0);
 });
 
 test('skipet sier fra om nye spor, men ikke om det samme igjen med en gang', () => {
-  const world = keyed();
+  const world = createWorld(1);
   const target = { x: 0, y: 0 };
   const [stranger, other] = world.strangers;
   hunt(world, stranger, 'heard', target);
@@ -98,7 +85,7 @@ test('skipet sier fra om nye spor, men ikke om det samme igjen med en gang', () 
 });
 
 test('en stasjon som ser spilleren, roper på skipet, og skipet svarer', () => {
-  const world = keyed();
+  const world = createWorld(1);
   world.stations = [
     { id: 1, side: 'enemy', position: pointAlong(world.vessel.position, 40, 5), beam: 215, found: false, lastSaw: null },
   ];
@@ -107,7 +94,7 @@ test('en stasjon som ser spilleren, roper på skipet, og skipet svarer', () => {
 });
 
 test('skipet leter under jakten, og sier fra når det gir opp', () => {
-  const world = keyed();
+  const world = createWorld(1);
   world.stations = [];
   world.strangers[0].vessel.maxSpeed = world.strangers[0].vessel.speed = 0;
   world.strangers = [world.strangers[0]];
@@ -118,7 +105,7 @@ test('skipet leter under jakten, og sier fra når det gir opp', () => {
 });
 
 test('ødelagte skip slutter å sende, men stasjonene fortsetter', () => {
-  const world = keyed();
+  const world = createWorld(1);
   world.strangers.forEach(destroyStranger);
   expect(new Set(kinds(world, 6 * codes.patrolSeconds))).toEqual(new Set(['station']));
 });

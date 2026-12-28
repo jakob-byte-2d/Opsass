@@ -6,7 +6,7 @@ import { heatSources } from '../src/sim/infrared';
 import { beaconStrength, isRescued, knownSoldier } from '../src/sim/mission';
 import { radioStrength, tuneRadio } from '../src/sim/radio';
 import { advanceWorld, createWorld, isOver, type World, type WorldEvent } from '../src/sim/world';
-import { equippedWorld } from './helpers';
+import { quietWorld } from './helpers';
 
 const { mission: config } = CONFIG;
 
@@ -16,8 +16,7 @@ function run(world: World, seconds: number): WorldEvent[] {
 
 /** Skipet stille et stykke sør for soldaten, uten andre i nærheten. */
 function near(miles: number): World {
-  const world = equippedWorld(1);
-  for (const depot of world.depots) depot.position = { x: 500, y: 500 };
+  const world = quietWorld(1);
   world.strangers[0].vessel.position = { x: 900, y: 0 };
   world.vessel.position = pointAlong(world.mission.soldier, 180, miles);
   return world;
@@ -29,14 +28,13 @@ function types(events: WorldEvent[]): string[] {
 
 test('soldaten er nord på kartet, inne i søkeområdet og et stykke fra stasjonene', () => {
   for (let seed = 1; seed <= 200; seed++) {
-    const { mission, stations, depots } = createWorld(seed);
+    const { mission, stations } = createWorld(seed);
     const { soldier, search } = mission;
     expect(soldier.y).toBeLessThan(0);
     expect(distance(soldier, search.center)).toBeLessThan(search.radius);
     for (const { side, position } of stations) {
       if (side === 'enemy') expect(distance(soldier, position)).toBeGreaterThanOrEqual(config.stationGap);
     }
-    for (const { position } of depots) expect(position.y).toBeGreaterThan(0);
   }
 });
 

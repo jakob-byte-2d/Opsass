@@ -43,30 +43,13 @@ export const CONFIG = {
     homeRange: 5,
   },
 
-  depots: {
-    /** Det første depotet ligger rett foran skipet, denne avstanden unna. */
-    firstMin: 20,
-    firstMax: 26,
-    /** Så mange grader kan det ligge til siden for nord. */
-    firstSpread: 20,
-    /** De andre ligger to og to, ett på hver side, rundt disse stedene fra syd til nord. */
-    bands: [114, 64, 15],
-    bandSpread: 4,
-    sideMin: 26,
-    sideMax: 66,
-    /** Så nær må skipet være for å legge til. Når ut over hele anlegget på kartet, som er 2,85 nm. */
-    dockRange: 4,
-  },
-
   /** Radarstasjonene på bakken. x og y er nautiske mil fra midten, og y vokser sørover. */
   stations: {
     allyRange: 28,
     /** Så langt ser en fiendtlig stasjon spilleren. Den høres like langt som andre radarer. */
     enemyRange: 20,
-    /** Minste avstand til et depot. */
-    depotGap: 18,
     spread: 8,
-    /** Fra syd til nord. Én fiendtlig vokter veien mellom depotene, og resten vokter nord. */
+    /** Fra syd til nord. Én fiendtlig vokter veien nordover, og resten vokter nord. */
     zones: [
       { side: 'ally', y: 87, from: -14, to: 14 },
       { side: 'enemy', y: 42, from: -14, to: 14 },
@@ -153,10 +136,8 @@ export const CONFIG = {
   },
 
   missiles: {
-    /** Så mange følger med oppgraderingen. */
+    /** Så mange har skipet med. De kan ikke fylles på. */
     startStock: 3,
-    /** Så mange får skipet på hvert nytt depot etter det. */
-    depotStock: 1,
     speed: 360,
     /** Søkeren slås på etter en avstand spilleren velger. */
     minSeekFrom: 4,
@@ -175,11 +156,8 @@ export const CONFIG = {
 
   /** Skroget til spilleren. En granat tar ett poeng. */
   hull: {
-    full: 10,
-    /** Med sterkere skrog tåler skipet to missiler, og får flere narremål. */
-    reinforced: 15,
-    decoys: 3,
-    /** Ett missil skader skipet, og to skyter det ned. */
+    full: 15,
+    /** To missiler skader skipet, og tre skyter det ned. */
     missile: 5,
     /** Fra hit og ned er skipet skadet og går saktere. */
     damagedAt: 5,
@@ -187,10 +165,8 @@ export const CONFIG = {
 
   /** Kortdistansevåpenet. Det når like langt som skipet kan se et annet skip. */
   guns: {
-    /** Så mange salver følger med oppgraderingen. */
+    /** Så mange salver har skipet med. De kan ikke fylles på. */
     startStock: 8,
-    /** Så mange salver får skipet på hvert nytt depot etter det. */
-    depotStock: 3,
     /** Granater i hver salve, og standardavviket i retningen deres. */
     shells: 5,
     spread: 4,
@@ -238,7 +214,7 @@ export const CONFIG = {
     blastRange: 0.6,
     /** Spilleren ser et missil på denne avstanden uten andre sensorer. */
     sightRange: 4,
-    decoys: 3,
+    decoys: 6,
     decoyChance: 0.8,
     decoySeconds: 90,
     /** Høyeste fart når skipet er skadet. Litt over jaktfarten, så det fortsatt går an å stikke av. */
@@ -250,12 +226,23 @@ export const CONFIG = {
     patrolSpeed: 36,
     /** Lavere enn full fart for spilleren, så det går an å stikke av. */
     huntSpeed: 56,
-    /** Ett skip i hvert område, fra syd til nord: depotene, midten og toppen. Målt i y. */
+    /** Ett skip i hvert område, fra syd til nord: syd, midten og toppen. Målt i y. */
     areas: [
       { from: 0, to: 180 },
       { from: -90, to: 0 },
       { from: -180, to: -90 },
     ],
+    /** Steder uten noe på bakken der skipene også patruljerer, så veien nordover er voktet på begge sider. */
+    posts: [
+      { x: -46, y: 114 },
+      { x: 46, y: 114 },
+      { x: -46, y: 64 },
+      { x: 46, y: 64 },
+      { x: -46, y: 15 },
+      { x: 46, y: 15 },
+    ],
+    /** Så langt fra stedet det vokter, kan et skip være når spillet begynner. */
+    startSpread: 12,
     /** Så langt fra stedene det vokter, kan patruljepunktene ligge. */
     patrolRadius: 25,
     /** Så nær må det komme for å regne seg som framme. */

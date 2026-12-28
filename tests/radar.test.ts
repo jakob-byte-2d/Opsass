@@ -4,17 +4,16 @@ import { pointAlong, turnBetween } from '../src/sim/geometry';
 import { cellOf } from '../src/sim/grid';
 import { aimSector, heardAt, setRadar, setReach, setSector, type Echo } from '../src/sim/radar';
 import { advanceWorld, sights, type World } from '../src/sim/world';
-import { equippedWorld } from './helpers';
+import { quietWorld } from './helpers';
 
 const { radar } = CONFIG;
 const ROUND = 360 / radar.degreesPerSecond;
 
-/** Ett depot på et fast sted, og ellers ingenting. */
+/** En kjent radarstasjon på et fast sted, og ellers ingenting. */
 function worldWith(course: number, miles: number, seed = 1): World {
-  const world = equippedWorld(seed);
-  world.depots.forEach((depot, i) => {
-    depot.position = pointAlong(world.vessel.position, course, i === 0 ? miles : 900);
-  });
+  const world = quietWorld(seed);
+  const position = pointAlong(world.vessel.position, course, miles);
+  world.stations = [{ id: 1, side: 'enemy', position, beam: 0, found: true, lastSaw: null }];
   placeStranger(world, 0, 900);
   setRadar(world, true);
   return world;
@@ -120,7 +119,7 @@ describe('rekkevidde', () => {
   });
 
   test('holder seg innenfor det radaren klarer', () => {
-    const world = equippedWorld(1);
+    const world = quietWorld(1);
     setReach(world, 100);
     expect(world.radar.reach).toBe(radar.range);
     setReach(world, 0);

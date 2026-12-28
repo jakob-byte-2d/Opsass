@@ -5,7 +5,7 @@ import { echoPosition, setRadar } from '../src/sim/radar';
 import { knownStations, type Station } from '../src/sim/stations';
 import { sendDrone, setDroneDistance } from '../src/sim/drones';
 import { advanceWorld, createWorld, type World, type WorldEvent } from '../src/sim/world';
-import { equippedWorld } from './helpers';
+import { quietWorld } from './helpers';
 
 const { stations } = CONFIG;
 const ROUND = 360 / CONFIG.radar.degreesPerSecond;
@@ -15,11 +15,10 @@ function run(world: World, seconds: number): WorldEvent[] {
 }
 
 /** Én stasjon et sted sett fra spilleren, og det fremmede skipet stille langt unna. */
-function worldWith(side: Station['side'], course: number, miles: number, world = equippedWorld(1)): World {
+function worldWith(side: Station['side'], course: number, miles: number, world = quietWorld(1)): World {
   world.stations = [
     { id: 1, side, position: pointAlong(world.vessel.position, course, miles), beam: 0, found: side === 'ally', lastSaw: null },
   ];
-  for (const depot of world.depots) depot.position = { x: 500, y: 500 };
   parkStranger(world, { x: 300, y: 0 });
   return world;
 }
@@ -34,13 +33,12 @@ function parkStranger(world: World, position: { x: number; y: number }): void {
   stranger.radarSwitch = Infinity;
 }
 
-test('bare de allierte er kjent fra start, og ingen dekker et depot', () => {
+test('bare de allierte er kjent fra start', () => {
   for (let seed = 1; seed <= 200; seed++) {
     const world = createWorld(seed);
     expect(world.stations).toHaveLength(stations.zones.length);
     expect(knownStations(world).every((s) => s.side === 'ally')).toBe(true);
     for (const { position, side } of world.stations) {
-      for (const depot of world.depots) expect(distance(position, depot.position)).toBeGreaterThanOrEqual(stations.depotGap);
       if (side === 'enemy') expect(distance(position, world.vessel.position)).toBeGreaterThan(CONFIG.radar.exposureRange);
     }
   }
@@ -85,17 +83,11 @@ describe('fiendtlige stasjoner', () => {
     expect(far.strangers[0].hunt).toBeNull();
   });
 
-  test('høres lenger unna enn den ser, men bare med lytting om bord', () => {
+  test('høres lenger unna enn den ser', () => {
     const world = worldWith('enemy', 40, stations.enemyRange + 5);
     run(world, ROUND + 1);
     expect(world.bearings).toHaveLength(1);
     expect(Math.abs(turnBetween(40, world.bearings[0].course))).toBeLessThanOrEqual(CONFIG.listening.errorMax + 0.5);
-
-    const deaf = worldWith('enemy', 40, 5, createWorld(1));
-    const events = run(deaf, ROUND + 1);
-    expect(deaf.bearings).toEqual([]);
-    expect(events.filter((e) => e.type === 'tracked')).toEqual([]);
-    expect(deaf.strangers[0].hunt?.clue).toBe('station');
   });
 
   test('to radarer gir hver sin linje', () => {

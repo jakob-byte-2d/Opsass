@@ -1,7 +1,7 @@
 import type { Point } from './geometry';
 import type { World } from './world';
 
-export type MarkKind = 'unknown' | 'depot' | 'vessel';
+export type MarkKind = 'unknown' | 'vessel';
 
 /** Spillerens eget notat på kartet. Spillet setter ingen selv, og retter dem ikke. */
 export interface Mark {

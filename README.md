@@ -1,6 +1,6 @@
 # Opsass
 
-Mobilspill om å finne en savnet soldat med et luftskip, og få soldaten hjem til basen. Du starter med bare en radio, og henter sensorer, våpen og skrog på depotene du velger å fly innom. Tre fremmede skip vokter veien, og du kan lytte på radioen til fienden. Teksten i spillet er på engelsk.
+Mobilspill om å finne en savnet soldat med et luftskip, og få soldaten hjem til basen. Du har sensorer, våpen og droner om bord fra start, men ingen steder å fylle på. Tre fremmede skip vokter veien, og du kan lytte på radioen til fienden. Teksten i spillet er på engelsk.
 
 ```sh
 npm install

@@ -5,7 +5,6 @@ import { canLaunch } from '../sim/missiles';
 import type { MarkKind } from '../sim/marks';
 import { heardAt } from '../sim/radar';
 import { knownThreats } from '../sim/threats';
-import { has, type Upgrade } from '../sim/upgrades';
 import { afloat, isOver, type World, type WorldEvent } from '../sim/world';
 import { CourseTape } from './courseTape';
 import { Gauge } from './gauge';
@@ -25,8 +24,8 @@ import { STEERING, type Tab, type Tool } from './tools';
 
 const NOTICE_MS = 5000;
 /** Disse blir stående hele tiden, selv om et rutinevarsel kommer rett etter. */
-const KEPT: ReadonlySet<WorldEvent['type']> = new Set<WorldEvent['type']>(['docked', 'located', 'aboard']);
-const ROUTINE: ReadonlySet<WorldEvent['type']> = new Set<WorldEvent['type']>(['signal', 'contact', 'heat', 'intercepted', 'droneHome', 'salvo']);
+const KEPT: ReadonlySet<WorldEvent['type']> = new Set<WorldEvent['type']>(['located', 'aboard']);
+const ROUTINE: ReadonlySet<WorldEvent['type']> = new Set<WorldEvent['type']>(['signal', 'contact', 'heat', 'droneHome', 'salvo']);
 /** Lampa lyser til to radarrunder er gått uten signal. */
 const SIGNAL_FRESH = (2 * 360) / CONFIG.radar.degreesPerSecond;
 
@@ -116,10 +115,6 @@ export class Hud {
   private readonly coupleButtons = [
     ...document.querySelectorAll<HTMLButtonElement>('[data-couple]'),
   ];
-  /** Radene i panelene, og oppgraderingen hver av dem trenger. */
-  private readonly fittings = [...document.querySelectorAll<HTMLElement>('[data-system]')].map(
-    (row) => ({ row, upgrade: row.dataset.system as Upgrade }),
-  );
   private noticeTimer = 0;
   private isUrgent = false;
   /** Varselet som vises, er noe spilleren må få med seg. */
@@ -209,29 +204,16 @@ export class Hud {
     const mark = world.marks.find((m) => m.id === selectedMark);
     this.markMenu.hidden = !mark;
     for (const button of this.markButtons) press(button, button.dataset.mark === mark?.kind);
-    // Låsene settes først, så instrumentene under kan slå av knapper i tillegg.
-    for (const { row, upgrade } of this.fittings) lock(row, !has(world, upgrade));
     this.updateSensors(world);
     this.radio.update(world);
     this.updateLauncher(world);
     this.updateDrones(world);
     this.updateGuns(world);
     this.updateDefence(world);
-    this.showLocks(world);
     this.lever.update(vessel);
     for (const button of this.timeButtons) {
       button.disabled = over;
       press(button, Number(button.dataset.time) === timeScale);
-    }
-  }
-
-  /** En låst rad sier hvor depotet med systemet er. */
-  private showLocks(world: World): void {
-    for (const { row, upgrade } of this.fittings) {
-      const status = row.querySelector('.name span');
-      const depot = world.depots.find((d) => d.upgrade === upgrade);
-      if (!status || !depot || has(world, upgrade)) continue;
-      status.textContent = `At ${formatCell(cellOf(depot.position))}`;
     }
   }
 
@@ -298,10 +280,9 @@ export class Hud {
   /** Narremålet ligger på kartet, så det er ett trykk unna uansett fane. */
   private updateDefence(world: World): void {
     const { stock } = world.decoys;
-    const hull = world.hull / world.maxHull;
+    const hull = world.hull / CONFIG.hull.full;
     this.hull.update(hull, formatShare(hull));
-    // Med sterkere skrog begynner skaden lenger ned på viseren.
-    byId('hull').style.setProperty('--red', formatShare(CONFIG.hull.damagedAt / world.maxHull));
+    byId('hull').style.setProperty('--red', formatShare(CONFIG.hull.damagedAt / CONFIG.hull.full));
     this.decoyButton.hidden = knownThreats(world).length === 0 || isOver(world);
     this.decoyButton.disabled = stock === 0;
     this.decoyButton.textContent =
@@ -320,7 +301,7 @@ export class Hud {
   }
 
   announce(event: WorldEvent, world: World): void {
-    if (event.type === 'intercepted' && event.intercept.message) {
+    if (event.type === 'intercepted') {
       this.radio.flash();
       return;
     }
@@ -328,7 +309,7 @@ export class Hud {
     if (event.type === 'contact' && this.isUrgent) return;
     if (event.type === 'caught' || event.type === 'shotDown') return;
     const text = describe(event, world);
-    // Peilinger kommer ofte, og skal ikke viske ut at skipet nettopp fikk et nytt system.
+    // Peilinger kommer ofte, og skal ikke viske ut at soldaten nettopp er funnet.
     if (this.isKept && ROUTINE.has(event.type)) {
       this.waiting = text;
       return;
@@ -359,19 +340,8 @@ export class Hud {
   }
 }
 
-/** Hva spilleren får vite ved et nytt depot. */
-const FITTED: Record<Upgrade, string> = {
-  listening: 'Listening gear fitted. You also got the key to the enemy code.',
-  infrared: 'Infrared fitted. It spots heat without giving you away.',
-  radar: 'Radar fitted. It sees far, but it can be heard.',
-  missile: `${CONFIG.missiles.startStock} missiles loaded.`,
-  drone: `${CONFIG.drones.count} drones on board.`,
-  guns: `Guns fitted, with ${CONFIG.guns.startStock} salvos.`,
-  hull: `Armour fitted. You also got ${CONFIG.hull.decoys} decoys.`,
-};
-
-/** Disse vises på sluttskjermen. */
-type Silent = 'caught' | 'shotDown';
+/** Disse vises på sluttskjermen eller i radioen. */
+type Silent = 'caught' | 'shotDown' | 'intercepted';
 
 function describe(event: Exclude<WorldEvent, { type: Silent }>, world: World): string {
   switch (event.type) {
@@ -383,12 +353,8 @@ function describe(event: Exclude<WorldEvent, { type: Silent }>, world: World): s
       return `A radar station at ${formatCourse(event.course)} has spotted you.${afloat(world).length > 0 ? ' An enemy ship is coming.' : ''}`;
     case 'uncovered':
       return `Enemy radar station at ${formatCell(cellOf(event.position))}. Stay outside the red circle.`;
-    case 'intercepted':
-      return 'You picked up a coded enemy message. The Listening depot has the key.';
     case 'sighted':
       return 'An enemy ship is very close. Get away or fight.';
-    case 'docked':
-      return FITTED[event.upgrade] + (event.repaired ? ' Hull repaired.' : '');
     case 'located':
       return `Soldier found at ${formatCell(cellOf(event.position))}. Go there and slow down to 20 knots.`;
     case 'tooFast':
@@ -404,7 +370,7 @@ function describe(event: Exclude<WorldEvent, { type: Silent }>, world: World): s
     case 'struck':
       return `Your ship was hit by ${event.hits} ${event.hits === 1 ? 'shell' : 'shells'}.${world.damaged ? ` Top speed is now ${CONFIG.threats.damagedSpeed} knots.` : ''}`;
     case 'damaged':
-      return `Ship damaged. Top speed is ${CONFIG.threats.damagedSpeed} knots until you reach a new depot.`;
+      return `Ship damaged. Top speed is ${CONFIG.threats.damagedSpeed} knots from now on.`;
     case 'scouted':
       return `The drone sees an enemy ship at ${formatCell(cellOf(event.position))}.`;
     case 'droneHome':
@@ -419,14 +385,6 @@ function describe(event: Exclude<WorldEvent, { type: Silent }>, world: World): s
       return event.hits === 0 ? 'The salvo missed.' : `${event.hits} ${event.hits === 1 ? 'hit' : 'hits'} on the enemy ship.`;
     case 'missed':
       return 'The missile found no target.';
-  }
-}
-
-/** Alt i raden er slått av til skipet har fått systemet. */
-function lock(row: HTMLElement, locked: boolean): void {
-  row.classList.toggle('locked', locked);
-  for (const control of row.querySelectorAll<HTMLButtonElement | HTMLInputElement>('button, input')) {
-    control.disabled = locked;
   }
 }
 

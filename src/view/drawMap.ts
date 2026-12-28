@@ -9,7 +9,6 @@ import { sights, type Sight, type World } from '../sim/world';
 import { drawAirship } from './airship';
 import type { Exhaust } from './exhaust';
 import type { Camera } from './camera';
-import { drawDepot } from './drawDepot';
 import { drawMission, drawSearchArea } from './drawMission';
 import { drawCoverageOfStations, drawStations } from './drawStation';
 import { drawTools } from './drawTools';
@@ -32,7 +31,7 @@ export interface MapView {
   /** Markeringen spilleren holder på med. */
   selectedMark: number | null;
   tab: Tab;
-  /** Verktøyene i den åpne fanen som skipet har. */
+  /** Verktøyene i den åpne fanen. */
   tools: readonly Tool[];
   /** Verktøyet spilleren stiller inn akkurat nå. */
   adjusted: Tool | null;
@@ -42,7 +41,7 @@ export interface MapView {
 }
 
 /**
- * Kartet er verden sett ovenfra med rutenett: landskapet med anleggene, dempet der ingen ser, søkeområdet, basen, depotene, stasjonene, det spilleren kan se, kursstripa, egne
+ * Kartet er verden sett ovenfra med rutenett: landskapet med anleggene, dempet der ingen ser, søkeområdet, basen, stasjonene, det spilleren kan se, kursstripa, egne
  * markeringer, og siktene og bildene til verktøyene i den åpne fanen.
  * Returnerer true når landskapet trenger ett bilde til.
  */
@@ -57,7 +56,6 @@ export function drawMap(view: MapView, world: World): boolean {
   drawTools(view, world);
   drawCourse(view, world.vessel);
   drawStations(view, world);
-  for (const depot of world.depots) drawDepot(view, depot);
   drawMission(view, world);
   for (const sight of sights(world)) drawSight(view, sight);
   if (view.pointed) drawPointed(view, view.pointed);
@@ -69,7 +67,7 @@ export function drawMap(view: MapView, world: World): boolean {
   for (const { position } of knownThreats(world)) if (position) drawFlare(view, position);
   view.exhaust?.draw(view);
   drawAirship(ctx, camera.toScreen(world.vessel.position), world.vessel.heading, true, camera.scale, {
-    upgrades: world.upgrades, phase: view.exhaust?.rotation, throttle: Math.max(world.vessel.speed, world.vessel.orderedSpeed) / CONFIG.fullSpeed, damage: 1 - world.hull / world.maxHull,
+    phase: view.exhaust?.rotation, throttle: Math.max(world.vessel.speed, world.vessel.orderedSpeed) / CONFIG.fullSpeed, damage: 1 - world.hull / CONFIG.hull.full,
   });
   for (const { course } of knownThreats(world)) drawWarning(view, world.vessel.position, course);
   drawCellNames(view);
@@ -170,8 +168,7 @@ function drawPointed({ ctx, camera }: MapView, cell: Cell): void {
 function drawMark({ ctx, camera, selectedMark }: MapView, { id, position, kind }: Mark): void {
   const p = camera.toScreen(position);
   ctx.beginPath();
-  if (kind === 'depot') ctx.rect(p.x - 9, p.y - 9, 18, 18);
-  else if (kind === 'vessel') {
+  if (kind === 'vessel') {
     ctx.moveTo(p.x, p.y - 12);
     ctx.lineTo(p.x + 11, p.y + 8);
     ctx.lineTo(p.x - 11, p.y + 8);

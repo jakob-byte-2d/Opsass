@@ -3,7 +3,6 @@ import { aimDrone, hangarCourse, setDroneDistance } from '../sim/drones';
 import { aimInfrared, infraredCourse } from '../sim/infrared';
 import { aimMissile, launcherCourse, setSeekDistance } from '../sim/missiles';
 import { aimSector, sectorCourse } from '../sim/radar';
-import { has, type Upgrade } from '../sim/upgrades';
 import type { World } from '../sim/world';
 import type { Lift } from './rollingScale';
 
@@ -16,21 +15,6 @@ export const TAB_TOOLS: Record<Tab, readonly Tool[]> = {
   sensors: ['radar', 'infrared'],
   radio: [],
   weapons: ['missile', 'drone'],
-};
-
-/** Verktøyene i fanen som skipet har fått. Resten er låst. */
-export function toolsIn(tab: Tab, world: World): Tool[] {
-  return TAB_TOOLS[tab].filter((tool) => has(world, tool));
-}
-
-export const UPGRADE_NAMES: Record<Upgrade, string> = {
-  listening: 'Listening',
-  infrared: 'Infrared',
-  radar: 'Radar',
-  missile: 'Missiles',
-  drone: 'Drones',
-  guns: 'Guns',
-  hull: 'Armour',
 };
 
 /** Et verktøy gradeskiva kan kobles til. Retningen sitter fast i skipet, og starter rett fram. */

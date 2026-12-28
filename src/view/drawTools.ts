@@ -5,7 +5,6 @@ import { hangarCourse } from '../sim/drones';
 import { launcherCourse } from '../sim/missiles';
 import { sectorCourse } from '../sim/radar';
 import { knownThreats } from '../sim/threats';
-import { has } from '../sim/upgrades';
 import type { World } from '../sim/world';
 import { circle, ray, shade, toRadians, traceSeekField, wedge } from './canvas';
 import type { MapView } from './drawMap';
@@ -41,7 +40,7 @@ export function drawTools(view: MapView, world: World): void {
     drawBearings(view, world);
     drawEchoes(view, world, false);
   }
-  if (tab === 'weapons' && has(world, 'guns')) drawGunRange(view, world);
+  if (tab === 'weapons') drawGunRange(view, world);
 }
 
 /** Det verktøyet dekker eller sikter på. */

@@ -3,7 +3,6 @@ import { CONFIG } from './config';
 import { bearingTo, distance, normalizeCourse, type Point } from './geometry';
 import { addEcho, beamPasses, reportContact } from './radar';
 import { randomBetween, type RandomSource } from './random';
-import { has } from './upgrades';
 import { afloat, hear, hunt, type World, type WorldEvent } from './world';
 
 /** En radarstasjon på bakken. Den står stille, og radaren er alltid på. */
@@ -21,16 +20,13 @@ export interface Station {
 
 const config = CONFIG.stations;
 
-/** Stasjonene legges i faste soner, og et stykke unna depotene så tegnene ikke dekker hverandre. */
-export function placeStations(source: RandomSource, depots: Point[]): Station[] {
+/** Stasjonene legges i faste soner, og hvor i sonen er tilfeldig. */
+export function placeStations(source: RandomSource): Station[] {
   return config.zones.map(({ side, y, from, to }, i) => {
-    let position: Point;
-    do {
-      position = {
-        x: randomBetween(source, from, to),
-        y: y + randomBetween(source, -config.spread, config.spread),
-      };
-    } while (depots.some((d) => distance(d, position) < config.depotGap));
+    const position = {
+      x: randomBetween(source, from, to),
+      y: y + randomBetween(source, -config.spread, config.spread),
+    };
     const beam = Math.floor(randomBetween(source, 0, 360));
     return { id: i + 1, side, position, beam, found: side === 'ally', lastSaw: null };
   });
@@ -73,13 +69,11 @@ function watch(world: World, station: Station, events: WorldEvent[]): void {
   const here = world.vessel.position;
   if (!sweeps(station, here, CONFIG.radar.exposureRange)) return;
   const seen = distance(station.position, here) <= config.enemyRange;
-  const listens = has(world, 'listening');
-  if (listens) hear(world, station.id, station.position, events);
+  hear(world, station.id, station.position, events);
   if (!seen) return;
   const isNew = station.lastSaw === null || world.time - station.lastSaw > CONFIG.listening.silenceSeconds;
   station.lastSaw = world.time;
-  // Uten lytting merker ikke skipet at det blir sett.
-  if (isNew && listens) events.push({ type: 'tracked', course: world.bearings.at(-1)!.course });
+  if (isNew) events.push({ type: 'tracked', course: world.bearings.at(-1)!.course });
   if (isNew) say(world, 'tracked', station);
   const [nearest] = afloat(world).sort(
     (a, b) => distance(a.vessel.position, here) - distance(b.vessel.position, here),

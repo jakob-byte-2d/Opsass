@@ -4,14 +4,14 @@ import { addMark, removeMark, setMarkKind } from '../src/sim/marks';
 import { echoPosition, setRadar } from '../src/sim/radar';
 import { orderSpeed } from '../src/sim/vessel';
 import { advanceWorld } from '../src/sim/world';
-import { equippedWorld } from './helpers';
+import { quietWorld } from './helpers';
 
 test('markeringer kan settes, endres og slettes hver for seg', () => {
-  const world = equippedWorld(1);
+  const world = quietWorld(1);
   const a = addMark(world, { x: 1, y: 2 });
-  const b = addMark(world, { x: 3, y: 4 }, 'depot');
+  const b = addMark(world, { x: 3, y: 4 }, 'unknown');
   setMarkKind(world, a.id, 'vessel');
-  expect(world.marks.map((m) => m.kind)).toEqual(['vessel', 'depot']);
+  expect(world.marks.map((m) => m.kind)).toEqual(['vessel', 'unknown']);
   removeMark(world, a.id);
   const c = addMark(world, { x: 5, y: 6 });
   expect(c.id).not.toBe(b.id);
@@ -20,7 +20,7 @@ test('markeringer kan settes, endres og slettes hver for seg', () => {
 
 test('en markering blir stående og påvirker ikke spillet', () => {
   const play = (mark: boolean) => {
-    const world = equippedWorld(3);
+    const world = quietWorld(3);
     setRadar(world, true);
     if (mark) addMark(world, { x: 1, y: 2 });
     for (let i = 0; i < 1000; i++) advanceWorld(world);
@@ -33,9 +33,9 @@ test('en markering blir stående og påvirker ikke spillet', () => {
 });
 
 test('et ekko peker på stedet det kom fra, også når skipet flyr', () => {
-  const world = equippedWorld(1);
+  const world = quietWorld(1);
   const place = pointAlong(world.vessel.position, 90, 5);
-  world.depots[0].position = place;
+  world.stations = [{ id: 1, side: 'ally', position: place, beam: 0, found: true, lastSaw: null }];
   world.vessel.speed = 80;
   orderSpeed(world.vessel, 80);
   setRadar(world, true);

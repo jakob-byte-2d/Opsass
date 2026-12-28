@@ -30,7 +30,7 @@ export interface Salvo {
 const config = CONFIG.guns;
 
 export function createGuns(): Guns {
-  return { freeFire: true, stock: 0, readyAt: 0 };
+  return { freeFire: true, stock: CONFIG.guns.startStock, readyAt: 0 };
 }
 
 export function setFreeFire(world: World, on: boolean): void {
