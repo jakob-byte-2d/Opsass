@@ -8,7 +8,7 @@ import {
   type World,
   type WorldEvent,
 } from '../src/sim/world';
-import { equippedWorld } from './helpers';
+import { quietWorld } from './helpers';
 
 const { drones } = CONFIG;
 /** Lenge nok til å fly lengst ut, vente og fly hjem. */
@@ -19,8 +19,7 @@ function run(world: World, seconds: number): WorldEvent[] {
 }
 
 function emptyWorld(): World {
-  const world = equippedWorld(1);
-  for (const depot of world.depots) depot.position = { x: 500, y: 500 };
+  const world = quietWorld(1);
   parkStranger(world, 0, 900);
   return world;
 }

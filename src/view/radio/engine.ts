@@ -27,7 +27,7 @@ export class EngineSound {
  }
  update(world:World,duck:boolean):void{
   const at=this.ctx.currentTime, power=Math.max(world.vessel.speed,world.vessel.orderedSpeed)/CONFIG.fullSpeed;
-  const damage=1-world.hull/world.maxHull;
+  const damage=1-world.hull/CONFIG.hull.full;
   this.master.gain.setTargetAtTime((.13+power*.35)*(duck ? .3 : 1),at,.15);
   this.engine.frequency.setTargetAtTime(29+power*43,at,.18);
   this.rotor.frequency.setTargetAtTime(48+power*75,at,.18);

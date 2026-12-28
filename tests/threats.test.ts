@@ -4,7 +4,7 @@ import { distance, pointAlong } from '../src/sim/geometry';
 import { dropDecoy, knownThreats, type Threat } from '../src/sim/threats';
 import { orderSpeed } from '../src/sim/vessel';
 import { advanceWorld, type World, type WorldEvent } from '../src/sim/world';
-import { equippedWorld } from './helpers';
+import { quietWorld } from './helpers';
 import { setRadar, setReach } from '../src/sim/radar';
 
 const { threats } = CONFIG;
@@ -18,8 +18,7 @@ function run(world: World, seconds: number): WorldEvent['type'][] {
 }
 
 function emptyWorld(seed = 1): World {
-  const world = equippedWorld(seed);
-  for (const depot of world.depots) depot.position = { x: 500, y: 500 };
+  const world = quietWorld(seed);
   placeStranger(world, 90, 900);
   return world;
 }
@@ -99,6 +98,9 @@ describe('missil på vei', () => {
   test('treffer et skip som ligger stille, skader det først og skyter det så ned', () => {
     const world = emptyWorld();
     addThreat(world, 12, 4);
+    expect(run(world, untilSeconds(14))).toEqual(['incoming']);
+    expect(world.hull).toBe(CONFIG.hull.full - CONFIG.hull.missile);
+    addThreat(world, 12, 4);
     expect(run(world, untilSeconds(14))).toEqual(['incoming', 'damaged']);
     expect(world.damaged).toBe(true);
     orderSpeed(world.vessel, 80);
@@ -140,18 +142,6 @@ describe('missil på vei', () => {
     expect(world.threats).toEqual([]);
     expect(world.damaged).toBe(false);
   });
-
-  test('et depot reparerer skipet', () => {
-    const world = emptyWorld();
-    addThreat(world, 6, 0);
-    run(world, untilSeconds(8));
-    expect(world.damaged).toBe(true);
-    world.depots[0].position = world.vessel.position;
-    expect(run(world, 1)).toContain('docked');
-    expect(world.damaged).toBe(false);
-    orderSpeed(world.vessel, 80);
-    expect(world.vessel.orderedSpeed).toBe(80);
-  });
 });
 
 describe('narremål', () => {
@@ -164,7 +154,7 @@ describe('narremål', () => {
       addThreat(world, miles, 0);
       dropDecoy(world);
       run(world, untilSeconds(miles + 8));
-      return !world.damaged;
+      return world.hull === CONFIG.hull.full;
     });
     return safe.length / seeds.length;
   }

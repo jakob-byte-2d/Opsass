@@ -1,4 +1,4 @@
-import { interceptLog, type Intercept } from '../sim/codes';
+import { interceptLog, type Transmission } from '../sim/codes';
 import { cellOf, type Cell } from '../sim/grid';
 import { isTunedTo, radioStrength } from '../sim/radio';
 import type { World } from '../sim/world';
@@ -136,10 +136,8 @@ function order({ mission }: World): Entry {
   };
 }
 
-function fromEnemy({ cipher, message, time }: Intercept): Entry {
-  // Koden sier ikke noe uten nøkkel.
-  if (!message) return { text: `Encrypted: ${cipher}`, time, cell: null, isLogOnly: true };
-  return { text: lineOf(message), time, cell: message.cell };
+function fromEnemy(message: Transmission): Entry {
+  return { text: lineOf(message), time: message.time, cell: message.cell };
 }
 
 function capital(text: string): string {

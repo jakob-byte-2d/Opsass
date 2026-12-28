@@ -622,15 +622,6 @@ input[type='range']::-webkit-slider-thumb {
   margin-right: 144px;
 }
 
-/* Et system skipet ikke har fått ennå. */
-.row.locked {
-  border-left-style: dotted;
-}
-
-.row.locked :is(b, .range, .legend) {
-  opacity: 0.45;
-}
-
 /* Resten av fargene settes sammen med fargen på gradeskiva. */
 .row.radar {
   --color: #ffd23e;
@@ -1073,7 +1064,6 @@ button[aria-pressed='true'] {background:linear-gradient(#ad8d42,#e3c66b 45%,#a38
 .log span {color:#aeb899;}
 .log.new button:first-child {color:#f1d17b;background:#5a4a1933;}
 .row {background:linear-gradient(90deg,#35362b66,transparent);border-left-width:3px;}
-.row.locked {background:repeating-linear-gradient(135deg,#23251f55 0 5px,#14161155 5px 10px);border-left-color:#666457;}
 .couple[aria-pressed='true'] {background:var(--metal);box-shadow:inset 0 0 0 1px var(--color),var(--bezel);}
 .couple::before,.lamp {border:1px solid #777060;box-shadow:inset 0 1px 2px #000;}
 .couple[aria-pressed='true']::before,.lamp {box-shadow:0 0 7px var(--color,var(--accent)),inset 0 1px #fff8;}

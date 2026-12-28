@@ -1,21 +1,20 @@
 import type { Point } from '../sim/geometry';
-import type { Upgrade } from '../sim/upgrades';
 
 const HULL = new Path2D('M0-47C11-45 15-29 15-10L14 17Q12 36 0 47Q-12 36-14 17L-15-10C-15-29-11-45 0-47Z');
 const WINGS = new Path2D('M-11-23L-31-17-31-9-11-4ZM11-23L31-17 31-9 11-4ZM-12 5L-30 12-30 20-10 24ZM12 5L30 12 30 20 10 24Z');
 const TAIL = new Path2D('M-8 29L-21 39-21 46-4 41ZM8 29L21 39 21 46 4 41Z');
 export const MOTORS = [[-29,-13],[29,-13],[-29,16],[29,16]] as const;
 export function shipSize(scale:number):number {return Math.min(1.18, .24+scale*.055);}
-interface Fittings { upgrades?: readonly Upgrade[]; phase?:number; throttle?:number; damage?:number; }
+interface Fittings { phase?:number; throttle?:number; damage?:number; }
 function disk(ctx:CanvasRenderingContext2D,x:number,y:number,r:number):void {ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();}
 function metal(ctx:CanvasRenderingContext2D,x:number,w:number,enemy:boolean):CanvasGradient {
  const g=ctx.createLinearGradient(x-w/2,0,x+w/2,0);
  for(const [at,c] of [[0,'#242824'],[.18,enemy?'#69483a':'#666957'],[.36,'#a19d82'],[.53,enemy?'#815648':'#777b67'],[.78,'#42473e'],[1,'#20251f']] as const)g.addColorStop(at,c);
  return g;
 }
-/** Originalt fartøy, sett ovenfra. Utstyr kommer kun fra kjente oppgraderinger. */
+/** Originalt fartøy, sett ovenfra. Bare eget skip viser utstyret om bord. */
 export function drawAirship(ctx:CanvasRenderingContext2D,{x,y}:Point,heading:number,isOwn:boolean,scale:number,fit:Fittings={}):void {
- const size=shipSize(scale), phase=fit.phase??0, throttle=fit.throttle??.65, damage=fit.damage??0, upgrades=fit.upgrades??[];
+ const size=shipSize(scale), phase=fit.phase??0, throttle=fit.throttle??.65, damage=fit.damage??0;
  const enemy=!isOwn;
  ctx.save();ctx.translate(x,y);ctx.rotate(heading*Math.PI/180);ctx.scale(size,size);
  if(size<.48){
@@ -50,13 +49,15 @@ export function drawAirship(ctx:CanvasRenderingContext2D,{x,y}:Point,heading:num
  ctx.fillStyle=glass;ctx.strokeStyle='#a4a38a';ctx.lineWidth=.9;ctx.beginPath();ctx.moveTo(0,-43);ctx.quadraticCurveTo(9,-38,8,-29);ctx.lineTo(-8,-29);ctx.quadraticCurveTo(-9,-38,0,-43);ctx.closePath();ctx.fill();ctx.stroke();
  ctx.beginPath();ctx.moveTo(0,-42);ctx.lineTo(0,-29);ctx.moveTo(-7,-35);ctx.lineTo(7,-35);ctx.stroke();
  ctx.fillStyle='#3c4338';ctx.strokeStyle='#b0a98e';ctx.beginPath();ctx.roundRect(-5,-23,10,12,2);ctx.fill();ctx.stroke();
- if(upgrades.includes('hull')){ctx.strokeStyle='#a9a085';ctx.lineWidth=2;ctx.stroke(HULL);}
- if(upgrades.includes('listening')){ctx.strokeStyle='#b8b5a0';ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(-4,-5);ctx.lineTo(-4,8);ctx.lineTo(4,8);ctx.stroke();}
- if(upgrades.includes('radar')){ctx.save();ctx.translate(0,-3);ctx.fillStyle='#252c23';disk(ctx,0,0,6);ctx.rotate(phase*.7);ctx.fillStyle='#c2bba0';ctx.fillRect(-10,-1.6,20,3.2);ctx.restore();}
- if(upgrades.includes('infrared')){ctx.fillStyle='#9b7749';disk(ctx,0,-25,3);}
- if(upgrades.includes('missile')){for(const sx of [-1,1]){ctx.fillStyle='#4c4e42';ctx.strokeStyle='#aaa58a';ctx.beginPath();ctx.roundRect(sx*19-3,-1,6,15,2);ctx.fill();ctx.stroke();}}
- if(upgrades.includes('drone')){ctx.fillStyle='#252b23';ctx.strokeStyle='#8b8e75';ctx.fillRect(-7,13,14,10);ctx.strokeRect(-7,13,14,10);}
- if(upgrades.includes('guns')){ctx.fillStyle='#7d7e6b';disk(ctx,0,26,5);ctx.fillStyle='#292d25';ctx.fillRect(-2,26,4,10);}
+ if(isOwn){
+  ctx.strokeStyle='#a9a085';ctx.lineWidth=2;ctx.stroke(HULL);
+  ctx.strokeStyle='#b8b5a0';ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(-4,-5);ctx.lineTo(-4,8);ctx.lineTo(4,8);ctx.stroke();
+  ctx.save();ctx.translate(0,-3);ctx.fillStyle='#252c23';disk(ctx,0,0,6);ctx.rotate(phase*.7);ctx.fillStyle='#c2bba0';ctx.fillRect(-10,-1.6,20,3.2);ctx.restore();
+  ctx.fillStyle='#9b7749';disk(ctx,0,-25,3);
+  for(const sx of [-1,1]){ctx.fillStyle='#4c4e42';ctx.strokeStyle='#aaa58a';ctx.beginPath();ctx.roundRect(sx*19-3,-1,6,15,2);ctx.fill();ctx.stroke();}
+  ctx.fillStyle='#252b23';ctx.strokeStyle='#8b8e75';ctx.fillRect(-7,13,14,10);ctx.strokeRect(-7,13,14,10);
+  ctx.fillStyle='#7d7e6b';disk(ctx,0,26,5);ctx.fillStyle='#292d25';ctx.fillRect(-2,26,4,10);
+ }
  ctx.fillStyle=enemy?'#ed725e':'#cebb86';ctx.fillRect(-4,32,8,2);
  ctx.fillStyle='#d45c47';disk(ctx,-30,-19,1.8);ctx.fillStyle='#8fbd8b';disk(ctx,30,-19,1.8);
  ctx.restore();

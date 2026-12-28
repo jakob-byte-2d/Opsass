@@ -5,14 +5,12 @@ import { launchMissile } from '../src/sim/missiles';
 import { setRadar } from '../src/sim/radar';
 import { packWorld, unpackWorld } from '../src/sim/save';
 import { dropDecoy } from '../src/sim/threats';
-import { install, LATER_UPGRADES } from '../src/sim/upgrades';
 import { orderCourse, orderSpeed } from '../src/sim/vessel';
 import { advanceWorld, createWorld, type World } from '../src/sim/world';
 
 /** Et spill midt i kamp, med noe av alt i luften. */
 function battle(seed: number): World {
   const world = createWorld(seed);
-  for (const upgrade of ['listening', ...LATER_UPGRADES] as const) install(world, upgrade);
   const [stranger] = world.strangers;
   stranger.vessel.position = { x: world.vessel.position.x + 7, y: world.vessel.position.y - 7 };
   setRadar(world, true);

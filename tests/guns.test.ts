@@ -3,14 +3,13 @@ import { CONFIG } from '../src/sim/config';
 import { pointAlong } from '../src/sim/geometry';
 import { setFreeFire } from '../src/sim/guns';
 import { advanceWorld, type World, type WorldEvent } from '../src/sim/world';
-import { equippedWorld } from './helpers';
+import { quietWorld } from './helpers';
 
 const { guns } = CONFIG;
 
-/** Et fremmed skip som ligger stille i øst, og ingen depoter i nærheten. */
+/** Et fremmed skip som ligger stille i øst. */
 function worldWithStranger(miles: number, seed = 1): World {
-  const world = equippedWorld(seed);
-  for (const depot of world.depots) depot.position = { x: 500, y: 500 };
+  const world = quietWorld(seed);
   const [stranger] = world.strangers;
   stranger.vessel.position = pointAlong(world.vessel.position, 90, miles);
   stranger.vessel.speed = 0;

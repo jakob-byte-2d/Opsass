@@ -30,8 +30,8 @@ export type ChatterKind =
 /** Nummeret på skipet som snakker, eller en av stasjonene. */
 export type Speaker = number | 'station';
 
-/** En melding som er sendt. Nummeret velger mellom formuleringene. */
-interface Transmission {
+/** En melding fra fienden. Skipet har nøkkelen til koden, så spilleren hører alt. Nummeret velger mellom formuleringene. */
+export interface Transmission {
   time: number;
   speaker: Speaker;
   kind: ChatterKind;
@@ -46,21 +46,12 @@ export interface CodedStation {
   frequency: number;
   /** Når i syklusen rutinemeldingene kommer. */
   offset: number;
-  /** Om spilleren har nøkkelen, som følger med det første depotet på reisen. */
-  hasKey: boolean;
   /** Hvor mange meldinger av hvert slag hver av dem har sendt, og når den siste gikk. */
   sent: Record<string, { count: number; time: number }>;
   /** Sagt dette sekundet, men ikke mottatt ennå. */
   outbox: Transmission[];
   /** Meldingene spilleren har fanget opp, eldste først. */
   log: Transmission[];
-}
-
-/** Det spilleren vet om en melding. Uten nøkkelen er det bare koden. */
-export interface Intercept {
-  time: number;
-  cipher: string;
-  message: { speaker: Speaker; kind: ChatterKind; number: number; cell: Cell | null } | null;
 }
 
 const config = CONFIG.codes;
@@ -71,7 +62,6 @@ export function createCodedStation(source: RandomSource, taken: number[]): Coded
   return {
     frequency: pickFrequency(source, taken),
     offset: Math.floor(randomBetween(source, 0, config.patrolSeconds)),
-    hasKey: false,
     sent: {},
     outbox: [],
     log: [],
@@ -101,10 +91,8 @@ export function receiveCoded(world: World, events: WorldEvent[]): void {
   const spoken = coded.outbox;
   coded.outbox = [];
   for (const transmission of spoken) {
-    const isFirst = coded.log.length === 0;
     coded.log = [...coded.log, transmission].slice(-CONFIG.radio.logged);
-    // Uten nøkkel er det bare den første som er en nyhet.
-    if (isFirst || coded.hasKey) events.push({ type: 'intercepted', intercept: decode(coded, transmission) });
+    events.push({ type: 'intercepted', message: transmission });
   }
 }
 
@@ -134,22 +122,7 @@ function sayRoutine(world: World): void {
   if (stations.length > 0) say(world, 'station', stations[Math.floor(turn / (ships.length + 1)) % stations.length]);
 }
 
-/** Alt spilleren har fanget opp, nyeste først. Nøkkelen gjelder også de gamle. */
-export function interceptLog({ coded }: World): Intercept[] {
-  return coded.log.map((transmission) => decode(coded, transmission)).reverse();
-}
-
-function decode({ hasKey }: CodedStation, transmission: Transmission): Intercept {
-  const { time, speaker, kind, number, cell } = transmission;
-  return { time, cipher: encode(transmission), message: hasKey ? { speaker, kind, number, cell } : null };
-}
-
-/** Tre grupper med bokstaver som er like for samme melding, men ikke røper hva den sier. */
-function encode({ time, number, kind }: Transmission): string {
-  let state = (time * 48271 + number * 69621 + kind.length * 7919 + 11) % 2147483647;
-  const letter = () => {
-    state = (state * 16807) % 2147483647;
-    return String.fromCharCode(65 + (state % 26));
-  };
-  return Array.from({ length: 3 }, () => Array.from({ length: 4 }, letter).join('')).join(' ');
+/** Alt spilleren har fanget opp, nyeste først. */
+export function interceptLog({ coded }: World): Transmission[] {
+  return [...coded.log].reverse();
 }

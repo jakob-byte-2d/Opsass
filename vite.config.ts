@@ -12,7 +12,7 @@ export default defineConfig({
         id: './',
         name: 'Opsass',
         short_name: 'Opsass',
-        description: 'Find a missing soldier behind enemy lines with your airship and bring them home. Fit out at depots, and listen in on the enemy radio.',
+        description: 'Find a missing soldier behind enemy lines with your airship and bring them home. Listen in on the enemy radio, and choose when to fight.',
         lang: 'en',
         display: 'standalone',
         orientation: 'portrait',

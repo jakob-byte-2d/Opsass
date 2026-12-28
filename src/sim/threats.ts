@@ -2,7 +2,6 @@ import { say } from './codes';
 import { CONFIG } from './config';
 import { bearingTo, distance, normalizeCourse, pointAlong, turnBetween, type Point } from './geometry';
 import { random, randomBetween } from './random';
-import { has } from './upgrades';
 import { afloat, damageVessel, isOver, type Stranger, type World, type WorldEvent } from './world';
 
 /** Et missil som er skutt mot spilleren. */
@@ -158,7 +157,7 @@ function knowledge(world: World, { position, phase }: Threat): Omit<KnownThreat,
     distance(here, position) <= config.sightRange ||
     world.hangar.out.some((d) => distance(d.position, position) <= CONFIG.drones.sightRange);
   const audible =
-    has(world, 'listening') && phase !== 'cruising' && distance(here, position) <= CONFIG.radar.exposureRange;
+    phase !== 'cruising' && distance(here, position) <= CONFIG.radar.exposureRange;
   return {
     heard: audible ? bearingTo(here, position) : null,
     position: seen ? position : null,

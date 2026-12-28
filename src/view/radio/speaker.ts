@@ -1,4 +1,4 @@
-import type { Intercept } from '../../sim/codes';
+import type { Transmission } from '../../sim/codes';
 import { beaconStrength } from '../../sim/mission';
 import { isTunedTo } from '../../sim/radio';
 import type { World } from '../../sim/world';
@@ -8,8 +8,6 @@ import OFFSETS from './voices.json';
 import voicesUrl from './voices.mp3?url';
 
 const STORED = 'opsass-sound';
-/** Opptaket som ligger bak meldinger uten nøkkel. Det er alltid det samme, så det ikke røper noe. */
-const SCRAMBLED = ['goose-patrol0'];
 /** Så mange meldinger kan vente mens en annen blir sagt. */
 const QUEUE = 2;
 /** Tid mellom pipene fra nødsenderen, langt unna og helt inntil. */
@@ -22,7 +20,7 @@ export class Speaker {
   private voices: AudioBuffer | null = null;
   private noise: AudioBuffer | null = null;
   private engine: EngineSound | null = null;
-  private queue: Intercept[] = [];
+  private queue: Transmission[] = [];
   /** Kildene til meldingen som blir sagt nå. */
   private speaking: AudioScheduledSourceNode[] = [];
   private speakingUntil = 0;
@@ -53,8 +51,8 @@ export class Speaker {
     }
   }
 
-  say(intercept: Intercept): void {
-    if (this.isOn && this.voices) this.queue = [...this.queue, intercept].slice(-QUEUE);
+  say(message: Transmission): void {
+    if (this.isOn && this.voices) this.queue = [...this.queue, message].slice(-QUEUE);
   }
 
   /** Kalles for hvert bilde. Lyden stopper med spillet. */
@@ -95,18 +93,17 @@ export class Speaker {
     }
   }
 
-  private play({ message }: Intercept): void {
+  private play(message: Transmission): void {
     const { ctx, voices } = this;
     if (!ctx || !voices) return;
     const out = radioBand(ctx);
     let at = ctx.currentTime + 0.15;
     const from = ctx.currentTime;
     this.speaking = [];
-    const input = message ? out : scrambler(ctx, out, this.speaking);
-    for (const name of message ? clipsOf(message) : SCRAMBLED) {
+    for (const name of clipsOf(message)) {
       const [offset, length] = (OFFSETS as Record<string, number[]>)[name];
       const clip = new AudioBufferSourceNode(ctx, { buffer: voices });
-      clip.connect(input);
+      clip.connect(out);
       clip.start(at, offset, length);
       this.speaking.push(clip);
       at += length + (name.endsWith('position') ? 0.05 : 0.02);
@@ -151,18 +148,6 @@ function radioBand(ctx: AudioContext): AudioNode {
   const drive = new WaveShaperNode(ctx, { curve });
   high.connect(drive).connect(low).connect(new GainNode(ctx, { gain: 0.7 })).connect(ctx.destination);
   return high;
-}
-
-/** Snur tonene i stemmen på hodet, som en ekte taleforvrenger. */
-function scrambler(ctx: AudioContext, out: AudioNode, running: AudioScheduledSourceNode[]): AudioNode {
-  const input = new BiquadFilterNode(ctx, { type: 'lowpass', frequency: 2800 });
-  const mixer = new GainNode(ctx, { gain: 0 });
-  const carrier = new OscillatorNode(ctx, { frequency: 3000 });
-  carrier.connect(mixer.gain);
-  carrier.start();
-  running.push(carrier);
-  input.connect(mixer).connect(out);
-  return input;
 }
 
 function makeNoise(ctx: AudioContext): AudioBuffer {

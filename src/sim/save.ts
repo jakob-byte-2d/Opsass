@@ -4,7 +4,7 @@ import { createWorld, type World } from './world';
  * Økes når et lagret spill ikke lenger kan fortsette etter en endring. Nye og fjernede felter i
  * et nytt kart oppdages uten dette, men ikke endringer i det som kommer til underveis.
  */
-const VERSION = 3;
+const VERSION = 5;
 
 /** Hele spillet som tekst. */
 export function packWorld(world: World): string {

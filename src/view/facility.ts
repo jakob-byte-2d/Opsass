@@ -8,12 +8,12 @@ import type { MapView } from './drawMap';
 import { SHADOW, leafy, tone } from './photo';
 
 /**
- * Anleggene i flyfotoet: basen, depotene og radarstasjonene. De ligger oppå flisene i stedet for i dem,
+ * Anleggene i flyfotoet: basen og radarstasjonene. De ligger oppå flisene i stedet for i dem,
  * så bildet aldri røper en stasjon spilleren ikke har funnet. Mål er i nautiske mil.
  */
 
 /** Så langt når ryddingen rundt hvert slags anlegg. */
-export const FACILITY_RADIUS = { base: 4.5, depot: 2.85, station: 2.55 } as const;
+export const FACILITY_RADIUS = { base: 4.5, station: 2.55 } as const;
 type Kind = keyof typeof FACILITY_RADIUS;
 
 /** Delene er tegnet i mindre mål enn anlegget får på kartet. */
@@ -30,7 +30,6 @@ const SIGN = 18;
  */
 export const SIGN_REACH: Record<Kind, number> = {
   base: CONFIG.mission.homeRange * 0.6,
-  depot: CONFIG.depots.dockRange * 0.6,
   station: Infinity,
 };
 
@@ -52,7 +51,6 @@ export function signPlace(camera: Camera, position: Point, kind: Kind): Point {
 
 export function drawFacilities(view: MapView, world: World): void {
   draw(view, world.mission.base, 'base');
-  for (const { position } of world.depots) draw(view, position, 'depot');
   for (const { position } of knownStations(world)) draw(view, position, 'station');
 }
 
@@ -94,15 +92,6 @@ const PARTS: Record<Kind, (site: Site) => void> = {
     site.block(2.15, 1.7, 0.3, 0.5, 0.2);
     site.mast(1.15, -1.75, 1.3);
     site.fence(2.45);
-  },
-  depot(site) {
-    site.road([[0, 0.45], [0, 1.8]], 0.26);
-    site.pad(0, 0.35, 0.68);
-    site.hangar(-1.05, -0.75, 0.6, 0.95);
-    site.block(0.05, -1.05, 0.5, 0.34, 0.22);
-    for (const [x, y] of [[0.8, -0.95], [1.15, -0.5], [1.2, 0]] as const) site.tank(x, y, 0.2);
-    for (const [x, y] of [[-1.15, 0.6], [-0.95, 0.6], [-1.15, 0.82], [-0.95, 0.82]] as const) site.block(x, y, 0.15, 0.15, 0.1);
-    site.fence(1.5);
   },
   station(site) {
     site.road([[0, 0.5], [0, 1.6]], 0.2);

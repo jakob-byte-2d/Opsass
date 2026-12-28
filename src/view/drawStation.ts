@@ -44,7 +44,7 @@ function drawMast({ ctx, camera }: MapView, { side, position }: Station): void {
   const p = signPlace(camera, position, 'station');
   ctx.save();
   ctx.translate(p.x, p.y);
-  // Firkantet, så den skiller seg fra depotene.
+  // Firkantet, så den skiller seg fra basen.
   ctx.beginPath();
   ctx.roundRect(-13, -13, 26, 26, 4);
   ctx.fillStyle = side === 'ally' ? PALETTE.ally : PALETTE.danger;

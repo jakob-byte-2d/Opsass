@@ -5,8 +5,8 @@ import { cellCorner, cellOf, columnName, rowName } from '../src/sim/grid';
 import { aimInfrared, heatSources, infraredCourse } from '../src/sim/infrared';
 import { radioStrength, tuneRadio } from '../src/sim/radio';
 import { orderCourse, orderSpeed } from '../src/sim/vessel';
-import { advanceWorld, sights, type World, type WorldEvent } from '../src/sim/world';
-import { equippedWorld } from './helpers';
+import { advanceWorld, createWorld, sights, type World, type WorldEvent } from '../src/sim/world';
+import { quietWorld } from './helpers';
 
 const SEEDS = Array.from({ length: 200 }, (_, i) => i + 1);
 const { radio, infrared, grid } = CONFIG;
@@ -17,8 +17,7 @@ function run(world: World, seconds: number): WorldEvent[] {
 
 /** Flytter alt langt unna, så testen bare har det den selv legger inn. */
 function emptyWorld(): World {
-  const world = equippedWorld(1);
-  for (const depot of world.depots) depot.position = { x: 500, y: 500 };
+  const world = quietWorld(1);
   moveStranger(world, 0, 900);
   return world;
 }
@@ -39,9 +38,9 @@ describe('rutenett', () => {
     expect(columnName(last.column) + rowName(last.row)).toBe('X24');
   });
 
-  test('ruta inneholder depotet i alle spill', () => {
+  test('ruta inneholder stasjonene i alle spill', () => {
     for (const seed of SEEDS) {
-      for (const { position } of equippedWorld(seed).depots) {
+      for (const { position } of createWorld(seed).stations) {
         const corner = cellCorner(cellOf(position));
         for (const axis of ['x', 'y'] as const) {
           expect(position[axis]).toBeGreaterThanOrEqual(corner[axis]);
@@ -55,7 +54,7 @@ describe('rutenett', () => {
 describe('radio', () => {
   test('står på operasjonsfrekvensen fra start, og den er på et trinn i båndet', () => {
     for (const seed of SEEDS) {
-      const { radio: own } = equippedWorld(seed);
+      const { radio: own } = quietWorld(seed);
       expect(own.frequency).toBe(own.operation);
       expect(own.operation % radio.step).toBe(0);
       expect(own.operation).toBeGreaterThanOrEqual(radio.minFrequency);
@@ -64,7 +63,7 @@ describe('radio', () => {
   });
 
   test('frekvensen holdes på trinnene og innenfor båndet', () => {
-    const world = equippedWorld(1);
+    const world = quietWorld(1);
     tuneRadio(world, 4449);
     expect(world.radio.frequency).toBe(4440);
     tuneRadio(world, 99999);
@@ -74,7 +73,7 @@ describe('radio', () => {
   });
 
   test('signalet blir sterkere nærmere frekvensen til nødsenderen', () => {
-    const world = equippedWorld(1);
+    const world = quietWorld(1);
     world.vessel.position = world.mission.soldier;
     const strengths = [4, 2, 1, 0].map((steps) => {
       tuneRadio(world, world.mission.beacon - steps * radio.step);
@@ -142,11 +141,5 @@ describe('infrarødt', () => {
     run(world, 60);
     aimInfrared(world, 0);
     expect(run(world, 5)).toEqual([]);
-  });
-
-  test('depotene er kjent og forstyrrer ikke bildet', () => {
-    const world = emptyWorld();
-    world.depots[0].position = pointAlong(world.vessel.position, 0, 2);
-    expect(heatSources(world)).toEqual([]);
   });
 });

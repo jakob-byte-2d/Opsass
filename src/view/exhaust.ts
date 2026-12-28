@@ -12,7 +12,7 @@ export class Exhaust {
  reset():void{this.puffs=[];this.carry=0;this.phase=0;}
  get rotation():number{return this.phase;}
  update(world:World,dt:number,scale:number):void {
-  const {vessel}=world, damage=1-world.hull/world.maxHull;
+  const {vessel}=world, damage=1-world.hull/CONFIG.hull.full;
   const power=Math.max(0,vessel.orderedSpeed,vessel.speed)/CONFIG.fullSpeed;
   this.phase+=dt*(.5+power);
   for(const p of this.puffs){p.age+=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;}

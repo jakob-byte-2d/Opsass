@@ -24,7 +24,7 @@ import { attachMapInput } from './view/input';
 import { attachMenu } from './view/menu';
 import { Speaker } from './view/radio/speaker';
 import { Store } from './view/store';
-import { STEERING, toolReach, toolsIn, type Tool } from './view/tools';
+import { STEERING, TAB_TOOLS, toolReach, type Tool } from './view/tools';
 
 /** Sekunder i spillet per sekund på klokka ved 1×. */
 const TIME_FACTOR = 30;
@@ -145,7 +145,7 @@ function openTab(): void {
   adjusted = null;
   hud.uncouple();
   camera.endPeek();
-  const [first] = toolsIn(hud.tab, world);
+  const [first] = TAB_TOOLS[hud.tab];
   if (first) showReach(first);
 }
 
@@ -244,7 +244,7 @@ function advance(seconds: number): void {
     dirty = true;
     for (const event of advanceWorld(world)) {
       hud.announce(event, world);
-      if (event.type === 'intercepted') speaker.say(event.intercept);
+      if (event.type === 'intercepted') speaker.say(event.message);
       // Et skip på synsavstand krever raske valg, så hurtigspolingen stopper.
       // Et missil er framme på noen sekunder, så spilleren får tid til å velge.
       if (event.type === 'incoming') paused = true;
@@ -265,7 +265,7 @@ function render(): void {
   follow.hidden = camera.following;
   overview.hidden = !camera.following;
   const { clientWidth: width, clientHeight: height } = canvas;
-  const view = { ctx, width, height, camera, selectedMark, tab: hud.tab, tools: toolsIn(hud.tab, world), adjusted: hud.coupled ?? adjusted, pointed: pointed?.cell ?? null, exhaust };
+  const view = { ctx, width, height, camera, selectedMark, tab: hud.tab, tools: TAB_TOOLS[hud.tab], adjusted: hud.coupled ?? adjusted, pointed: pointed?.cell ?? null, exhaust };
   const isUnfinished = drawMap(view, world);
   hud.update(world, { timeScale, selectedMark });
   dirty = isUnfinished;
