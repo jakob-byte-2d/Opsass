@@ -30,7 +30,7 @@ export type ChatterKind =
 /** Nummeret på skipet som snakker, eller en av stasjonene. */
 export type Speaker = number | 'station';
 
-/** En melding som er sendt. Nummeret velger mellom formuleringene. */
+/** En melding som er sendt. Nummeret inngår bare i koden som vises uten nøkkel. */
 interface Transmission {
   time: number;
   speaker: Speaker;
@@ -78,7 +78,7 @@ export function createCodedStation(source: RandomSource, taken: number[]): Coded
   };
 }
 
-/** Et skip eller en stasjon sier noe på radioen. Den samme sier ikke det samme igjen med en gang. */
+/** Et skip eller en stasjon sier noe på radioen. Den samme melder ikke det samme igjen med en gang. */
 export function say(world: World, kind: ChatterKind, sender: Stranger | Station): void {
   const { coded, time } = world;
   const isShip = 'vessel' in sender;
@@ -90,7 +90,7 @@ export function say(world: World, kind: ChatterKind, sender: Stranger | Station)
   coded.sent[key] = { count, time };
   const every = TELLS_POSITION[kind];
   const cell = every && count % every === 0 ? cellOf(isShip ? sender.vessel.position : sender.position) : null;
-  // Frøet gjør at to spill ikke begynner med de samme ordene.
+  // Frøet gjør at to spill ikke begynner med den samme koden.
   coded.outbox.push({ time, speaker, kind, number: (world.seed % 60) + count, cell });
 }
 

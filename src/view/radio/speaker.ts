@@ -9,7 +9,7 @@ import voicesUrl from './voices.mp3?url';
 
 const STORED = 'opsass-sound';
 /** Opptaket som ligger bak meldinger uten nøkkel. Det er alltid det samme, så det ikke røper noe. */
-const SCRAMBLED = ['goose-patrol0'];
+const SCRAMBLED = ['ship0-patrol'];
 /** Så mange meldinger kan vente mens en annen blir sagt. */
 const QUEUE = 2;
 /** Tid mellom pipene fra nødsenderen, langt unna og helt inntil. */
