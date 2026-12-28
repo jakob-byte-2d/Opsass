@@ -6,15 +6,18 @@ const HULL = new Path2D('M0-47C11-45 15-29 15-10L14 17Q12 36 0 47Q-12 36-14 17L-
 const WINGS = new Path2D('M-11-23L-31-17-31-9-11-4ZM11-23L31-17 31-9 11-4ZM-12 5L-30 12-30 20-10 24ZM12 5L30 12 30 20 10 24Z');
 const TAIL = new Path2D('M-8 29L-21 39-21 46-4 41ZM8 29L21 39 21 46 4 41Z');
 export const MOTORS = [[-29,-13],[29,-13],[-29,16],[29,16]] as const;
-/** Skipet er like stort på skjermen uansett zoom: skroget er 94 punkter langt, ganger dette i piksler. */
-export const SHIP_SIZE = 0.8;
-/** Et tenkt mål på skroget. Det bestemmer hvor langt unna skyggen faller. */
+/** Skipet står i forhold til bakken, så det krymper og vokser med husene når kartet zoomes. Så mange nautiske mil er ett punkt i formene. */
+export const POINT_MILES = 0.06;
+/** Skroget er 94 punkter langt, og regnes som 90 m. Høyden bestemmer hvor langt unna skyggen faller. */
+const HULL_POINTS = 94;
 const HULL_METRES = 90;
 const ALTITUDE_METRES = 100;
-const FALL = (ALTITUDE_METRES / HULL_METRES) * 94 * SHIP_SIZE;
-/** Halve bredden på bildet av skyggen, og hvor myk kanten er, i piksler. */
-const SHADE_REACH = 56;
-const SHADE_BLUR = 7;
+const FALL_POINTS = (ALTITUDE_METRES / HULL_METRES) * HULL_POINTS;
+/** Halve bredden på bildet av skyggen, og hvor myk kanten er, i punkter. */
+const SHADE_REACH = 70;
+const SHADE_BLUR = 9;
+/** Når skroget er kortere enn dette på skjermen, i piksler, viser en liten pil hvor skipet er. */
+const SMALLEST_HULL = 24;
 let shade: HTMLCanvasElement | null = null;
 interface Fittings { upgrades?: readonly Upgrade[]; phase?:number; throttle?:number; damage?:number; }
 function disk(ctx:CanvasRenderingContext2D,x:number,y:number,r:number):void {ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();}
@@ -24,13 +27,35 @@ function metal(ctx:CanvasRenderingContext2D,x:number,w:number,enemy:boolean):Can
  return g;
 }
 /** Skyggen på bakken. Den faller samme vei som skyggene til husene, så langt unna at skipet ser ut til å sveve. */
-export function drawShipShadow(ctx: CanvasRenderingContext2D, { x, y }: Point, heading: number): void {
+export function drawShipShadow(ctx: CanvasRenderingContext2D, { x, y }: Point, heading: number, scale: number): void {
+  const size = POINT_MILES * scale;
   shade ??= makeShade();
   ctx.save();
-  ctx.translate(x + SHADOW.x * FALL, y + SHADOW.y * FALL);
+  ctx.translate(x + SHADOW.x * FALL_POINTS * size, y + SHADOW.y * FALL_POINTS * size);
   ctx.rotate((heading * Math.PI) / 180);
+  ctx.scale(size, size);
   ctx.globalAlpha = 0.72;
   ctx.drawImage(shade, -SHADE_REACH, -SHADE_REACH, SHADE_REACH * 2, SHADE_REACH * 2);
+  ctx.restore();
+}
+
+/** Langt ute er skipet for lite til å synes. Da viser et tegn på kartet hvor det er og hvor baugen peker. */
+function drawPointer(ctx: CanvasRenderingContext2D, x: number, y: number, heading: number, isOwn: boolean): void {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate((heading * Math.PI) / 180);
+  ctx.beginPath();
+  ctx.moveTo(0, -9);
+  ctx.lineTo(6, 7);
+  ctx.lineTo(0, 4);
+  ctx.lineTo(-6, 7);
+  ctx.closePath();
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = '#101511';
+  ctx.fillStyle = isOwn ? '#e6dec0' : '#ed7963';
+  ctx.stroke();
+  ctx.fill();
   ctx.restore();
 }
 
@@ -46,7 +71,7 @@ function makeShade(): HTMLCanvasElement {
   ctx.shadowBlur = SHADE_BLUR * sharp;
   ctx.shadowOffsetX = away;
   ctx.translate(canvas.width / 2 - away, canvas.height / 2);
-  ctx.scale(SHIP_SIZE * sharp, SHIP_SIZE * sharp);
+  ctx.scale(sharp, sharp);
   const shape = new Path2D();
   for (const part of [HULL, WINGS, TAIL]) shape.addPath(part);
   for (const [mx, my] of MOTORS) {
@@ -58,10 +83,12 @@ function makeShade(): HTMLCanvasElement {
 }
 
 /** Originalt fartøy, sett ovenfra. Utstyr kommer kun fra kjente oppgraderinger. */
-export function drawAirship(ctx:CanvasRenderingContext2D,{x,y}:Point,heading:number,isOwn:boolean,fit:Fittings={}):void {
+export function drawAirship(ctx:CanvasRenderingContext2D,{x,y}:Point,heading:number,isOwn:boolean,scale:number,fit:Fittings={}):void {
+ const size=POINT_MILES*scale;
+ if(size*HULL_POINTS<SMALLEST_HULL){drawPointer(ctx,x,y,heading,isOwn);return;}
  const phase=fit.phase??0, throttle=fit.throttle??.65, damage=fit.damage??0, upgrades=fit.upgrades??[];
  const enemy=!isOwn;
- ctx.save();ctx.translate(x,y);ctx.rotate(heading*Math.PI/180);ctx.scale(SHIP_SIZE,SHIP_SIZE);
+ ctx.save();ctx.translate(x,y);ctx.rotate(heading*Math.PI/180);ctx.scale(size,size);
  ctx.strokeStyle='#181c16';ctx.lineWidth=1.3;ctx.lineJoin='round';
  for(const path of [WINGS,TAIL]){ctx.fillStyle=metal(ctx,0,62,enemy);ctx.fill(path);ctx.stroke(path);}
  for(const [mx,my] of MOTORS){

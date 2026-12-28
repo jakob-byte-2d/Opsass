@@ -1,16 +1,16 @@
 import { CONFIG } from '../sim/config';
 import type { Point } from '../sim/geometry';
 import type { World } from '../sim/world';
-import { MOTORS, SHIP_SIZE } from './airship';
+import { MOTORS, POINT_MILES } from './airship';
 import type { Camera } from './camera';
 
 const MAX_PUFFS = 220;
 
-/** En sky blir hengende der den ble sluppet ut (`from`). Resten er piksler, så røyken passer til skipet ved all zoom. */
-interface Puff {
-  from: Point;
-  x: number;
-  y: number;
+/** Under så mange piksler per nautisk mil er røyken for liten til å synes. */
+const MIN_SCALE = 3;
+
+/** En sky blir hengende i lufta der den ble sluppet ut. Alt er i nautiske mil, så røyken følger skipet og bakken når kartet zoomes. */
+interface Puff extends Point {
   vx: number;
   vy: number;
   age: number;
@@ -52,29 +52,28 @@ export class Exhaust {
       this.carry--;
       if (this.puffs.length >= MAX_PUFFS) continue;
       const [mx, my] = MOTORS[Math.floor(Math.random() * MOTORS.length)];
-      const [x, y] = [mx * SHIP_SIZE, (my + 12) * SHIP_SIZE];
-      const drift = 4 + power * 9;
+      const [x, y] = [mx * POINT_MILES, (my + 12) * POINT_MILES];
+      const drift = 0.3 + power * 0.65;
       this.puffs.push({
-        from: { ...vessel.position },
-        x: x * cos - y * sin,
-        y: x * sin + y * cos,
-        vx: -sin * drift + (Math.random() - 0.5) * 6,
-        vy: cos * drift + (Math.random() - 0.5) * 6,
+        x: vessel.position.x + x * cos - y * sin,
+        y: vessel.position.y + x * sin + y * cos,
+        vx: -sin * drift + (Math.random() - 0.5) * 0.45,
+        vy: cos * drift + (Math.random() - 0.5) * 0.45,
         age: 0,
         life: 3 + Math.random() * 3,
-        radius: 2.5 + Math.random() * 2.5,
+        radius: 0.2 + Math.random() * 0.2,
         dark: damage > 0.28 || Math.random() < power * 0.4,
       });
     }
   }
 
   draw(ctx: CanvasRenderingContext2D, camera: Camera): void {
+    if (camera.scale < MIN_SCALE) return;
     ctx.save();
     for (const puff of this.puffs) {
-      const at = camera.toScreen(puff.from);
-      const [x, y] = [at.x + puff.x, at.y + puff.y];
+      const { x, y } = camera.toScreen(puff);
       const t = puff.age / puff.life;
-      const radius = puff.radius + t * 14;
+      const radius = (puff.radius + t * 1.1) * camera.scale;
       const alpha = (1 - t) * 0.5;
       const smoke = ctx.createRadialGradient(x, y, 0, x, y, radius);
       smoke.addColorStop(0, puff.dark ? `rgba(24, 25, 21, ${alpha})` : `rgba(155, 155, 140, ${alpha})`);
