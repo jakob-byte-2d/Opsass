@@ -126,7 +126,7 @@ Fordelingen og tallene er forslag.
 | Sterkere skrog | Halvannen gang så sterkt skrog og 3 narremål til |
 
 - Et nytt depot reparerer også skipet, og gir ett missil og 3 salver til et skip som alt har missiler eller kanoner.
-- Skipet legger til av seg selv innen 4 nm, altså overalt over anlegget og ved tegnet med navnet. Med 2 nm fløy en spiller som styrte mot tegnet, ofte forbi uten å få noe. Et depot det har vært ved, er svakt på kartet og gir ikke mer.
+- Skipet legger til av seg selv innen 4 nm, altså overalt over anlegget og ved tegnet med navnet. Med 2 nm fløy en spiller som styrte mot tegnet, ofte forbi uten å få noe. Et depot det har vært ved, er strøket ut på kartet og gir ikke mer.
 - Ingen sperre tvinger spilleren innom depotene.
 
 ### Radarstasjoner
@@ -163,6 +163,10 @@ At de finnes, at bildet til de allierte vises, og at de fientlige er skjult, har
 - Husene er mye større enn i virkeligheten, for ellers ville de ikke synes. 
 - Basen, depotene og radarstasjonene er anlegg i bildet, med ryddet grunn, landingsplass, haller, tanker, master og parabol. De er større enn i virkeligheten, som husene. Tegnet med navn står over landingsplassen, og midt på anlegget når kartet er zoomet ut. Det står alltid så nær at skipet legger til når det flyr til tegnet. En fiendtlig stasjon tegnes først når den er funnet.
 - Bildet er dempet utenfor 6 nm fra skipet og fra hver drone, med en tynn, lys ring der synet slutter. 6 nm er der mannskapet ser et annet skip. Instrumenter og tegn er like klare overalt.
+- Tegnene er skrevet rett på flyfotoet med fettblyant, slik tolkerne gjorde under andre verdenskrig. Jakob valgte denne stilen 28. desember 2026. Utformingen er forslag:
+  - Depotene er ringer, stasjonene firkanter, og basen og soldaten står på spissen. Inne i rammen er en enkel skisse av utstyret, og navnet står under med håndskrift.
+  - Hvit er et sted, gult er det neste målet, grønt er alliert, rødt er fiende, og lilla er spillerens egne markeringer. Et vrak er et rødt kryss.
+- Fanene og radene i panelet har et tegn for hvert verktøy, som silhuetter i lysmaling. Kortet Jakob svarte på, sa dette. De hjelper spilleren å kjenne igjen depotet som gir verktøyet.
 - Skipet er et langt, naglet skrog med fire rotorer på vinger og glassnese, og viser oppgraderingene som er montert. Eget skip er olivengrått, og fremmede er rødbrune. Zoomes kartet langt ut, vises skipet som en pil.
 - Kolonne A til X og rad 1 til 24 vises med tynne linjer, og navnene følger kanten av skjermen. Det er de samme rutene som radioen bruker.
 - Verktøyene i den åpne fanen viser siktene sine svakt, og sensorene det de ser:

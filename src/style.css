@@ -622,12 +622,30 @@ input[type='range']::-webkit-slider-thumb {
   margin-right: 144px;
 }
 
+/* Tegnet til et verktøy, som lysmaling i fargen til raden. */
+.sign {
+  flex: none;
+  width: 21px;
+  height: 21px;
+  margin-right: 3px;
+  fill: color-mix(in srgb, var(--color, var(--text)) 72%, var(--text));
+  filter: drop-shadow(0 1px 0 #000);
+}
+
+.tabs .sign {
+  width: 17px;
+  height: 17px;
+  margin-right: 6px;
+  fill: currentColor;
+  vertical-align: -3px;
+}
+
 /* Et system skipet ikke har fått ennå. */
 .row.locked {
   border-left-style: dotted;
 }
 
-.row.locked :is(b, .range, .legend) {
+.row.locked :is(b, .range, .legend, .sign) {
   opacity: 0.45;
 }
 
@@ -927,6 +945,13 @@ button:disabled {
   width: 16px;
   margin: 0 auto;
   fill: currentColor;
+}
+
+/* Raden til radaren har to brytere, og navnet trenger plassen. */
+@media (max-width: 399px) {
+  .row.radar .sign {
+    display: none;
+  }
 }
 
 @media (max-width: 379px) {

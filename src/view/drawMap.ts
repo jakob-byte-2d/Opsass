@@ -16,6 +16,7 @@ import { drawTools } from './drawTools';
 import { drawVeil } from './drawVeil';
 import { drawFacilities } from './facility';
 import { FONT, PALETTE } from './palette';
+import { drawCross, drawPencilMark } from './pencil';
 import { drawTerrain } from './terrain';
 import type { Tab, Tool } from './tools';
 
@@ -166,32 +167,18 @@ function drawPointed({ ctx, camera }: MapView, cell: Cell): void {
   ctx.strokeRect(corner.x, corner.y, size, size);
 }
 
+const MARK_FRAMES = { unknown: 'round', depot: 'square', vessel: 'triangle' } as const;
+
 /** Markeringene har en farge ingenting i verden har. */
 function drawMark({ ctx, camera, selectedMark }: MapView, { id, position, kind }: Mark): void {
   const p = camera.toScreen(position);
-  ctx.beginPath();
-  if (kind === 'depot') ctx.rect(p.x - 9, p.y - 9, 18, 18);
-  else if (kind === 'vessel') {
-    ctx.moveTo(p.x, p.y - 12);
-    ctx.lineTo(p.x + 11, p.y + 8);
-    ctx.lineTo(p.x - 11, p.y + 8);
-    ctx.closePath();
-  } else ctx.arc(p.x, p.y, 10, 0, Math.PI * 2);
-  ctx.lineJoin = 'round';
-  ctx.strokeStyle = PALETTE.paper;
-  ctx.lineWidth = 6;
-  ctx.stroke();
-  ctx.strokeStyle = ctx.fillStyle = PALETTE.mark;
-  ctx.lineWidth = 3;
-  ctx.stroke();
-  ctx.beginPath();
-  ctx.arc(p.x, p.y, 2.5, 0, Math.PI * 2);
-  ctx.fill();
+  drawPencilMark(ctx, p, MARK_FRAMES[kind]);
   if (id !== selectedMark) return;
+  ctx.strokeStyle = PALETTE.mark;
   ctx.lineWidth = 2;
   ctx.setLineDash([4, 4]);
   ctx.beginPath();
-  ctx.arc(p.x, p.y, 20, 0, Math.PI * 2);
+  ctx.arc(p.x, p.y, 21, 0, Math.PI * 2);
   ctx.stroke();
   ctx.setLineDash([]);
 }
@@ -220,23 +207,7 @@ function drawCourse({ ctx, camera }: MapView, vessel: Vessel): void {
 
 function drawSight(view: MapView, { kind, position, heading }: Sight): void {
   if (kind === 'vessel') drawAirship(view.ctx, view.camera.toScreen(position), heading, false, view.camera.scale);
-  else drawWreck(view, position);
-}
-
-function drawWreck({ ctx, camera }: MapView, position: Point): void {
-  const p = camera.toScreen(position);
-  ctx.beginPath();
-  ctx.moveTo(p.x - 7, p.y - 7);
-  ctx.lineTo(p.x + 7, p.y + 7);
-  ctx.moveTo(p.x + 7, p.y - 7);
-  ctx.lineTo(p.x - 7, p.y + 7);
-  ctx.lineCap = 'round';
-  for (const [color, width] of [[PALETTE.paper, 7], [PALETTE.danger, 3.5]] as const) {
-    ctx.strokeStyle = color;
-    ctx.lineWidth = width;
-    ctx.stroke();
-  }
-  ctx.lineCap = 'butt';
+  else drawCross(view.ctx, view.camera.toScreen(position));
 }
 
 function drawDrone({ ctx, camera }: MapView, position: Point): void {
