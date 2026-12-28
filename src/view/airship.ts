@@ -1,11 +1,24 @@
 import type { Point } from '../sim/geometry';
 import type { Upgrade } from '../sim/upgrades';
+import { SHADOW } from './photo';
 
 const HULL = new Path2D('M0-47C11-45 15-29 15-10L14 17Q12 36 0 47Q-12 36-14 17L-15-10C-15-29-11-45 0-47Z');
 const WINGS = new Path2D('M-11-23L-31-17-31-9-11-4ZM11-23L31-17 31-9 11-4ZM-12 5L-30 12-30 20-10 24ZM12 5L30 12 30 20 10 24Z');
 const TAIL = new Path2D('M-8 29L-21 39-21 46-4 41ZM8 29L21 39 21 46 4 41Z');
 export const MOTORS = [[-29,-13],[29,-13],[-29,16],[29,16]] as const;
-export function shipSize(scale:number):number {return Math.min(1.18, .24+scale*.055);}
+/** Skipet står i forhold til bakken, så det krymper og vokser med husene når kartet zoomes. Så mange nautiske mil er ett punkt i formene. */
+export const POINT_MILES = 0.06;
+/** Skroget er 94 punkter langt, og regnes som 90 m. Høyden bestemmer hvor langt unna skyggen faller. */
+const HULL_POINTS = 94;
+const HULL_METRES = 90;
+const ALTITUDE_METRES = 100;
+const FALL_POINTS = (ALTITUDE_METRES / HULL_METRES) * HULL_POINTS;
+/** Halve bredden på bildet av skyggen, og hvor myk kanten er, i punkter. */
+const SHADE_REACH = 70;
+const SHADE_BLUR = 9;
+/** Når skroget er kortere enn dette på skjermen, i piksler, viser en liten pil hvor skipet er. */
+const SMALLEST_HULL = 24;
+let shade: HTMLCanvasElement | null = null;
 interface Fittings { upgrades?: readonly Upgrade[]; phase?:number; throttle?:number; damage?:number; }
 function disk(ctx:CanvasRenderingContext2D,x:number,y:number,r:number):void {ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();}
 function metal(ctx:CanvasRenderingContext2D,x:number,w:number,enemy:boolean):CanvasGradient {
@@ -13,17 +26,69 @@ function metal(ctx:CanvasRenderingContext2D,x:number,w:number,enemy:boolean):Can
  for(const [at,c] of [[0,'#242824'],[.18,enemy?'#69483a':'#666957'],[.36,'#a19d82'],[.53,enemy?'#815648':'#777b67'],[.78,'#42473e'],[1,'#20251f']] as const)g.addColorStop(at,c);
  return g;
 }
+/** Skyggen på bakken. Den faller samme vei som skyggene til husene, så langt unna at skipet ser ut til å sveve. */
+export function drawShipShadow(ctx: CanvasRenderingContext2D, { x, y }: Point, heading: number, scale: number): void {
+  const size = POINT_MILES * scale;
+  shade ??= makeShade();
+  ctx.save();
+  ctx.translate(x + SHADOW.x * FALL_POINTS * size, y + SHADOW.y * FALL_POINTS * size);
+  ctx.rotate((heading * Math.PI) / 180);
+  ctx.scale(size, size);
+  ctx.globalAlpha = 0.72;
+  ctx.drawImage(shade, -SHADE_REACH, -SHADE_REACH, SHADE_REACH * 2, SHADE_REACH * 2);
+  ctx.restore();
+}
+
+/** Langt ute er skipet for lite til å synes. Da viser et tegn på kartet hvor det er og hvor baugen peker. */
+function drawPointer(ctx: CanvasRenderingContext2D, x: number, y: number, heading: number, isOwn: boolean): void {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate((heading * Math.PI) / 180);
+  ctx.beginPath();
+  ctx.moveTo(0, -9);
+  ctx.lineTo(6, 7);
+  ctx.lineTo(0, 4);
+  ctx.lineTo(-6, 7);
+  ctx.closePath();
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = '#101511';
+  ctx.fillStyle = isOwn ? '#e6dec0' : '#ed7963';
+  ctx.stroke();
+  ctx.fill();
+  ctx.restore();
+}
+
+/** Uskarpheten er treg å regne ut, så skyggen lages én gang. */
+function makeShade(): HTMLCanvasElement {
+  const canvas = document.createElement('canvas');
+  const sharp = 2;
+  canvas.width = canvas.height = SHADE_REACH * 2 * sharp;
+  const ctx = canvas.getContext('2d')!;
+  // Formene tegnes utenfor bildet, så bare den uskarpe skyggen av dem blir med.
+  const away = canvas.width * 2;
+  ctx.shadowColor = '#000';
+  ctx.shadowBlur = SHADE_BLUR * sharp;
+  ctx.shadowOffsetX = away;
+  ctx.translate(canvas.width / 2 - away, canvas.height / 2);
+  ctx.scale(sharp, sharp);
+  const shape = new Path2D();
+  for (const part of [HULL, WINGS, TAIL]) shape.addPath(part);
+  for (const [mx, my] of MOTORS) {
+    shape.moveTo(mx + 10, my);
+    shape.arc(mx, my, 10, 0, Math.PI * 2);
+  }
+  ctx.fill(shape);
+  return canvas;
+}
+
 /** Originalt fartøy, sett ovenfra. Utstyr kommer kun fra kjente oppgraderinger. */
 export function drawAirship(ctx:CanvasRenderingContext2D,{x,y}:Point,heading:number,isOwn:boolean,scale:number,fit:Fittings={}):void {
- const size=shipSize(scale), phase=fit.phase??0, throttle=fit.throttle??.65, damage=fit.damage??0, upgrades=fit.upgrades??[];
+ const size=POINT_MILES*scale;
+ if(size*HULL_POINTS<SMALLEST_HULL){drawPointer(ctx,x,y,heading,isOwn);return;}
+ const phase=fit.phase??0, throttle=fit.throttle??.65, damage=fit.damage??0, upgrades=fit.upgrades??[];
  const enemy=!isOwn;
  ctx.save();ctx.translate(x,y);ctx.rotate(heading*Math.PI/180);ctx.scale(size,size);
- if(size<.48){
-  ctx.fillStyle=enemy?'#ed7963':'#e6dec0';ctx.strokeStyle='#101511';ctx.lineWidth=3;
-  ctx.beginPath();ctx.moveTo(0,-19);ctx.lineTo(10,15);ctx.lineTo(0,10);ctx.lineTo(-10,15);ctx.closePath();ctx.stroke();ctx.fill();ctx.restore();return;
- }
- // Skarp slagskygge og fysiske motordeler.
- ctx.save();ctx.translate(9,12);ctx.fillStyle='#070a0788';ctx.shadowBlur=5;ctx.shadowColor='#0008';ctx.fill(HULL);ctx.fill(WINGS);ctx.fill(TAIL);for(const [mx,my] of MOTORS)disk(ctx,mx,my,10);ctx.restore();
  ctx.strokeStyle='#181c16';ctx.lineWidth=1.3;ctx.lineJoin='round';
  for(const path of [WINGS,TAIL]){ctx.fillStyle=metal(ctx,0,62,enemy);ctx.fill(path);ctx.stroke(path);}
  for(const [mx,my] of MOTORS){

@@ -6,7 +6,7 @@ import type { Mark } from '../sim/marks';
 import { knownThreats } from '../sim/threats';
 import { predictTrack, type Vessel } from '../sim/vessel';
 import { sights, type Sight, type World } from '../sim/world';
-import { drawAirship } from './airship';
+import { drawAirship, drawShipShadow } from './airship';
 import type { Exhaust } from './exhaust';
 import type { Camera } from './camera';
 import { drawDepot } from './drawDepot';
@@ -50,6 +50,10 @@ export function drawMap(view: MapView, world: World): boolean {
   const { ctx, width, height, camera } = view;
   const isUnfinished = drawTerrain(ctx, width, height, camera, world.seed);
   drawFacilities(view, world);
+  drawShipShadow(ctx, camera.toScreen(world.vessel.position), world.vessel.heading, camera.scale);
+  for (const { kind, position, heading } of sights(world)) {
+    if (kind === 'vessel') drawShipShadow(ctx, camera.toScreen(position), heading, camera.scale);
+  }
   drawVeil(view, world);
   drawGrid(view);
   drawSearchArea(view, world);
@@ -67,13 +71,21 @@ export function drawMap(view: MapView, world: World): boolean {
   for (const salvo of world.salvos) drawSalvo(view, salvo);
   for (const { position, course } of world.missiles) drawDart(view, position, course);
   for (const { position } of knownThreats(world)) if (position) drawFlare(view, position);
-  view.exhaust?.draw(view);
-  drawAirship(ctx, camera.toScreen(world.vessel.position), world.vessel.heading, true, camera.scale, {
-    upgrades: world.upgrades, phase: view.exhaust?.rotation, throttle: Math.max(world.vessel.speed, world.vessel.orderedSpeed) / CONFIG.fullSpeed, damage: 1 - world.hull / world.maxHull,
-  });
+  drawOwnShip(view, world);
   for (const { course } of knownThreats(world)) drawWarning(view, world.vessel.position, course);
   drawCellNames(view);
   return isUnfinished;
+}
+
+function drawOwnShip({ ctx, camera, exhaust }: MapView, world: World): void {
+  const { vessel, upgrades, hull, maxHull } = world;
+  exhaust?.draw(ctx, camera);
+  drawAirship(ctx, camera.toScreen(vessel.position), vessel.heading, true, camera.scale, {
+    upgrades,
+    phase: exhaust?.rotation,
+    throttle: Math.max(vessel.speed, vessel.orderedSpeed) / CONFIG.fullSpeed,
+    damage: 1 - hull / maxHull,
+  });
 }
 
 /** Linjene mellom kolonnene og radene. */

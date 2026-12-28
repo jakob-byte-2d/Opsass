@@ -4,7 +4,8 @@ import type { Point } from '../sim/geometry';
 const DEFAULT_SPAN = 28;
 /** Langt nok ut til å se hele kartet, og en drone helt ute. */
 const MIN_ZOOM = 0.07;
-const MAX_ZOOM = 14;
+/** Så tett på at skipet fyller det meste av kartet. */
+const MAX_ZOOM = 5;
 
 /** Luft rundt et punkt som skal synes, med plass til knappene nederst. */
 const REVEAL_MARGIN = { x: 40, y: 90 };

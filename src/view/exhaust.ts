@@ -1,42 +1,87 @@
 import { CONFIG } from '../sim/config';
-import type { World } from '../sim/world';
 import type { Point } from '../sim/geometry';
-import type { MapView } from './drawMap';
-import { MOTORS, shipSize } from './airship';
+import type { World } from '../sim/world';
+import { MOTORS, POINT_MILES } from './airship';
+import type { Camera } from './camera';
 
-interface Puff extends Point {vx:number;vy:number;age:number;life:number;radius:number;dark:boolean;}
+const MAX_PUFFS = 220;
+
+/** Under så mange piksler per nautisk mil er røyken for liten til å synes. */
+const MIN_SCALE = 3;
+
+/** En sky blir hengende i lufta der den ble sluppet ut. Alt er i nautiske mil, så røyken følger skipet og bakken når kartet zoomes. */
+interface Puff extends Point {
+  vx: number;
+  vy: number;
+  age: number;
+  life: number;
+  radius: number;
+  dark: boolean;
+}
+
+/** Røyken fra motorene. Den er bare til å se på. */
 export class Exhaust {
- private puffs:Puff[]=[];
- private carry=0;
- private phase=0;
- reset():void{this.puffs=[];this.carry=0;this.phase=0;}
- get rotation():number{return this.phase;}
- update(world:World,dt:number,scale:number):void {
-  const {vessel}=world, damage=1-world.hull/world.maxHull;
-  const power=Math.max(0,vessel.orderedSpeed,vessel.speed)/CONFIG.fullSpeed;
-  this.phase+=dt*(.5+power);
-  for(const p of this.puffs){p.age+=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;}
-  this.puffs=this.puffs.filter(p=>p.age<p.life);
-  this.carry+=dt*(3+power*32+damage*18);
-  const angle=vessel.heading*Math.PI/180, s=Math.sin(angle),c=Math.cos(angle);
-  while(this.carry>=1){this.carry--;if(this.puffs.length>=220)continue;
-   const [mx,my]=MOTORS[Math.floor(Math.random()*MOTORS.length)];
-   const offset=shipSize(Math.max(scale,4))/Math.max(scale,4);
-   const x=mx*offset,y=(my+12)*offset;
-   const drift=.3+power*.65;
-   this.puffs.push({x:vessel.position.x+x*c-y*s,y:vessel.position.y+x*s+y*c,
-    vx:-s*drift+(Math.random()-.5)*.45,vy:c*drift+(Math.random()-.5)*.45,
-    age:0,life:3+Math.random()*3,radius:.25+Math.random()*.25,dark:damage>.28||Math.random()<power*.4});
+  private puffs: Puff[] = [];
+  private carry = 0;
+  private phase = 0;
+
+  reset(): void {
+    this.puffs = [];
+    this.carry = 0;
+    this.phase = 0;
   }
- }
- draw({ctx,camera}:MapView):void {
-  if(camera.scale<4)return;
-  ctx.save();
-  for(const p of this.puffs){const q=camera.toScreen(p);const t=p.age/p.life;const r=Math.max(1,(p.radius+t*1.4)*camera.scale*shipSize(camera.scale));const a=(1-t)*.5;
-   const g=ctx.createRadialGradient(q.x,q.y,0,q.x,q.y,r);
-   g.addColorStop(0,p.dark?'rgba(24,25,21,'+a+')':'rgba(155,155,140,'+a+')');
-   g.addColorStop(.5,p.dark?'rgba(43,44,36,'+a*.65+')':'rgba(128,130,120,'+a*.6+')');g.addColorStop(1,'rgba(90,90,80,0)');
-   ctx.fillStyle=g;ctx.fillRect(q.x-r,q.y-r,2*r,2*r);
-  }ctx.restore();
- }
+
+  get rotation(): number {
+    return this.phase;
+  }
+
+  update({ vessel, hull, maxHull }: World, dt: number): void {
+    const damage = 1 - hull / maxHull;
+    const power = Math.max(0, vessel.orderedSpeed, vessel.speed) / CONFIG.fullSpeed;
+    this.phase += dt * (0.5 + power);
+    for (const puff of this.puffs) {
+      puff.age += dt;
+      puff.x += puff.vx * dt;
+      puff.y += puff.vy * dt;
+    }
+    this.puffs = this.puffs.filter(({ age, life }) => age < life);
+    this.carry += dt * (3 + power * 32 + damage * 18);
+    const angle = (vessel.heading * Math.PI) / 180;
+    const [sin, cos] = [Math.sin(angle), Math.cos(angle)];
+    while (this.carry >= 1) {
+      this.carry--;
+      if (this.puffs.length >= MAX_PUFFS) continue;
+      const [mx, my] = MOTORS[Math.floor(Math.random() * MOTORS.length)];
+      const [x, y] = [mx * POINT_MILES, (my + 12) * POINT_MILES];
+      const drift = 0.3 + power * 0.65;
+      this.puffs.push({
+        x: vessel.position.x + x * cos - y * sin,
+        y: vessel.position.y + x * sin + y * cos,
+        vx: -sin * drift + (Math.random() - 0.5) * 0.45,
+        vy: cos * drift + (Math.random() - 0.5) * 0.45,
+        age: 0,
+        life: 3 + Math.random() * 3,
+        radius: 0.2 + Math.random() * 0.2,
+        dark: damage > 0.28 || Math.random() < power * 0.4,
+      });
+    }
+  }
+
+  draw(ctx: CanvasRenderingContext2D, camera: Camera): void {
+    if (camera.scale < MIN_SCALE) return;
+    ctx.save();
+    for (const puff of this.puffs) {
+      const { x, y } = camera.toScreen(puff);
+      const t = puff.age / puff.life;
+      const radius = (puff.radius + t * 1.1) * camera.scale;
+      const alpha = (1 - t) * 0.5;
+      const smoke = ctx.createRadialGradient(x, y, 0, x, y, radius);
+      smoke.addColorStop(0, puff.dark ? `rgba(24, 25, 21, ${alpha})` : `rgba(155, 155, 140, ${alpha})`);
+      smoke.addColorStop(0.5, puff.dark ? `rgba(43, 44, 36, ${alpha * 0.65})` : `rgba(128, 130, 120, ${alpha * 0.6})`);
+      smoke.addColorStop(1, 'rgba(90, 90, 80, 0)');
+      ctx.fillStyle = smoke;
+      ctx.fillRect(x - radius, y - radius, 2 * radius, 2 * radius);
+    }
+    ctx.restore();
+  }
 }
