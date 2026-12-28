@@ -1,5 +1,6 @@
 import { say } from './codes';
 import { CONFIG } from './config';
+import { detectDrone } from './drones';
 import { bearingTo, distance, normalizeCourse, type Point } from './geometry';
 import { addEcho, beamPasses, reportContact } from './radar';
 import { randomBetween, type RandomSource } from './random';
@@ -70,6 +71,9 @@ function share(world: World, station: Station, events: WorldEvent[]): void {
 
 /** En fiendtlig stasjon kan høres, og sender det nærmeste skipet mot spilleren når den ser noe. */
 function watch(world: World, station: Station, events: WorldEvent[]): void {
+  for (const drone of world.hangar.out) {
+    if (sweeps(station, drone.position, config.droneRange)) detectDrone(world, drone, station, events);
+  }
   const here = world.vessel.position;
   if (!sweeps(station, here, CONFIG.radar.exposureRange)) return;
   const seen = distance(station.position, here) <= config.enemyRange;

@@ -42,12 +42,13 @@ def add(name, text, speaker):
     sound.extend([clip, GAP])
     at += len(clip) + len(GAP)
 
-# Dette melder bare radarstasjonene. Resten melder bare skipene.
+# Dette melder bare radarstasjonene, og dette melder begge. Resten melder bare skipene.
 STATION_KINDS = {'station', 'tracked'}
+SHARED_KINDS = {'droneSeen'}
 radio = json.loads((folder / 'lines.json').read_text())
 for speaker, name in radio['names'].items():
     for kind, line in radio['lines'].items():
-        if (speaker == 'station') == (kind in STATION_KINDS):
+        if (speaker == 'station') == (kind in STATION_KINDS) or kind in SHARED_KINDS:
             add(f'{speaker}-{kind}', f'{name}. {line}', speaker)
 for speaker in VOICES:
     add(f'{speaker}-position', 'Position', speaker)

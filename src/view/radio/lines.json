@@ -14,11 +14,14 @@
     "search": "Searching. No contact.",
     "spotted": "Target detected.",
     "lost": "Contact lost. Returning to patrol.",
+    "investigate": "Investigating drone course.",
+    "clear": "No contact. Returning to patrol.",
     "missile": "Missile fired.",
     "salvo": "Firing guns.",
     "hit": "Missile hit.",
     "missed": "Missile missed.",
     "seeker": "Incoming missile detected.",
+    "droneSeen": "Drone detected. Came from",
     "drone": "Drone shot down."
   }
 }

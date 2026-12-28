@@ -52,6 +52,7 @@ Et mobilspill om å navigere og kjempe med luftskip, og senere kanskje en flåte
 - Infrarødt, missiler og droner skal følge skipet. Retningen spilleren har satt, er i forhold til baugen og dreier med når skipet svinger. Den er rett fram fra start. At radarsektoren gjør det samme, er forslag.
 - Skipet skal ha et våpen for kort hold. Kanonene skyter av seg selv når et skip kommer innenfor rekkevidde, og spilleren velger mellom å holde ilden og fri ild. Det fremmede skipet har også kanoner. Tallene er forslag.
 - Hva dronene gjør, er ikke bestemt av Jakob ennå.
+- Fienden kan oppdage dronene til spilleren. Den sender ut et varsel som sier hvilken retning dronen kom fra, og den nærmeste patruljen undersøker. At varselet går på fiendens radio, og alle tallene, er Claudes tolkning.
 - Spillet har kodede meldinger. Detaljene er forslag.
 - Drivstoff er droppet inntil videre.
 - Systemene skal finpusses ett om gangen. Styring og fart var først, og så radaren.
@@ -230,8 +231,8 @@ At de finnes, at bildet til de allierte vises, og at de fientlige er skjult, har
 
 At den er tale på engelsk, er kort og saklig, og noen ganger oppgir steder, har Jakob bestemt. Ordene, navnene og tallene er forslag.
 
-- Skipene og de fiendtlige stasjonene deler én frekvens. Hvert skip har egen stemme: «Patrol One» i syd, «Patrol Two» på midten og «Patrol Three» i nord. Stasjonene heter «Radar station». Alt de sier, kommer av noe som skjer: de er på patrulje, hører radaren til spilleren, blir varslet av en stasjon, leter, ser spilleren, skyter, treffer, bommer, skyter ned en drone, oppdager et missil eller gir opp.
-- Rutinemeldinger kommer hvert åttende minutt i spillet, fra skipene etter tur og så en stasjon. Under jakt kommer de hvert femte, fra dem som jakter. Et skip som ser spilleren akkurat nå, sier ikke at det leter. Rutinemeldingene på patrulje oppgir aldri ruta. Et skip som leter, oppgir den annenhver gang. En stasjon som ser spilleren, et skip som svarer, og et skip som gir opp, oppgir den alltid.
+- Skipene og de fiendtlige stasjonene deler én frekvens. Hvert skip har egen stemme: «Patrol One» i syd, «Patrol Two» på midten og «Patrol Three» i nord. Stasjonene heter «Radar station». Alt de sier, kommer av noe som skjer: de er på patrulje, hører radaren til spilleren, blir varslet av en stasjon, leter, ser spilleren, skyter, treffer, bommer, oppdager eller skyter ned en drone, oppdager et missil eller gir opp.
+- Rutinemeldinger kommer hvert åttende minutt i spillet, fra skipene etter tur og så en stasjon. Under jakt kommer de hvert femte, fra dem som jakter. Et skip som ser spilleren akkurat nå, sier ikke at det leter. Rutinemeldingene på patrulje oppgir aldri ruta. Et skip som leter, oppgir den annenhver gang. En stasjon som ser spilleren, et skip som svarer eller undersøker en drone, og et skip som gir opp, oppgir den alltid.
 - Den samme sier ikke det samme igjen før etter fire minutter.
 - Det første depotet på reisen gir nøkkelen, som også leser de gamle meldingene i loggen. Uten nøkkel vises bare bokstavgrupper, og talen er forvrengt. Den gamle koden, som kunne knekkes, er fjernet, siden meldingene ikke lenger bare er to ruter.
 - Hver type melding har én fast formulering i `src/view/radio/lines.json`, så den kjennes igjen med en gang. Meldingen begynner med hvem som melder. Er ruta oppgitt, er det ruta til den som melder: «Patrol One at K14: Contact lost. Returning to patrol.» Simuleringen velger hva som meldes, og visningen har ordene.
@@ -274,7 +275,11 @@ Dette er Claudes forslag til hva dronene gjør.
 - En drone flyr i 240 knop, venter 5 minutter ved målet og flyr så hjem. En tur helt ut og hjem tar litt over en time i spillet. Den kan kalles hjem før, og brukes igjen etterpå.
 - Den ser 6 nm rundt seg hele veien. Den kjenner igjen et skip, der radaren bare gir et ekko.
 - Topplinja sier hvilken rute skipet er i første gang en drone ser det.
-- Dronen sender ikke noe som kan høres. Kommer den nærmere enn 3 nm fra det fremmede skipet, blir den skutt ned, og skipet får retningen mot spilleren.
+- Dronen sender ikke noe som kan høres, men radar kan se den: en fiendtlig stasjon på 12 nm, og et fremmed skip på 8 nm når radaren er på. Er radaren av, kan dronen se skipet uten å bli oppdaget.
+- Den som oppdager dronen, melder på fiendens radio hvor den kom fra: «Radar station: Drone detected. Came from 225°.» Det er motsatt av kursen dronen flyr akkurat da, så en drone på vei hjem peker bort fra spilleren. Hver drone meldes bare én gang per tur, og meldingen oppgir ikke ruta til den som melder.
+- Det fremmede skipet som er nærmest dronen, svarer med ruta si og flyr til et punkt 30 nm tilbake langs kursen. Radaren er på hele veien. Ser det spilleren, begynner jakten. Ellers melder det «No contact. Returning to patrol.» Etter to timer i spillet gir det opp uansett. Et skip som nettopp har sett spilleren, bryter ikke av.
+- Med nøkkelen til koden får spilleren et varsel i topplinja med retningen. Uten nøkkel får spilleren ikke vite det.
+- Kommer dronen nærmere enn 3 nm fra et fremmed skip, blir den skutt ned. Er den ikke meldt før, blir den det da.
 
 ### Kanoner
 
@@ -354,6 +359,8 @@ Tallene ligger i `src/sim/config.ts`.
 - Peilefeilen har et standardavvik på 3° og er aldri over 7°.
 
 ### Det vi vet om balansen
+
+At fienden kan oppdage droner, kom etter målingene under, og er ikke målt.
 
 Målt på 100 kart etter at kartet ble tre ganger så langt og bredt og skipet fire ganger så raskt. En automatisk spiller flyr i full fart, slipper narremål, har fri ild og finner soldaten med nødsenderen. «Viker» vet alltid hvor det nærmeste skipet er, og svinger unna på 12 nm. En ekte spiller er et sted mellom de to.
 

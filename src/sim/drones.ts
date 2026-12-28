@@ -1,14 +1,20 @@
+import { say } from './codes';
 import { CONFIG } from './config';
-import { bearingTo, distance, pointAlong, type Point } from './geometry';
+import { bearingTo, distance, normalizeCourse, pointAlong, type Point } from './geometry';
+import type { Station } from './stations';
 import { courseAt, offsetTo } from './vessel';
-import { afloat, hunt, isOver, type World, type WorldEvent } from './world';
+import { afloat, hunt, isOver, type Stranger, type World, type WorldEvent } from './world';
 
 export interface Drone {
   position: Point;
   target: Point;
+  /** Kursen den flyr, eller sist fløy. */
+  course: number;
   phase: 'out' | 'waiting' | 'home';
   /** Når den slutter å vente ved målet. */
   waitUntil: number;
+  /** Om fienden har oppdaget den. Hver drone meldes bare én gang. */
+  detected: boolean;
 }
 
 export interface Hangar {
@@ -45,8 +51,10 @@ export function sendDrone(world: World): void {
   hangar.out.push({
     position: vessel.position,
     target: pointAlong(vessel.position, hangarCourse(world), hangar.distance),
+    course: hangarCourse(world),
     phase: 'out',
     waitUntil: 0,
+    detected: false,
   });
 }
 
@@ -62,7 +70,7 @@ export function advanceDrones(world: World, events: WorldEvent[]): void {
       events.push({ type: 'droneHome' });
       return false;
     }
-    if (isShotDown(world, drone)) {
+    if (isShotDown(world, drone, events)) {
       events.push({ type: 'droneLost' });
       return false;
     }
@@ -79,20 +87,39 @@ function fly(world: World, drone: Drone): void {
   const goal = drone.phase === 'home' ? world.vessel.position : drone.target;
   const left = distance(drone.position, goal);
   const step = Math.min(left, config.speed / 3600);
-  drone.position = pointAlong(drone.position, bearingTo(drone.position, goal), step);
+  if (left > 0) drone.course = bearingTo(drone.position, goal);
+  drone.position = pointAlong(drone.position, drone.course, step);
   if (drone.phase === 'out' && left <= config.speed / 3600) {
     drone.phase = 'waiting';
     drone.waitUntil = world.time + config.waitSeconds;
   }
 }
 
-/** Mannskapet ser hvor dronen ble skutt ned, og leter der. */
-function isShotDown(world: World, drone: Drone): boolean {
+/**
+ * Et skip eller en stasjon har oppdaget dronen. Den melder hvor dronen kom fra, og den nærmeste
+ * patruljen flyr den veien. Fienden vet ikke hvor skipet er, bare hvilken kurs dronen har fløyet.
+ */
+export function detectDrone(world: World, drone: Drone, observer: Stranger | Station, events: WorldEvent[]): void {
+  if (drone.detected) return;
+  drone.detected = true;
+  const from = normalizeCourse(drone.course + 180);
+  say(world, 'droneSeen', observer, from);
+  // Spilleren vet det bare fra radioen til fienden.
+  if (world.coded.hasKey) events.push({ type: 'droneDetected', from });
+  const [nearest] = afloat(world).sort(
+    (a, b) => distance(a.vessel.position, drone.position) - distance(b.vessel.position, drone.position),
+  );
+  if (nearest) hunt(world, nearest, 'drone', pointAlong(drone.position, from, CONFIG.stranger.droneSearch));
+}
+
+/** Et skip skyter ned en drone som er nær nok til å se. */
+function isShotDown(world: World, drone: Drone, events: WorldEvent[]): boolean {
   const shooter = afloat(world).find(
     ({ vessel }) => distance(drone.position, vessel.position) <= config.dangerRange,
   );
   if (!shooter) return false;
-  hunt(world, shooter, 'drone', drone.position);
+  detectDrone(world, drone, shooter, events);
+  say(world, 'drone', shooter);
   return true;
 }
 
