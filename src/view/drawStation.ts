@@ -6,10 +6,9 @@ import type { MapView } from './drawMap';
 import { beamGlow, drawEchoes } from './drawTools';
 import { signPlace } from './facility';
 import { PALETTE } from './palette';
+import { drawSign } from './pencil';
 
 const { allyRange, enemyRange } = CONFIG.stations;
-/** En mast med parabol, i en rute på 24. */
-const MAST = new Path2D('M12 13v8M7 21h10M5 5c0 6 4 9 10 9zM10 9l5-5');
 
 /** Dekningen og bildet fra stasjonene spilleren kjenner. De vises i alle faner. */
 export function drawCoverageOfStations(view: MapView, world: World): void {
@@ -40,21 +39,11 @@ export function drawStations(view: MapView, world: World): void {
   for (const station of knownStations(world)) drawMast(view, station);
 }
 
+/** Firkantet, så den skiller seg fra depotene. */
 function drawMast({ ctx, camera }: MapView, { side, position }: Station): void {
-  const p = signPlace(camera, position, 'station');
-  ctx.save();
-  ctx.translate(p.x, p.y);
-  // Firkantet, så den skiller seg fra depotene.
-  ctx.beginPath();
-  ctx.roundRect(-13, -13, 26, 26, 4);
-  ctx.fillStyle = side === 'ally' ? PALETTE.ally : PALETTE.danger;
-  ctx.strokeStyle = PALETTE.paper;
-  ctx.lineWidth = 2.5;
-  ctx.fill();
-  ctx.stroke();
-  ctx.lineCap = ctx.lineJoin = 'round';
-  ctx.scale(0.8, 0.8);
-  ctx.translate(-12, -12);
-  ctx.stroke(MAST);
-  ctx.restore();
+  drawSign(ctx, signPlace(camera, position, 'station'), {
+    symbol: 'mast',
+    frame: 'square',
+    color: side === 'ally' ? PALETTE.allyPencil : PALETTE.enemyPencil,
+  });
 }

@@ -10,6 +10,16 @@
     <title>Opsass</title>
   </head>
   <body>
+    <!-- Tegnene på panelet, som silhuetter av utstyret. -->
+    <svg hidden>
+      <symbol id="sign-radar" viewBox="0 0 32 32"><path fill-rule="evenodd" d="M8 2.5C4.5 11 9 20.5 19.5 22.5zM15.6 11.2l6.2-5.6 1.9 2-6.2 5.7zM22.5 3.2a2.6 2.6 0 1 1 0 5.2a2.6 2.6 0 0 1 0-5.2zM11.5 20.2l5 2 3 4.3H22V29H7v-2.5h2.5z" /></symbol>
+      <symbol id="sign-infrared" viewBox="0 0 32 32"><path fill-rule="evenodd" d="M3 10l11-3v14L3 18zM6 19.4l3 .8v5h4v3.8H3v-3.8h3zM17 12.7h12v2.6H17zM16.6 9.6l10.6-5 1.1 2.3-10.6 5zM17.7 16.1l10.6 5-1.1 2.3-10.6-5z" /></symbol>
+      <symbol id="sign-listening" viewBox="0 0 32 32"><path fill-rule="evenodd" d="M16 2a9 9 0 1 1 0 18a9 9 0 0 1 0-18zM16 5.2a5.8 5.8 0 1 0 0 11.6a5.8 5.8 0 0 0 0-11.6zM14.6 20h2.8v5h-2.8zM9 25h14v4H9z" /></symbol>
+      <symbol id="sign-missile" viewBox="0 0 32 32"><path fill-rule="evenodd" d="M16 1.5c3.6 4 4.6 8 4.6 12v5l4.4 5v6l-5.4-3h-7.2L7 29.5v-6l4.4-5v-5c0-4 1-8 4.6-12zM13.8 27.5h4.4v3h-4.4z" /></symbol>
+      <symbol id="sign-guns" viewBox="0 0 32 32"><path fill-rule="evenodd" d="M13.2 14.8L25.2 1.8l2 1.8-11.4 12.6zM17.8 18L29 5.8l2 1.8-10.6 12zM9.5 13.5l12 7.5-2.8 4.2-3.2-1.8 2.3 3.1H23V29H5v-2.5h3.2l2-5.2-3.4-2.6z" /></symbol>
+      <symbol id="sign-drone" viewBox="0 0 32 32"><path fill-rule="evenodd" d="M16 2.5c1.6 0 2.4 1.6 2.4 4.2v3.8L31 13v4.4l-12.6-.9-.8 7.2 5 1.9v2.9L16 27.6l-6.6.9v-2.9l5-1.9-.8-7.2L1 17.4V13l12.6-2.5V6.7c0-2.6.8-4.2 2.4-4.2z" /></symbol>
+      <symbol id="sign-headset" viewBox="0 0 32 32"><path fill-rule="evenodd" d="M16 3c7.500 0 12 5 12 12v8c0 2-1.500 3.500-3.500 3.500H21V15h4c0-5.500-3.500-9-9-9s-9 3.500-9 9h4v11.500H7.500C5.500 26.500 4 25 4 23v-8C4 8 8.500 3 16 3z" /></symbol>
+    </svg>
     <main id="app">
       <header>
         <button id="messages" class="messages" aria-label="Messages. Open the radio">
@@ -52,11 +62,11 @@
         </div>
         <div id="tabs" class="tabs" role="tablist" aria-label="Systems">
           <button role="tab" id="tab-sensors" aria-controls="panel-sensors">
-            Sensors<i id="sensors-lamp" class="lamp" hidden></i>
+            <svg class="sign" aria-hidden="true"><use href="#sign-radar" /></svg>Sensors<i id="sensors-lamp" class="lamp" hidden></i>
           </button>
-          <button role="tab" id="tab-radio" aria-controls="panel-radio">Radio</button>
+          <button role="tab" id="tab-radio" aria-controls="panel-radio"><svg class="sign" aria-hidden="true"><use href="#sign-headset" /></svg>Radio</button>
           <button role="tab" id="tab-weapons" aria-controls="panel-weapons">
-            Weapons<i id="weapons-lamp" class="lamp" hidden></i>
+            <svg class="sign" aria-hidden="true"><use href="#sign-missile" /></svg>Weapons<i id="weapons-lamp" class="lamp" hidden></i>
           </button>
         </div>
         <div class="deck">
@@ -68,6 +78,7 @@
           <div class="instruments">
             <div id="panel-sensors" class="panel" role="tabpanel" aria-labelledby="tab-sensors">
               <div class="row radar" data-system="radar" role="group" aria-label="Radar">
+                <svg class="sign" aria-hidden="true"><use href="#sign-radar" /></svg>
                 <p class="name"><b>Radar</b><span id="radar-status"></span></p>
                 <button id="radar-switch" class="rocker" role="switch" aria-label="Radar"><span>Off</span><span>On</span></button>
                 <button id="sector-switch" class="rocker" role="switch" aria-label="Search a sector"><span>360°</span><span>Sector</span></button>
@@ -78,10 +89,12 @@
                 <label id="radar-reach" class="range"><input type="range" aria-label="Radar range" /></label>
               </div>
               <div class="row infrared" data-system="infrared" role="group" aria-label="Infrared">
+                <svg class="sign" aria-hidden="true"><use href="#sign-infrared" /></svg>
                 <p class="name"><b>Infrared</b><span id="infrared-status"></span></p>
                 <button data-couple="infrared" class="couple" aria-label="Connect the dial to the infrared sensor">Dial</button>
               </div>
               <div class="row listening last" data-system="listening">
+                <svg class="sign" aria-hidden="true"><use href="#sign-listening" /></svg>
                 <p class="name"><b>Listening</b><span id="listening-status"></span></p>
               </div>
             </div>
@@ -95,15 +108,18 @@
             </div>
             <div id="panel-weapons" class="panel" role="tabpanel" aria-labelledby="tab-weapons">
               <div class="row missile" data-system="missile" role="group" aria-label="Missile">
+                <svg class="sign" aria-hidden="true"><use href="#sign-missile" /></svg>
                 <p class="name"><b id="launcher-name"></b><span id="launcher-status"></span></p>
                 <button data-couple="missile" class="couple" aria-label="Connect the dial to the missile">Dial</button>
                 <button id="launch" class="launch" aria-label="Fire missile">Fire</button>
               </div>
               <div class="row guns" data-system="guns" role="group" aria-label="Guns">
+                <svg class="sign" aria-hidden="true"><use href="#sign-guns" /></svg>
                 <p class="name"><b id="gun-name"></b><span id="gun-status"></span></p>
                 <button id="fire-switch" class="rocker" role="switch" aria-label="Guns free to fire"><span>Hold fire</span><span>Free fire</span></button>
               </div>
               <div class="row drone" data-system="drone" role="group" aria-label="Drone">
+                <svg class="sign" aria-hidden="true"><use href="#sign-drone" /></svg>
                 <p class="name"><b id="drone-name"></b><span id="drone-status"></span></p>
                 <button data-couple="drone" class="couple" aria-label="Connect the dial to the drone">Dial</button>
                 <button id="send-drone" aria-label="Send drone">Send</button>

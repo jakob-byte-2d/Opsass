@@ -1,5 +1,6 @@
 import '@fontsource/barlow-semi-condensed/latin-500.css';
 import '@fontsource/barlow-semi-condensed/latin-700.css';
+import '@fontsource/covered-by-your-grace/latin-400.css';
 import '@fontsource/stardos-stencil/latin-700.css';
 import './style.css';
 import type { Point } from './sim/geometry';
@@ -17,6 +18,7 @@ import { advanceWorld, createWorld, isOver } from './sim/world';
 import { Camera } from './view/camera';
 import { fitCanvas } from './view/canvas';
 import { drawMap } from './view/drawMap';
+import { HAND_FONT } from './view/palette';
 import { Exhaust } from './view/exhaust';
 import { Ending } from './view/ending';
 import { Hud } from './view/hud';
@@ -336,4 +338,6 @@ if (saved) {
 }
 new ResizeObserver(resize).observe(canvas);
 void document.fonts.ready.then(() => (dirty = true));
+// Håndskriften brukes bare på lerretet, så nettleseren henter den ikke av seg selv.
+void document.fonts.load(`17px ${HAND_FONT}`).then(() => (dirty = true));
 requestAnimationFrame(frame);
