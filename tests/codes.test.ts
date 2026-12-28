@@ -6,7 +6,7 @@ import { pointAlong } from '../src/sim/geometry';
 import { cellOf } from '../src/sim/grid';
 import { advanceWorld, createWorld, destroyStranger, hunt, type World } from '../src/sim/world';
 import { clipsOf, lineOf } from '../src/view/radio/chatter';
-import LINES from '../src/view/radio/lines.json';
+import RADIO from '../src/view/radio/lines.json';
 import OFFSETS from '../src/view/radio/voices.json';
 
 const { codes, radio } = CONFIG;
@@ -123,17 +123,24 @@ test('ødelagte skip slutter å sende, men stasjonene fortsetter', () => {
   expect(new Set(kinds(world, 6 * codes.patrolSeconds))).toEqual(new Set(['station']));
 });
 
-test('hver melding har korte ord og et opptak', () => {
+test('hver melding er kort, sier hvem som melder, og har et opptak', () => {
+  const stationKinds: ChatterKind[] = ['station', 'tracked'];
   const speakers: Speaker[] = [0, 1, 2, 'station'];
-  Object.values(LINES).forEach((kinds, i) => {
-    for (const [kind, lines] of Object.entries(kinds) as [ChatterKind, string[]][]) {
-      lines.forEach((line, number) => {
-        expect(line.length).toBeLessThanOrEqual(80);
-        const message = { speaker: speakers[i], kind, number, cell: { column: 10, row: 13 } };
-        expect(lineOf(message)).toBe(`K14: ${line}`);
-        expect(clipsOf(message)).toHaveLength(5);
-        for (const clip of clipsOf(message)) expect(OFFSETS).toHaveProperty(clip);
-      });
+  for (const kind of Object.keys(RADIO.lines) as ChatterKind[]) {
+    expect(RADIO.lines[kind].length).toBeLessThanOrEqual(40);
+    for (const speaker of speakers) {
+      if ((speaker === 'station') !== stationKinds.includes(kind)) continue;
+      const message = { speaker, kind, number: 1, cell: { column: 10, row: 13 } };
+      expect(clipsOf(message)).toHaveLength(5);
+      for (const clip of clipsOf(message)) expect(OFFSETS).toHaveProperty(clip);
     }
-  });
+  }
+});
+
+test('ruta i en melding er oppgitt som stedet til den som melder', () => {
+  const lost = { speaker: 0, kind: 'lost', number: 1 } as const;
+  expect(lineOf({ ...lost, cell: { column: 10, row: 13 } })).toBe(
+    'Patrol One at K14: Contact lost. Returning to patrol.',
+  );
+  expect(lineOf({ ...lost, cell: null })).toBe('Patrol One: Contact lost. Returning to patrol.');
 });

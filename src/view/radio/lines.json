@@ -1,181 +1,24 @@
 {
-  "goose": {
-    "patrol": [
-      "All stations, this is Big Goose. Nothing up here but clouds and regret.",
-      "Big Goose on patrol. The coffee is gone. Morale is following it.",
-      "Big Goose, all quiet. Whoever took my sandwich, I will find you.",
-      "Routine check. Engines good, guns good, toilet still broken. Big Goose out.",
-      "Big Goose here. Still flying in circles. Living the dream, over."
-    ],
-    "respond": [
-      "Goose copies. Turning now. Everybody hold on to your soup.",
-      "Roger, shack. On our way. Try not to lose this one.",
-      "Copy that. Big Goose is coming in hot. Well, lukewarm."
-    ],
-    "heard": [
-      "Somebody is pinging us with radar. How rude. Going to say hello.",
-      "I hear a radar, and it is not ours. Goose is moving in.",
-      "Someone left their radar on. Amateurs. Following it home."
-    ],
-    "search": [
-      "Goose is searching. They were right here a minute ago, I swear.",
-      "Still hunting. Eyes peeled, people. Not you, Gary, you fly.",
-      "Come out, come out, wherever you are. Goose, still looking.",
-      "Negative contact. Has anyone checked behind that big cloud?"
-    ],
-    "spotted": [
-      "Visual! I have visual! Oh, she is ugly. Weapons hot!",
-      "Tally ho! Target in sight! Gary, put down the sandwich!",
-      "There they are! Battle stations! No, Gary, the other left!"
-    ],
-    "missile": [
-      "Fox away! Fox away! Mind your heads out there!",
-      "Missile off the rail! That one cost more than my house!",
-      "Bird is away! Go on, little fella, make mama proud!"
-    ],
-    "salvo": [
-      "Guns, guns, guns! Aim for the big balloon part!",
-      "Open fire! Give them the loud end!",
-      "Shooting! Lots of shooting! Somebody count the shells!"
-    ],
-    "hit": [
-      "Splash! Good hit! Drinks are on the gunner!",
-      "Ha! Right in the wallpaper! They felt that one!",
-      "Impact! Somebody write that down, my mother will want to know!"
-    ],
-    "missed": [
-      "It missed. It just missed. Nobody tell the captain.",
-      "Negative hit. The missile fell for a firework. Again.",
-      "Clean miss. We are calling that a warning shot, copy?"
-    ],
-    "lost": [
-      "Goose has lost them. Yes, again. No, I do not want to talk about it.",
-      "Contact lost. Heading back to patrol. This stays between us.",
-      "They are gone. Stand down. Who wants cards?"
-    ],
-    "seeker": [
-      "Incoming missile! Who gave them missiles? That is so unfair!",
-      "Missile seeker in the air! Follow that smoke back to the shooter!"
-    ],
-    "drone": [
-      "Got one of their little drones! Can we keep it?",
-      "Splash one drone! Tiny, but it counts!"
-    ]
+  "names": {
+    "ship0": "Patrol One",
+    "ship1": "Patrol Two",
+    "ship2": "Patrol Three",
+    "station": "Radar station"
   },
-  "biscuit": {
-    "patrol": [
-      "Soggy Biscuit on patrol. It is raining inside the ship again.",
-      "Soggy Biscuit here. All quiet. I do not trust it.",
-      "This is Biscuit. We are fine. Nobody asked, but we are fine."
-    ],
-    "respond": [
-      "Biscuit copies. We will go. It is not like we had plans.",
-      "Understood. Soggy Biscuit is turning. Slowly. As is tradition."
-    ],
-    "heard": [
-      "Biscuit hears a radar. I suppose we must go and look.",
-      "Someone is using a radar. How terribly loud. Biscuit is moving."
-    ],
-    "search": [
-      "Biscuit is still searching. I have found only disappointment.",
-      "Nothing here but fog. And my thoughts. Biscuit, still looking."
-    ],
-    "spotted": [
-      "Oh dear. There they are. Biscuit has visual. Do we have to?",
-      "Biscuit sees them. Rather close, actually. Rather too close."
-    ],
-    "missile": [
-      "Missile away. I do hope we took the safety cover off this time.",
-      "Biscuit has fired. Terribly sorry, everyone. Heads down."
-    ],
-    "salvo": [
-      "Firing the guns. Do mind the noise, the kettle is on.",
-      "Biscuit is shooting. This will all have to be cleaned, you know."
-    ],
-    "hit": [
-      "We hit them. Goodness. That has never worked before.",
-      "A hit! Someone wake the captain. Gently, please."
-    ],
-    "missed": [
-      "It missed. Of course it missed. Put it on my tab.",
-      "Biscuit missed. We are all very surprised, I am sure."
-    ],
-    "lost": [
-      "Biscuit has lost them. I blame the weather. And my upbringing.",
-      "They got away from Biscuit. Back to staring at clouds, then."
-    ],
-    "seeker": [
-      "There is a missile looking for us. I knew it was a Monday.",
-      "Incoming missile. Biscuit would like to go home now, please."
-    ],
-    "drone": [
-      "Biscuit shot down a tiny drone. I feel awful. It was so small.",
-      "One drone down. We shall hold a short service at tea time."
-    ]
-  },
-  "thunder": {
-    "patrol": [
-      "Lady Thunder on patrol. The sky is mine. You may all borrow it.",
-      "Thunder here. Looking fabulous. Seeing nothing. Over.",
-      "Lady Thunder, all quiet. Too quiet. I am going to sing."
-    ],
-    "respond": [
-      "Step aside, boys. Lady Thunder is on the way!",
-      "Thunder copies. Tell them to wait there and look scared!"
-    ],
-    "heard": [
-      "I hear a radar! Somebody wants an autograph! Thunder is moving!",
-      "Ooh, a radar. Thunder is coming over, and I am not knocking!"
-    ],
-    "search": [
-      "Thunder is hunting. You can run, darling, but you cannot float!",
-      "Still looking. Nobody hides from Lady Thunder. Except these guys."
-    ],
-    "spotted": [
-      "There you are, sweetheart! Lady Thunder has visual!",
-      "I see them! Tiny ship! Terrible paint job! Thunder attacking!"
-    ],
-    "missile": [
-      "Special delivery from Lady Thunder! No returns!",
-      "Missile away! Somebody play my entrance music!"
-    ],
-    "salvo": [
-      "Guns, guns, more guns! Who said subtle? Not me!",
-      "Lady Thunder is firing! Smile for the camera, darling!"
-    ],
-    "hit": [
-      "Boom! That is going in my memoirs! Chapter nine!",
-      "Direct hit! Thunder takes a bow! Thank you, thank you!"
-    ],
-    "missed": [
-      "It missed? It did not miss. The sky moved. Write that down.",
-      "That was a practice shot. I am still warming up!"
-    ],
-    "lost": [
-      "They ran away from Lady Thunder. Honestly, I would too.",
-      "Lost them. Nobody mention this at dinner. Thunder out."
-    ],
-    "seeker": [
-      "A missile? For me? You shouldn't have! No, really!",
-      "Incoming! They are trying to scratch my paint! Rude!"
-    ],
-    "drone": [
-      "Swatted a drone! Is that all you have got, darling?",
-      "One toy plane down! Thunder wants a bigger one next time!"
-    ]
-  },
-  "shack": {
-    "station": [
-      "Radar shack here. Scope is clear. My foot is asleep, over.",
-      "Shack to everyone. Nothing on the scope except one very brave bird.",
-      "This is the shack. Send batteries. And a pillow. And a transfer.",
-      "Radar shack, all quiet. I am winning at solitaire, how copy?"
-    ],
-    "tracked": [
-      "Contact, contact! Fat blip on my scope. Somebody go get it!",
-      "Uh, shack here. That is not a bird. Wake up, everyone!",
-      "Shack here, I have a bogey! Finally, something to do!",
-      "Tally one blip! Hustle, people, before my shift ends!"
-    ]
+  "lines": {
+    "patrol": "On patrol. No contact.",
+    "station": "No contact.",
+    "tracked": "Target on radar.",
+    "respond": "Radar report received. Moving to target.",
+    "heard": "Radar signal detected. Investigating.",
+    "search": "Searching. No contact.",
+    "spotted": "Target detected.",
+    "lost": "Contact lost. Returning to patrol.",
+    "missile": "Missile fired.",
+    "salvo": "Firing guns.",
+    "hit": "Missile hit.",
+    "missed": "Missile missed.",
+    "seeker": "Incoming missile detected.",
+    "drone": "Drone shot down."
   }
 }

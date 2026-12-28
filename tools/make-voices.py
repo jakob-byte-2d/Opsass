@@ -1,6 +1,6 @@
 """Lager talen til fiendens radio: src/view/radio/voices.mp3 og voices.json.
 
-Kjøres bare når replikkene i lines.json endres. Spillet selv bruker ferdige lydfiler.
+Kjøres bare når meldingene i lines.json endres. Spillet selv bruker ferdige lydfiler.
 Krever ffmpeg, `pip install kokoro-onnx soundfile` og modellfilene fra
 https://github.com/thewh1teagle/kokoro-onnx/releases/tag/model-files-v1.0
 
@@ -14,12 +14,12 @@ models = pathlib.Path(sys.argv[1])
 folder = pathlib.Path(__file__).parent.parent / 'src/view/radio'
 tts = Kokoro(str(models / 'kokoro-v1.0.int8.onnx'), str(models / 'voices-v1.0.bin'))
 
-# Tre skip og radarstasjonene, som i lines.json.
+# Tre skip og radarstasjonene, som i lines.json. Alle har samme rolige tempo.
 VOICES = {
-    'goose': ('am_fenrir', 1.12, 'en-us'),
-    'biscuit': ('bm_george', 1.08, 'en-gb'),
-    'thunder': ('af_bella', 1.12, 'en-us'),
-    'shack': ('am_puck', 1.15, 'en-us'),
+    'ship0': ('am_fenrir', 1.05, 'en-us'),
+    'ship1': ('bm_george', 1.05, 'en-gb'),
+    'ship2': ('af_bella', 1.05, 'en-us'),
+    'station': ('am_puck', 1.05, 'en-us'),
 }
 LETTERS = ('Alpha Bravo Charlie Delta Echo Foxtrot Golf Hotel India Juliett Kilo Lima Mike November '
            'Oscar Papa Quebec Romeo Sierra Tango Uniform Victor Whiskey X-ray').split()
@@ -42,12 +42,15 @@ def add(name, text, speaker):
     sound.extend([clip, GAP])
     at += len(clip) + len(GAP)
 
-for speaker, kinds in json.loads((folder / 'lines.json').read_text()).items():
-    for kind, lines in kinds.items():
-        for i, line in enumerate(lines):
-            add(f'{speaker}-{kind}{i}', line, speaker)
+# Dette melder bare radarstasjonene. Resten melder bare skipene.
+STATION_KINDS = {'station', 'tracked'}
+radio = json.loads((folder / 'lines.json').read_text())
+for speaker, name in radio['names'].items():
+    for kind, line in radio['lines'].items():
+        if (speaker == 'station') == (kind in STATION_KINDS):
+            add(f'{speaker}-{kind}', f'{name}. {line}', speaker)
 for speaker in VOICES:
-    add(f'{speaker}-position', 'We are at', speaker)
+    add(f'{speaker}-position', 'Position', speaker)
     for i, letter in enumerate(LETTERS):
         add(f'{speaker}-{chr(65 + i)}', letter + '.', speaker)
     for i, digit in enumerate(DIGITS):

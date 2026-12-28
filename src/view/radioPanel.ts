@@ -127,7 +127,7 @@ function operationEntries(world: World): Entry[] {
 /** Ordren blir stående i loggen så lenge den gjelder. */
 function order({ mission }: World): Entry {
   const { search, beacon, base, aboardAt } = mission;
-  if (aboardAt !== null) return { text: 'Well done. Bring the soldier back to base.', time: aboardAt, cell: cellOf(base) };
+  if (aboardAt !== null) return { text: 'Soldier on board. Return to base.', time: aboardAt, cell: cellOf(base) };
   const cell = cellOf(search.center);
   return {
     text: `Soldier missing near ${formatCell(cell)}. Beacon on ${formatFrequency(beacon)}.`,
