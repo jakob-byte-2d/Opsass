@@ -8,7 +8,7 @@ const CAUGHT_BY: Record<Clue, string> = {
   heard: 'It heard your radar.',
   seen: 'It spotted you.',
   missile: 'It followed your missile back to you.',
-  drone: 'It found your drone first.',
+  drone: 'It followed the course of your drone back to you.',
 };
 
 /** Sluttskjermen for seier og tap. Lukkes den, kan spilleren fortsatt se på kartet. */

@@ -63,6 +63,8 @@ export const CONFIG = {
     allyRange: 28,
     /** Så langt ser en fiendtlig stasjon spilleren. Den høres like langt som andre radarer. */
     enemyRange: 20,
+    /** En drone er mindre, og synes derfor ikke så langt. */
+    droneRange: 12,
     /** Minste avstand til et depot. */
     depotGap: 18,
     spread: 8,
@@ -142,7 +144,7 @@ export const CONFIG = {
     /** Så lenge går det før det samme kan sies igjen. */
     repeatSeconds: 240,
     /** Hvor ofte senderen sier hvor den er. 1 er hver gang, 2 er hver andre. Rutinemeldinger sier det aldri. */
-    tellsPosition: { tracked: 1, respond: 1, search: 2, lost: 1 },
+    tellsPosition: { tracked: 1, respond: 1, search: 2, lost: 1, investigate: 1, clear: 1 },
   },
 
   infrared: {
@@ -264,12 +266,18 @@ export const CONFIG = {
     startNorthOf: 30,
     /** Kortere enn spillerens radar, som derfor er det som oftest avslører spilleren. */
     radarRange: 10,
+    /** Så langt ser radaren en drone. */
+    droneRange: 8,
     radarOnSeconds: 600,
     radarOffSeconds: 300,
     /** En peiling gir ikke avstand, så det flyr så langt før det gir opp. */
     chaseBearing: 20,
+    /** Så langt tilbake langs kursen til en drone leter patruljen. */
+    droneSearch: 30,
     /** Etter så lenge uten nye spor går det tilbake til patruljen. */
     memorySeconds: 1200,
+    /** Den som undersøker en drone, kan ha langt å fly, og får derfor lenger tid. */
+    droneMemorySeconds: 7200,
     /** Skipene ser hverandre på denne avstanden uten radar. */
     sightRange: 6,
     catchRange: 1.4,

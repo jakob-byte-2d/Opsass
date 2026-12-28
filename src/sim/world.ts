@@ -15,7 +15,7 @@ import {
   type CodedStation,
   type Intercept,
 } from './codes';
-import { advanceDrones, type Hangar } from './drones';
+import { advanceDrones, detectDrone, type Hangar } from './drones';
 import { advanceGuns, createGuns, type Battery, type Guns, type Salvo } from './guns';
 import { watchHeat } from './infrared';
 import type { Mark } from './marks';
@@ -160,6 +160,8 @@ export type WorldEvent =
   | { type: 'scouted'; position: Point }
   | { type: 'droneHome' }
   | { type: 'droneLost' }
+  /** Fienden melder på radioen at den har oppdaget en drone, og hvor den kom fra. */
+  | { type: 'droneDetected'; from: number }
   | { type: 'incoming'; course: number }
   | { type: 'evaded' }
   | { type: 'damaged' }
@@ -360,10 +362,13 @@ function advanceStranger(world: World, stranger: Stranger): void {
   const config = CONFIG.stranger;
 
   const arrived = distance(vessel.position, stranger.target) < CONFIG.stranger.arriveRange;
-  if (stranger.hunt && (arrived || world.time - stranger.hunt.time > config.memorySeconds)) {
+  const isInvestigating = stranger.hunt?.clue === 'drone';
+  const patience = isInvestigating ? config.droneMemorySeconds : config.memorySeconds;
+  if (stranger.hunt && (arrived || world.time - stranger.hunt.time > patience)) {
     stranger.hunt = null;
     stranger.target = patrolPoint(world, stranger.id, world);
-    say(world, 'lost', stranger);
+    // Den som undersøkte en drone, hadde aldri kontakt.
+    say(world, isInvestigating ? 'clear' : 'lost', stranger);
     stranger.radarSwitch = world.time + config.radarOnSeconds;
   } else if (arrived) {
     stranger.target = patrolPoint(world, stranger.id, world);
@@ -385,6 +390,11 @@ function advanceStranger(world: World, stranger: Stranger): void {
 
 function sweepStrangerRadar(world: World, stranger: Stranger, events: WorldEvent[]): void {
   if (!stranger.radar.on) return;
+  for (const drone of world.hangar.out) {
+    const course = bearingTo(stranger.vessel.position, drone.position);
+    const isNear = distance(stranger.vessel.position, drone.position) <= CONFIG.stranger.droneRange;
+    if (isNear && beamPasses(stranger.radar.beam, 1, course)) detectDrone(world, drone, stranger, events);
+  }
   const here = world.vessel.position;
   const there = stranger.vessel.position;
   const miles = distance(here, there);
@@ -424,7 +434,7 @@ const REACTIONS: Record<Clue, ChatterKind> = {
   heard: 'heard',
   seen: 'spotted',
   missile: 'seeker',
-  drone: 'drone',
+  drone: 'investigate',
 };
 
 export function hunt(world: World, stranger: Stranger, clue: Clue, target: Point): void {
@@ -432,11 +442,13 @@ export function hunt(world: World, stranger: Stranger, clue: Clue, target: Point
   const fresh = stranger.hunt?.clue === 'seen' && world.time - stranger.hunt.time < 240;
   if (clue !== 'seen' && fresh) return;
   if (stranger.hunt?.clue !== clue) say(world, REACTIONS[clue], stranger);
+  // En drone sier ikke hvor skipet er, så siktet før et skudd begynner først ved neste spor.
+  const since = stranger.hunt?.clue === 'drone' ? undefined : stranger.hunt?.since;
   stranger.hunt = {
     clue,
     time: world.time,
     startedBy: stranger.hunt?.startedBy ?? clue,
-    since: stranger.hunt?.since ?? world.time,
+    since: since ?? world.time,
   };
   stranger.target = target;
 }

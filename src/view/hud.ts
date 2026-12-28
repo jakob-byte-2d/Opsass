@@ -25,8 +25,8 @@ import { STEERING, type Tab, type Tool } from './tools';
 
 const NOTICE_MS = 5000;
 /** Disse blir stående hele tiden, selv om et rutinevarsel kommer rett etter. */
-const KEPT: ReadonlySet<WorldEvent['type']> = new Set<WorldEvent['type']>(['docked', 'located', 'aboard']);
-const ROUTINE: ReadonlySet<WorldEvent['type']> = new Set<WorldEvent['type']>(['signal', 'contact', 'heat', 'intercepted', 'droneHome', 'salvo']);
+const KEPT: ReadonlySet<WorldEvent['type']> = new Set<WorldEvent['type']>(['docked', 'located', 'aboard', 'droneDetected']);
+const ROUTINE: ReadonlySet<WorldEvent['type']> = new Set<WorldEvent['type']>(['signal', 'contact', 'heat', 'intercepted', 'droneHome', 'droneLost', 'salvo']);
 /** Lampa lyser til to radarrunder er gått uten signal. */
 const SIGNAL_FRESH = (2 * 360) / CONFIG.radar.degreesPerSecond;
 
@@ -325,7 +325,7 @@ export class Hud {
       return;
     }
     // Loggen har den også, så den går ikke foran et missil.
-    if (event.type === 'contact' && this.isUrgent) return;
+    if ((event.type === 'contact' || event.type === 'droneDetected') && this.isUrgent) return;
     if (event.type === 'caught' || event.type === 'shotDown') return;
     const text = describe(event, world);
     // Peilinger kommer ofte, og skal ikke viske ut at skipet nettopp fikk et nytt system.
@@ -409,6 +409,8 @@ function describe(event: Exclude<WorldEvent, { type: Silent }>, world: World): s
       return `The drone sees an enemy ship at ${formatCell(cellOf(event.position))}.`;
     case 'droneHome':
       return 'The drone is back on board.';
+    case 'droneDetected':
+      return `Your drone was detected. The enemy reports it came from ${formatCourse(event.from)}.`;
     case 'droneLost':
       return 'The drone was shot down.';
     case 'locked':

@@ -129,8 +129,8 @@ test('hver melding er kort, sier hvem som melder, og har et opptak', () => {
   for (const kind of Object.keys(RADIO.lines) as ChatterKind[]) {
     expect(RADIO.lines[kind].length).toBeLessThanOrEqual(40);
     for (const speaker of speakers) {
-      if ((speaker === 'station') !== stationKinds.includes(kind)) continue;
-      const message = { speaker, kind, number: 1, cell: { column: 10, row: 13 } };
+      if (kind !== 'droneSeen' && (speaker === 'station') !== stationKinds.includes(kind)) continue;
+      const message = { speaker, kind, number: 1, cell: { column: 10, row: 13 }, from: null };
       expect(clipsOf(message)).toHaveLength(5);
       for (const clip of clipsOf(message)) expect(OFFSETS).toHaveProperty(clip);
     }
@@ -138,9 +138,15 @@ test('hver melding er kort, sier hvem som melder, og har et opptak', () => {
 });
 
 test('ruta i en melding er oppgitt som stedet til den som melder', () => {
-  const lost = { speaker: 0, kind: 'lost', number: 1 } as const;
+  const lost = { speaker: 0, kind: 'lost', number: 1, from: null } as const;
   expect(lineOf({ ...lost, cell: { column: 10, row: 13 } })).toBe(
     'Patrol One at K14: Contact lost. Returning to patrol.',
   );
   expect(lineOf({ ...lost, cell: null })).toBe('Patrol One: Contact lost. Returning to patrol.');
+});
+
+test('retningen en drone kom fra, både skrives og leses opp', () => {
+  const seen = { speaker: 'station', kind: 'droneSeen', number: 1, cell: null, from: 45 } as const;
+  expect(lineOf(seen)).toBe('Radar station: Drone detected. Came from 045°.');
+  expect(clipsOf(seen)).toEqual(['station-droneSeen', 'station-0', 'station-4', 'station-5']);
 });
